@@ -1,0 +1,99 @@
+# Project Roadmap & Delivery Tracker
+
+This document tracks delivery progress for all curriculum units (dual-language EN/TR) and companion verification labs.
+
+**Status Legend:**
+- ⚪ `Not Started`
+- 🟡 `In Progress`
+- 🔵 `Board Review`
+- 🟢 `Completed`
+
+---
+
+## Curriculum Units
+
+### Module 0: DLT & Digital Asset Fundamentals for Financial Institutions
+
+| Unit ID | Title (EN / TR) | EN Status | TR Status | Board Review | Target Date |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **Unit 0.1** | From Legacy Ledger to Distributed Ledger / Geleneksel Altyapıdan DLT'ye Geçiş | ⚪ | ⚪ | ⚪ | Sprint 1 |
+| **Unit 0.2** | Cryptographic Primitives in Finance / Finansal Kurumlar İçin Kriptografik Yapı Taşları | ⚪ | ⚪ | ⚪ | Sprint 1 |
+| **Unit 0.3** | Enterprise Topologies, Finality & Consensus / Kurumsal Blokzincir Topolojileri ve Kesinlik | ⚪ | ⚪ | ⚪ | Sprint 1 |
+| **Unit 0.4** | Financial Asset Taxonomy & Basel Standards (BCBS SCO60) / Finansal Varlık Taksonomisi ve Basel Standartları | ⚪ | ⚪ | ⚪ | Sprint 1 |
+
+---
+
+### Module 1: Threat Landscape & Security Architecture Principles
+
+| Unit ID | Title (EN / TR) | EN Status | TR Status | Board Review | Target Date |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **Unit 1.1** | TradFi vs. Enterprise DLT Threat Landscape / TradFi vs. Kurumsal DLT Tehdit Modeli | ⚪ | ⚪ | ⚪ | Sprint 2 |
+| **Unit 1.2** | STRIDE & MITRE ATT&CK Mapping for DLT / DLT Mimarilerinde STRIDE ve MITRE ATT&CK | ⚪ | ⚪ | ⚪ | Sprint 2 |
+| **Unit 1.3** | Consensus & Network Attack Vectors / Konsensüs ve Ağ Seviyesi Saldırı Vektörleri | ⚪ | ⚪ | ⚪ | Sprint 2 |
+| **Unit 1.4** | Defense-in-Depth & Target Architecture / Savunma Derinliği ve Hedef Mimari | ⚪ | ⚪ | ⚪ | Sprint 2 |
+
+---
+
+### Module 2: Institutional Custody & Cryptographic Key Management
+
+| Unit ID | Title (EN / TR) | EN Status | TR Status | Board Review | Target Date |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **Unit 2.1** | Key Lifecycle Management & Ceremonies / Kurumsal Anahtar Yaşam Döngüsü | ⚪ | ⚪ | ⚪ | Sprint 3 |
+| **Unit 2.2** | HSM Architectures (FIPS 140-3 L3/L4 & PKCS#11) / HSM Mimarileri ve Eğriler | ⚪ | ⚪ | ⚪ | Sprint 3 |
+| **Unit 2.3** | MPC-TSS Architectures (CGGMP21, FROST) / MPC-TSS ve Dağıtık Anahtar Üretimi | ⚪ | ⚪ | ⚪ | Sprint 3 |
+| **Unit 2.4** | Wallet Tiering & Cryptographic Intent Binding / Cüzdan Katmanlaması ve Niyet Doğrulama | ⚪ | ⚪ | ⚪ | Sprint 3 |
+
+---
+
+### Module 3: Secure Infrastructure & Zero-Trust Node Operations
+
+| Unit ID | Title (EN / TR) | EN Status | TR Status | Board Review | Target Date |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **Unit 3.1** | Node Isolation & Sentry Node Topologies / Düğüm İzolasyonu ve Sentry Topolojisi | ⚪ | ⚪ | ⚪ | Sprint 4 |
+| **Unit 3.2** | Zero-Trust P2P, mTLS & eBPF Telemetry / Zero-Trust İletişim ve eBPF Güvenliği | ⚪ | ⚪ | ⚪ | Sprint 4 |
+| **Unit 3.3** | Confidential Computing (TEEs: Nitro/SGX/SEV) / Gizli Bilişim ve Güvenli Ortamlar | ⚪ | ⚪ | ⚪ | Sprint 4 |
+| **Unit 3.4** | High Availability, DR & Slashing Protection / Yüksek Erişilebilirlik ve Slashing Koruması | ⚪ | ⚪ | ⚪ | Sprint 4 |
+
+---
+
+### Module 4: Smart Contracts, Oracles & Middleware Security
+
+| Unit ID | Title (EN / TR) | EN Status | TR Status | Board Review | Target Date |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **Unit 4.1** | Enterprise Token Standards & Permissions (ERC-3643) / İzinli Kurumsal Tokenlar | ⚪ | ⚪ | ⚪ | Sprint 5 |
+| **Unit 4.2** | Multi-Paradigm Vulnerabilities (EVM, UTXO, DAML) / Çoklu Paradigma Kontrat Güvenliği | ⚪ | ⚪ | ⚪ | Sprint 5 |
+| **Unit 4.3** | Automated Testing & Formal Verification (Certora/Halmos) / Formal Doğrulama | ⚪ | ⚪ | ⚪ | Sprint 5 |
+| **Unit 4.4** | Oracles, Bridges & ISO 20022 Middleware Security / Oracle, Köprü ve SWIFT Entegrasyonu | ⚪ | ⚪ | ⚪ | Sprint 5 |
+
+---
+
+### Module 5: Governance, Risk & Regulatory Compliance (GRC)
+
+| Unit ID | Title (EN / TR) | EN Status | TR Status | Board Review | Target Date |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **Unit 5.1** | Global Regulations (DORA, MiCA, TLPT/TIBER-EU) / DORA, MiCA ve Tehdit Odaklı Sızma Testleri | ⚪ | ⚪ | ⚪ | Sprint 6 |
+| **Unit 5.2** | Security Standards Mapping (ISO 27001, NIST, CCSS) / Güvenlik Standartları Eşleştirmesi | ⚪ | ⚪ | ⚪ | Sprint 6 |
+| **Unit 5.3** | GDPR vs. Immutability & Crypto-Shredding / Veri Gizliliği ve Kriptografik Silme | ⚪ | ⚪ | ⚪ | Sprint 6 |
+| **Unit 5.4** | Consortium Governance & Proof of Reserve / Konsorsiyum Yönetişimi ve Rezerv Kanıtları | ⚪ | ⚪ | ⚪ | Sprint 6 |
+
+---
+
+### Module 6: SecOps, Monitoring & Incident Response
+
+| Unit ID | Title (EN / TR) | EN Status | TR Status | Board Review | Target Date |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **Unit 6.1** | Unified On-Chain & Off-Chain SIEM Correlation / Birleşik SIEM Korelasyonu | ⚪ | ⚪ | ⚪ | Sprint 7 |
+| **Unit 6.2** | KYT, Sanctions Screening & DvP Compliance Escrow / KYT, Yaptırım Taraması ve Emanet Kontratları | ⚪ | ⚪ | ⚪ | Sprint 7 |
+| **Unit 6.3** | Automated Circuit Breakers & Emergency Pausing / Otomatik Devre Kesiciler | ⚪ | ⚪ | ⚪ | Sprint 7 |
+| **Unit 6.4** | IR Playbooks, Tabletop Exercises & Forensics / Olay Müdahale ve Masaüstü Tatbikatları | ⚪ | ⚪ | ⚪ | Sprint 7 |
+
+---
+
+## Companion Verification Labs
+
+| Lab ID | Name | Focus | Stack | Status |
+| :--- | :--- | :--- | :--- | :---: |
+| **Lab 2** | `lab-02-mpc-intent-binding` | Cryptographic Intent Binding & MPC Signing Policy | Python / WebAuthn / MPC Mock | ⚪ |
+| **Lab 3** | `lab-03-besu-sentry-cluster` | 4-Node Besu Cluster with Sentry Node & mTLS | Docker Compose / Hyperledger Besu | ⚪ |
+| **Lab 4** | `lab-04-erc3643-verification` | ERC-3643 Compliance Token Invariant Testing & Halmos | Foundry / Solidity / Halmos | ⚪ |
+| **Lab 6** | `lab-06-siem-circuit-breaker` | Mempool Anomaly Ingestion & Automated Circuit Breaker | Python / OpenSearch / Web3.py | ⚪ |
