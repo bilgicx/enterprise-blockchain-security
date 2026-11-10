@@ -1,0 +1,158 @@
+---
+title: "Unit 1.3: Consensus & Network Attack Vectors"
+description: "Analyzing Byzantine fault boundaries, validator collusion, equivocation slashing in permissioned consortia, Eclipse attacks, and BGP route hijacking defenses for interbank networks."
+module: 1
+unit: "1.3"
+language: "en"
+---
+
+# Unit 1.3: Consensus & Network Attack Vectors
+
+## 1. Executive Summary & Business Context
+
+In enterprise distributed ledgers, the consensus engine and peer-to-peer (P2P) network represent the foundational trust fabric. If this fabric is compromised, all upstream protections—including formal smart contract audits and hardware security modules (HSMs)—become ineffective.
+
+Unlike public blockchains where network participation is open and defense relies on economic proof-of-stake or proof-of-work, enterprise networks rely on **permissioned Byzantine Fault Tolerant (BFT) consensus algorithms (such as QBFT and IBFT 2.0)** executed across designated validator nodes.
+
+However, operating a permissioned consortium introduces unique systemic vulnerabilities:
+1. **The Liveness Attack Threshold ($> 33.3\%$):** In an $N \ge 3f + 1$ network, taking down or disconnecting just $f + 1$ validators halts block production across the entire financial infrastructure, paralyzing interbank clearing.
+2. **The Safety Attack Threshold ($> 66.7\%$):** If an adversary compromises $2f + 1$ validators, they achieve arbitrary state execution, enabling double-spends, unauthorized asset burns, and history rewrites.
+3. **Transport Routing Vulnerabilities:** Because validator nodes communicate across geographic and organizational boundaries, traffic traversing the public internet is exposed to **BGP prefix hijacking**, DNS poisoning, and transit provider partitions.
+
+This unit evaluates low-level network and consensus attack vectors, detailing mathematical failure thresholds, permissioned equivocation handling, and carrier-grade routing defenses.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 Byzantine Fault Tolerance (BFT) Mathematical Boundaries
+
+In an enterprise BFT consensus network with $N$ total validators, the maximum number of tolerated faulty or malicious nodes is:
+$$f = \left\lfloor \frac{N - 1}{3} \right\rfloor$$
+
+```text
+Consensus Fault Thresholds (QBFT / IBFT 2.0):
+┌──────────────────────────────┬────────────────────────────────────────────────────────┐
+│ Faulty / Compromised Nodes   │ Systemic Consequence on Banking Operations             │
+├──────────────────────────────┼────────────────────────────────────────────────────────┤
+│ f Nodes (<= 33.3%)           │ Normal Operation: Network tolerates crashes and bugs.  │
+│ f + 1 Nodes (> 33.3%)        │ Liveness Failure: Consensus halts; block commit stops. │
+│ 2f + 1 Nodes (> 66.7%)       │ Safety Failure: Attacker forges blocks & double-spends.│
+└──────────────────────────────┴────────────────────────────────────────────────────────┘
+```
+
+#### The Liveness Attack Vector ($f+1$ Nodes)
+To freeze a financial consortium, an attacker does not need to compromise cryptographic keys. By launching a volumetric DDoS attack against $f+1$ validator IP addresses, or by colluding across a minority of participating banks, the attacker withholds `PREPARE` and `COMMIT` votes. Because the surviving honest validators cannot gather the required quorum of $2f + 1$ votes, the network enters an infinite loop of round-change timeouts.
+
+#### The Safety Attack Vector ($2f+1$ Nodes)
+If an attacker compromises a super-majority ($2f + 1$), they control the quorum. The attacker can execute **equivocation** (signing two different blocks at the same height), allowing them to deliver a tokenized bond to Bank A on one fork while reclaiming the cash leg on another, causing catastrophic settlement failure.
+
+---
+
+### 2.2 Equivocation & Slashing in Permissioned Consortia
+
+In public Proof-of-Stake (PoS) blockchains, equivocation (double-signing) is penalized through **economic slashing** (burning staked ETH or collateral). 
+
+In enterprise permissioned banking networks, validators are regulated peer institutions; **there is no native gas token or speculative staking pool to burn**. Enterprise networks enforce a three-tier enforcement model:
+
+```mermaid
+graph TD
+    subgraph Detection [Cryptographic Proof]
+        Val[Validator Node] -->|Sign Block H Round R Hash A| P1[Signed Commit 1]
+        Val -->|Sign Block H Round R Hash B| P2[Signed Commit 2]
+        P1 & P2 --> Evidence[Cryptographic Equivocation Proof]
+    end
+
+    subgraph Enforcement [Three-Tier Slashing Model]
+        Evidence --> L1[1. On-Chain Automated Ejection: Revoke Voting Rights]
+        Evidence --> L2[2. SOC & Consortium Alert: Automated Incident Quarantine]
+        Evidence --> L3[3. Legal & Regulatory Slashing: Contractual Penalty & DORA Reporting]
+    end
+```
+
+1. **Cryptographic Proof of Equivocation:** Two conflicting commit signatures at identical block height $H$ and round $R$ signed by the same validator private key constitute an irrefutable proof of malice or gross misconfiguration.
+2. **Automated On-Chain Ejection:** The consensus smart contract or client software ingests the proof and immediately ejects the offending node ID from the active validator set without human intervention.
+3. **Contractual & Statutory Slashing:** The consortium legal framework enforces pre-negotiated financial damages, audit liabilities, and mandatory regulatory breach notifications under DORA Article 19.
+
+---
+
+### 2.3 Network Layer Attack Vectors: Eclipse, Sybil, and BGP Hijacking
+
+Consensus algorithms assume underlying network connectivity. Attackers frequently exploit the networking stack to subvert consensus:
+
+#### 1. Eclipse Attacks
+* **Mechanism:** An attacker floods a target validator's peer table with attacker-controlled IP addresses. Once all inbound and outbound TCP peer slots are saturated, the node is completely "eclipsed" from the honest network.
+* **Impact:** The attacker delays the node's view of the ledger, tricking it into signing outdated blocks or withholding its vote from the honest quorum.
+* **Mitigation:**
+  - Enforce static peer configuration (disable public P2P discovery).
+  - Impose strict limits on peer connections per `/24` IPv4 subnet.
+  - Implement the **Sentry Node Architecture**, ensuring validators only connect outbound to dedicated, internal proxy nodes.
+
+#### 2. BGP Route Hijacking
+* **Mechanism:** Internet routing relies on the Border Gateway Protocol (BGP), which historically lacks cryptographic route validation. An attacker announces unauthorized BGP route prefixes for the IP blocks hosting consortium validator nodes, redirecting inter-node traffic through an adversary-controlled Autonomous System (AS).
+* **Impact:** The adversary inspects unencrypted metadata, injects artificial latency to trigger round-change timeouts, or drops traffic entirely to induce a 33% liveness failure.
+* **Mitigation:**
+  - Enforce **Resource Public Key Infrastructure (RPKI)** and Route Origin Authorization (ROA) across all peering transit providers.
+  - Mandate private interbank networks (e.g., AWS Direct Connect, Azure ExpressRoute, or SWIFT MPLS) for all validator consensus traffic, utilizing encrypted public mTLS strictly as an emergency backup.
+
+---
+
+## 3. Reference Architecture: Hardened Dual-Homed Sentry Topology with RPKI
+
+The following diagram illustrates an institutional validator deployment hardened against network-level and P2P attacks:
+
+```mermaid
+graph TB
+    subgraph Public Internet & Interbank Network
+        ConsortiumPeer[External Consortium Validators]
+        BGPProvider[Transit Provider with RPKI Validation]
+    end
+
+    subgraph DMZ Layer [Perimeter Security]
+        ExtFW[Stateful BGP Firewall]
+        SentryA[Sentry Node A<br/>mTLS Whitelist Only]
+        SentryB[Sentry Node B<br/>mTLS Whitelist Only]
+    end
+
+    subgraph Isolated Production Network [Air-Gapped Private VPC]
+        Validator[Institutional QBFT Validator Node]
+        HSM[FIPS 140-3 HSM<br/>Monotonic Counter Locked]
+    end
+
+    ConsortiumPeer -->|RPKI-Validated Traffic| BGPProvider
+    BGPProvider -->|mTLS / Port 30303| ExtFW
+    ExtFW --> SentryA
+    ExtFW --> SentryB
+
+    SentryA <-->|Outbound-Only Tunnel| Validator
+    SentryB <-->|Outbound-Only Tunnel| Validator
+    Validator <-->|PKCS#11 Dedicated Bus| HSM
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class Validator,HSM secure;
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-13.1** | **BGP Prefix Hijack against Validator Mesh** | Adversary hijacks validator IP routes, blackholing $> 33\%$ of consensus votes and halting interbank clearing. | Enforce RPKI / ROA route origin validation with upstream ISPs; utilize private inter-bank leased lines (Direct Connect/MPLS). | DORA Art. 9 & 11; CPMI-IOSCO PFMI Principle 17 |
+| **TH-13.2** | **Accidental Equivocation during HA Failover** | Active-passive validator failover triggers while primary node is partitioned, causing both to sign block $H$ and triggering consortium ejection. | Enforce hardware-enforced monotonic counters in FIPS 140-3 HSMs that physically prohibit signing two blocks at the same height. | CCSS Level 3; NIST SP 800-57 |
+| **TH-13.3** | **P2P Eclipse Attack via Discovery Flooding** | Attacker fills validator node peer tables with malicious nodes via discv5 protocol, isolating the validator from consensus. | Completely disable dynamic peer discovery (`--nodiscover`); enforce static, authenticated peering whitelists via mTLS. | ISO/IEC 27001 A.8.20; DORA Art. 9 |
+| **TH-13.4** | **Consensus Liveness Denial via 33%+1 Collusion** | Rogue minority consortium members withhold votes during critical settlement windows to create commercial leverage. | Impose strict contractual slashing penalties; configure automated SIEM alerts on validator voting dormancy; maintain emergency spare validator sets. | DORA Art. 28-30 (Third-Party Risk); CPMI-IOSCO PFMI Principle 8 |
+| **TH-13.5** | **Gossip Flooding / Mempool Poisoning** | Attacker floods P2P network with invalid transactions or malformed packets, exhausting node CPU and RAM. | Deploy DMZ Sentry nodes with ingress rate-limiting; enforce strict transaction validation filters before P2P rebroadcast. | NIST CSF PR.PT-4; DORA Art. 10 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Review this checklist when auditing network and consensus security for enterprise DLT platforms:
+
+- [ ] **BFT Quorum Verification:** Does the consortium maintain $N \ge 3f + 1$ validator nodes distributed across at least $f+1$ independent legal entities and cloud/data center providers?
+- [ ] **Sentry Node Architecture:** Are all validator nodes isolated in private networks with zero public IP addresses, communicating exclusively via DMZ Sentry proxies?
+- [ ] **P2P Discovery Hardening:** Is dynamic node discovery (`discv4`/`discv5`) completely disabled on production validators, with P2P peering restricted to static mTLS whitelists?
+- [ ] **RPKI & Dedicated Routing:** Have upstream ISPs implemented RPKI Route Origin Authorization for validator IP subnets? Are dedicated private leased lines utilized for inter-validator consensus traffic?
+- [ ] **Hardware Monotonic Counters:** Do validator signing keys reside within FIPS 140-3 HSMs configured with hardware-enforced monotonic block height counters to prevent accidental equivocation during failover?
+- [ ] **Consensus Telemetry & Stalling Alerts:** Is the enterprise SOC ingesting real-time consensus telemetry (`consensus_round_change_total`, `validator_missed_rounds`) with sub-minute alerting thresholds?

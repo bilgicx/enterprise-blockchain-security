@@ -1,0 +1,158 @@
+---
+title: "Ünite 1.3: Konsensüs ve Ağ Seviyesi Saldırı Vektörleri"
+description: "Bizans hata sınırları, onaylayıcı işbirlikleri, izinli konsorsiyumlarda çift imzalama (equivocation) cezalandırması, Eclipse saldırıları ve BGP yönlendirme güvenliği."
+module: 1
+unit: "1.3"
+language: "tr"
+---
+
+# Ünite 1.3: Konsensüs ve Ağ Seviyesi Saldırı Vektörleri
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+Kurumsal dağıtık defterlerde konsensüs motoru ve eşler arası (P2P) iletişim ağı, sistemin en temel güven omurgasını oluşturur. Bu omurga kırıldığında, biçimsel akıllı kontrat denetimleri ve Donanımsal Güvenlik Modülleri (HSM) dahil olmak üzere tüm üst katman güvenlik önlemleri işlevsiz kalır.
+
+Ağın herkese açık olduğu ve güvenliğin ekonomik hisse kanıtı (PoS) veya iş kanıtı (PoW) ile sağlandığı halka açık blokzincirlerin aksine, kurumsal sistemler belirli finans kurumlarınca işletilen onaylayıcı (validator) düğümlere ve **izinli Bizans Hata Toleranslı (BFT - QBFT, IBFT 2.0 vb.) konsensüs algoritmalarına** dayanır.
+
+Ancak izinli bir konsorsiyum işletmek kendine has sistemik zafiyetler barındırır:
+1. **Erişilebilirlik Saldırısı Eşiği ($> \%33,3$):** $N \ge 3f + 1$ yapısındaki bir ağda, sadece $f + 1$ sayıda onaylayıcının çökertilmesi veya ağdan koparılması, tüm finansal altyapıda blok üretimini durdurur ve bankalararası takası kilitler.
+2. **Güvenlik İhlali Eşiği ($> \%66,7$):** Saldırgan $2f + 1$ sayıda onaylayıcıyı kontrol altına alırsa, keyfi durum geçişleri üretebilir; bu da çift harcama (double-spend), yetkisiz varlık basımı ve işlem geçmişini yeniden yazma imkânı tanır.
+3. **Ağ Yönlendirme Zafiyetleri:** Onaylayıcı düğümler farklı coğrafyalara ve kurumlara dağıldığından, kamu interneti üzerinden akan P2P trafiği **BGP önek ele geçirme (hijacking)**, DNS zehirlemesi ve servis sağlayıcı kopmalarına karşı doğrudan savunmasızdır.
+
+Bu ünite; kurumsal BFT konsensüs sınırlarını, izinli ağlarda çift imzalama cezalandırmasını ve taşıyıcı seviyesinde ağ savunma mimarilerini inceler.
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 Bizans Hata Toleransı (BFT) Matematiksel Sınırları
+
+$N$ sayıda onaylayıcıya sahip kurumsal bir BFT konsensüs ağında, tolere edilebilecek azami arızalı veya kötü niyetli düğüm sayısı formülle belirlenir:
+$$f = \left\lfloor \frac{N - 1}{3} \right\rfloor$$
+
+```text
+Konsensüs Hata Eşikleri (QBFT / IBFT 2.0):
+┌──────────────────────────────┬────────────────────────────────────────────────────────┐
+│ Ele Geçirilen / Bozuk Düğüm │ Bankacılık Operasyonlarına Sistemik Etkisi             │
+├──────────────────────────────┼────────────────────────────────────────────────────────┤
+│ f Düğüm (<= %33.3)           │ Normal Operasyon: Ağ çökmeleri ve böcekleri tolere eder.│
+│ f + 1 Düğüm (> %33.3)        │ Liveness Çöküşü: Konsensüs kilitlenir; blok çıkmaz.   │
+│ 2f + 1 Düğüm (> %66.7)       │ Safety Çöküşü: Saldırgan sahte blok üretir, çift harcar.│
+└──────────────────────────────┴────────────────────────────────────────────────────────┘
+```
+
+#### Erişilebilirlik (Liveness) Saldırı Vektörü ($f+1$ Düğüm)
+Finansal bir konsorsiyumu dondurmak için saldırganın özel anahtarları çalmasına gerek yoktur. $f+1$ sayıda onaylayıcının IP adresine hacimli bir DDoS saldırısı düzenleyerek veya azınlık bankalarla gizli işbirliği yaparak `PREPARE` ve `COMMIT` oylarının verilmesi engellenir. Ayakta kalan dürüst onaylayıcılar gereken $2f + 1$ çoğunluk oyunu toplayamadığı için ağ sonsuz tur değişimi (round-change) kilitlenmesine girer.
+
+#### Güvenlik (Safety) Saldırı Vektörü ($2f+1$ Düğüm)
+Saldırgan süper çoğunluğu ($2f + 1$) ele geçirirse konsensüsü tamamen manipüle eder. Aynı blok yüksekliğinde iki farklı bloğu imzalayarak (**equivocation / çift imzalama**) bir çatallanma üzerinde Banka A'ya tokenize tahvili teslim ederken, diğer çatallanmada parayı geri çekebilir; bu durum doğrudan telafisi imkânsız bir takas dolandırıcılığıdır.
+
+---
+
+### 2.2 İzinli Konsorsiyumlarda Çift İmzalama (Equivocation) ve Slashing
+
+Halka açık Hisse İspatı (PoS) ağlarında çift imzalama, kilitlenen kripto paranın yakılmasıyla (**ekonomik cezalandırma / slashing**) çözülür.
+
+İzinli kurumsal bankacılık ağlarında ise onaylayıcılar regüle kurumlardır; **ağda yakılacak yerel bir spekülatif token veya hisse havuzu bulunmaz**. Kurumsal ağlar bu sorunu 3 katmanlı bir müdahale modeliyle çözer:
+
+```mermaid
+graph TD
+    subgraph Tespit [Kriptografik Kanit]
+        Val[Onaylayici Dugum] -->|Blok H Tur R Ozet A Imzala| P1[Imzali Taahhut 1]
+        Val -->|Blok H Tur R Ozet B Imzala| P2[Imzali Taahhut 2]
+        P1 & P2 --> Evidence[Kriptografik Cift Imza Kaniti]
+    end
+
+    subgraph Yaptirim [Uc Katmanli Slashing Modeli]
+        Evidence --> L1[1. Zincir Ustu Otomatik Ihrac: Oy Hakkini Derhal Geri Al]
+        Evidence --> L2[2. SOC & Konsorsiyum Alarmi: Otomatik Karantina]
+        Evidence --> L3[3. Hukuki & Regule Slashing: Sozlesmesel Ceza & DORA Bildirimi]
+    end
+```
+
+1. **Kriptografik Çift İmza Kanıtı:** Aynı onaylayıcı özel anahtarı tarafından aynı blok yüksekliği $H$ ve turunda $R$ imzalanmış iki farklı taahhüt mesajı, inkar edilemez bir kötü niyet veya ağır ihmal kanıtıdır.
+2. **Zincir Üstü Otomatik İhraç:** Konsensüs akıllı kontratı veya istemci yazılımı kanıtı işlediği anda insan müdahalesine gerek kalmaksızın ihlalci düğümün kimliğini onaylayıcı listesinden çıkarır.
+3. **Sözleşmesel ve Düzenleyici Yaptırım:** Konsorsiyum ortaklık sözleşmesi devreye girerek önceden belirlenmiş tazminatları tahsil eder; DORA Madde 19 kapsamında denetleyici otoriteye zorunlu siber olay bildirimi yapılır.
+
+---
+
+### 2.3 Ağ Seviyesi Saldırı Vektörleri: Eclipse, Sybil ve BGP Hijacking
+
+Konsensüs algoritmaları, alt katmanda sağlıklı bir ağ bağlantısı olduğunu varsayar. Saldırganlar genellikle konsensüsü felç etmek için doğrudan ağ katmanını hedefler:
+
+#### 1. Eclipse (Kuşatma) Saldırıları
+* **Mekanizma:** Saldırgan, hedef onaylayıcının eş tablosunu (peer table) kendi kontrolündeki sahte IP adresleriyle doldurur. Tüm gelen ve giden TCP bağlantıları işgal edildiğinde düğüm dürüst ağdan tamamen koparılır (kuşatılır).
+* **Etki:** Düğümün defter görüşü geciktirilir, eski blokları imzalaması sağlanır veya dürüst oylamaya katılması engellenir.
+* **Savunma:**
+  - Dinamik P2P keşif protokollerini tamamen kapatmak.
+  - `/24` IPv4 alt ağı başına eş bağlantı limiti koymak.
+  - Onaylayıcıların sadece DMZ'deki yerel Sentry düğümlerine dışa doğru bağlanmasını sağlamak.
+
+#### 2. BGP Rota Ele Geçirme (BGP Prefix Hijacking)
+* **Mekanizma:** İnternet yönlendirmesi, kriptografik doğrulamaya sahip olmayan Sınır Geçit Protokolü'ne (BGP) dayanır. Saldırgan, onaylayıcı düğümlerin IP blokları için sahte BGP anonsları yaparak bankalararası trafiği kendi Otonom Sistemine (AS) yönlendirir.
+* **Etki:** Şifresiz metaveriler dinlenir, yapay gecikme enjekte edilerek konsensüs tur aşımları tetiklenir veya trafik tamamen düşürülerek %33'lük liveness çöküşü yaşatılır.
+* **Savunma:**
+  - İnternet servis sağlayıcılarında **RPKI (Kaynak Açık Anahtar Altyapısı)** ve ROA rota doğrulaması zorunluluğu.
+  - Onaylayıcı P2P trafiğinin kamu interneti yerine özel hatlardan (AWS Direct Connect, Azure ExpressRoute veya SWIFT MPLS) akıtılması; kamu internetinin sadece acil durum yedeği olarak tutulması.
+
+---
+
+## 3. Hedef Referans Mimari: RPKI Korumalı ve DMZ Sentry Yalıtımlı Topoloji
+
+Aşağıdaki şema, P2P ve BGP saldırılarına karşı sıkılaştırılmış kurumsal onaylayıcı mimarisini göstermektedir:
+
+```mermaid
+graph TB
+    subgraph Kamu Interneti ve Bankalararasi Hat
+        ConsortiumPeer[Harici Konsorsiyum Onaylayicilari]
+        BGPProvider[RPKI Dogrulamali Internet Servis Saglayici]
+    end
+
+    subgraph DMZ Katmani [Cevre Guvenligi]
+        ExtFW[Durum Korumali BGP Guvenlik Duvari]
+        SentryA[Sentry Dugumu A<br/>Sadece mTLS Beyaz Liste]
+        SentryB[Sentry Dugumu B<br/>Sadece mTLS Beyaz Liste]
+    end
+
+    subgraph Yalitimli Uretim Agi [Hava Bosluklu Ozel VPC]
+        Validator[Kurumsal QBFT Onaylayici Dugumu]
+        HSM[FIPS 140-3 HSM<br/>Monotonic Sayac Kilitli]
+    end
+
+    ConsortiumPeer -->|RPKI Onayli Guvenli Trafik| BGPProvider
+    BGPProvider -->|mTLS / Port 30303| ExtFW
+    ExtFW --> SentryA
+    ExtFW --> SentryB
+
+    SentryA <-->|Sadece Disa Dogru Guvenli Tunel| Validator
+    SentryB <-->|Sadece Disa Dogru Guvenli Tunel| Validator
+    Validator <-->|PKCS#11 Ozel Iletisim Hatti| HSM
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class Validator,HSM secure;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Kontrol Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-13.1** | **Onaylayıcı Ağına BGP Rota Ele Geçirme Saldırısı** | Saldırgan IP rotalarını ele geçirerek konsensüs oylarının $> \%33$'ünü yutar; bankalararası takas kilitlenir. | İnternet sağlayıcılarında RPKI / ROA doğrulaması; özel bankalararası kiralık hatların (Direct Connect/MPLS) kullanımı. | DORA Madde 9 & 11; CPMI-IOSCO PFMI İlke 17 |
+| **TH-13.2** | **HA Yük Devretmede Yanlışlıkla Çift İmzalama** | Birincil düğüm ağdan izole olduğunda yedek düğüm devreye girer; her ikisi de $H$ bloğunu imzalayarak konsorsiyumdan ihraç edilir. | FIPS 140-3 HSM donanımında aynı blok yüksekliğinde ikinci imzayı fiziksel olarak engelleyen artan sayaç (monotonic counter) kullanımı. | CCSS Seviye 3; NIST SP 800-57 |
+| **TH-13.3** | **Keşif Taşması ile P2P Eclipse Kuşatması** | Saldırgan discv5 protokolü üzerinden onaylayıcı eş tablosunu sahte düğümlerle doldurarak düğümü konsensüsten koparır. | Dinamik keşfin kapatılması (`--nodiscover`); sadece mTLS sertifikalı statik IP beyaz listeleriyle eşleşme. | ISO/IEC 27001 A.8.20; DORA Madde 9 |
+| **TH-13.4** | **%33+1 Onaylayıcı İşbirliği ile Liveness Kilitleme** | Çıkarları çatışan azınlık bankalar kritik takas saatinde oy vermeyi durdurarak sistemi kilitler ve şantaj yapar. | Ağır sözleşmesel tazminat klozları; oy vermeme durumunda otomatik SIEM alarmları; acil durum yedek onaylayıcı atama protokolleri. | DORA Madde 28-30 (Üçüncü Taraf Riski); CPMI-IOSCO PFMI İlke 8 |
+| **TH-13.5** | **Gossip Sel Baskını / Mempool Zehirlemesi** | Saldırgan P2P ağını geçersiz işlemlerle boğarak onaylayıcı düğümlerin CPU ve bellek kaynaklarını tüketir. | DMZ Sentry düğümlerinde giriş hız sınırlaması (rate limiting); P2P yayılımı öncesi katı işlem geçerlilik filtreleri. | NIST CSF PR.PT-4; DORA Madde 10 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Kurumsal DLT ağ ve konsensüs altyapılarını onaylarken bu kontrol listesini uygulayın:
+
+- [ ] **BFT Çoğunluk Doğrulaması:** Konsorsiyum $N \ge 3f + 1$ formülünü sağlıyor mu? Onaylayıcılar en az $f+1$ farklı tüzel kişiliğe ve bağımsız bulut/veri merkezi sağlayıcısına dağıtıldı mı?
+- [ ] **Sentry Düğüm Mimarisi:** Tüm onaylayıcı düğümler genel internetten yalıtıldı mı? Dış dünya ile iletişim sadece DMZ'deki Sentry proxy düğümleri üzerinden mi yapılıyor?
+- [ ] **Dinamik Keşif Sıkılaştırması:** Üretim onaylayıcılarında dinamik eş keşfi (`discv4`/`discv5`) tamamen kapatıldı mı? Eşleşmeler statik mTLS beyaz listeleriyle sınırlandı mı?
+- [ ] **RPKI ve Özel İletişim Hatları:** Onaylayıcı IP blokları için servis sağlayıcılarında RPKI / ROA zorunluluğu getirildi mi? Konsensüs trafiği için MPLS / Direct Connect gibi özel hatlar ayrıldı mı?
+- [ ] **Donanımsal Monotonic Sayaçlar:** Otomatik yük devretme anlarında kazara çift imzalamayı önlemek için onaylayıcı anahtarları FIPS 140-3 HSM donanımsal sayaçlarıyla kilitlendi mi?
+- [ ] **Gerçek Zamanlı Konsensüs Alarmları:** Kurumsal SOC, konsensüs kilitlenme göstergelerini (`consensus_round_change_total`, `validator_missed_rounds`) anlık olarak izleyip alarm üretiyor mu?
