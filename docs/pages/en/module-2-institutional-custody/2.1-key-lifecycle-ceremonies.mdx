@@ -1,6 +1,6 @@
 ---
 title: "Unit 2.1: Key Lifecycle Management & Ceremonies"
-description: "Mastering institutional cryptographic key generation, NIST SP 800-90B/C TRNG entropy architectures, formal air-gapped Key Ceremonies, Verifiable Secret Sharing, and FIPS 140-3 zeroization."
+description: "Mastering institutional cryptographic key generation, NIST SP 800-90B/C TRNG entropy architectures, formal air-gapped Key Ceremonies, Verifiable Secret Sharing, Post-Quantum seed trees, and FIPS 140-3 zeroization."
 module: 2
 unit: "2.1"
 language: "en"
@@ -19,7 +19,7 @@ Consequently, financial institutions must operate under the highest institutiona
 - **CCSS (CryptoCurrency Security Standard - Level 3):** Strict environmental requirements for multi-custodian, air-gapped key generation and cold recovery storage.
 - **DORA (Article 9 & 11) and ISO/IEC 27001 (Control A.8.24):** Auditable key lifecycle governance, multi-witness protocols, and physical zeroization.
 
-This unit deconstructs the institutional key lifecycle from **entropy generation and formal Key Ceremonies** to **Verifiable Secret Sharing (VSS)** and **secure zeroization**.
+This unit deconstructs the institutional key lifecycle from **entropy generation and formal Key Ceremonies** to **Verifiable Secret Sharing (VSS)**, **Post-Quantum HD seed trees**, and **secure zeroization**.
 
 ---
 
@@ -130,15 +130,20 @@ If the verification passes, the custodian is mathematically certain that their s
 
 ---
 
-### 2.4 Cryptoperiods, Rotation, and FIPS Zeroization
+### 2.4 Cryptoperiods, Post-Quantum Derivation, and FIPS Zeroization
 
 | Lifecycle Phase | Technical Operation | Security Control | Trigger Event |
 | :--- | :--- | :--- | :--- |
 | **Generation** | Physical TRNG sampling & Feldman VSS. | Multi-witness ceremony, Faraday isolation. | System genesis, planned cryptoperiod rollover. |
 | **Active Storage** | Cold encrypted storage in Tier-4 bank vaults. | Dual-control custody, Tamper-Evident Bags (TEB). | Normal operations. |
-| **Derivation** | BIP-32/BIP-44 child key derivation. | Hardened derivation ($i \ge 2^{31}$) to prevent parent key recovery. | Generating operational deposit addresses or proxy admin keys. |
+| **Classical Derivation** | BIP-32/BIP-44 child key derivation. | Hardened derivation ($i \ge 2^{31}$) to prevent parent key recovery. | Generating operational deposit addresses or proxy admin keys. |
+| **Post-Quantum Derivation** | SLIP-0010 / KMAC-256 tree expansion. | Derives NIST FIPS 204 (ML-DSA) and classical keys from a single master seed. | Preparing lattice-based quantum-resistant signature keys. |
 | **Rotation** | Deriving new master seeds & migrating assets. | On-chain multi-sig transaction sweep. | Cryptoperiod expiry (typically 24–36 months) or custodian departure. |
 | **Destruction** | FIPS 140-3 Level 3/4 Physical Zeroization. | Voltage/temperature tamper sensor triggers nanosecond RAM purge; degaussing and shredding. | Decommissioning of hardware, vault breach, or compromised custodian. |
+
+#### Post-Quantum Hierarchical Deterministic (HD) Seed Derivation
+Classical BIP-32 relies on homomorphic curve addition ($K_{\text{child}} = K_{\text{parent}} + cG$), which is mathematically impossible on lattice-based algorithms like ML-DSA (NIST FIPS 204). To ensure master seeds generated in today's ceremonies remain valid during the quantum migration:
+* The key architecture implements **SLIP-0010 / KMAC-256 tree derivation**, expanding the 512-bit master entropy output into independent classical (secp256k1/Ed25519) and lattice-based (ML-DSA) key spaces without risking homomorphic leakage.
 
 ---
 
@@ -186,6 +191,7 @@ graph TB
 | **TH-21.3** | **Corrupt Shamir Share (Unrecoverable Seed)** | Rogue dealer or corrupted smart card emits invalid share; recovery fails during disaster, causing permanent loss of assets. | Mandate Feldman Verifiable Secret Sharing (VSS) with public verification commitments verified by each custodian at ceremony time. | ISO/IEC 27001 A.8.24; DORA Art. 11 (Business Continuity) |
 | **TH-21.4** | **Tamper-Evident Bag (TEB) Compromise** | Insider breaches a vault and accesses a single share card to clone it. | Use barcode-serialized, tamper-evident bags with void-detecting adhesives; enforce semi-annual two-person visual audits. | CCSS Level 3 (Storage Controls); NIST SP 800-57 |
 | **TH-21.5** | **Failure to Zeroize Retired Hardware** | Discarded HSM retains residual key data in flash or static RAM, allowing physical forensic extraction. | Execute active cryptographic zeroization per FIPS 140-3, followed by physical mechanical shredding witnessed by compliance officers. | FIPS 140-3 Section 7.9; ISO/IEC 19790 |
+| **TH-21.6** | **Post-Quantum Derivation Incompatibility** | Migration to NIST FIPS 204 breaks existing BIP-32 wallet recovery trees, leaving quantum assets fragmented. | Implement SLIP-0010 / KMAC-256 tree derivation standard, deriving post-quantum seeds from root ceremony entropy. | NIST FIPS 204; NIST SP 800-108 |
 
 ---
 
@@ -196,6 +202,7 @@ Review this checklist when approving key ceremony designs and custody procedures
 - [ ] **NIST SP 800-90B Entropy Compliance:** Has the HSM manufacturer provided independent lab certification proving continuous health tests and physical noise source compliance?
 - [ ] **Verifiable Secret Sharing (VSS) Enforcement:** Are cold disaster recovery shares generated using Feldman/Pedersen VSS so that share validity is verified at ceremony time rather than during disaster recovery?
 - [ ] **CCSS Level 3 Physical Cleansing:** Is the ceremony room certified as an air-gapped Faraday cage with zero active radio transmitters, monitored by dual timestamped cameras?
+- [ ] **Post-Quantum Seed Agility:** Does the key generation and recovery architecture support SLIP-0010 / KMAC-based derivation for future NIST FIPS 204 (ML-DSA) signers?
 - [ ] **Custodial Independence:** Are key custodians legally, organizationally, and geographically independent, residing across distinct jurisdictions?
 - [ ] **Chain-of-Custody Barcode Tracking:** Are all smart cards and backup sheets sealed in numbered Tamper-Evident Bags (TEBs) with serialized audit logs signed by external auditors?
 - [ ] **Physical Zeroization Verification:** Does the decommissioned hardware procedure include active electrical zeroization and physical destruction witnessed and signed off by the Chief Risk Officer?

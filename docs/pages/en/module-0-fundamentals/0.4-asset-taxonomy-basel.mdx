@@ -1,6 +1,6 @@
 ---
 title: "Unit 0.4: Financial Asset Taxonomy & Basel Standards (BCBS SCO60)"
-description: "Comprehensive classification of financial digital assets, MiCA regulation alignment, stablecoin de-pegging contagion, and Basel Committee (BCBS SCO60) prudential capital adequacy standards."
+description: "Comprehensive classification of financial digital assets, MiCA regulation alignment, stablecoin de-pegging contagion, cross-border conflict of laws (PRIMA), and Basel Committee (BCBS SCO60) prudential capital adequacy standards."
 module: 0
 unit: "0.4"
 language: "en"
@@ -21,6 +21,7 @@ This unit deconstructs the institutional digital asset taxonomy:
 - **Tokenized Deposits:** Commercial bank money transferred to DLT with deposit insurance guarantees.
 - **Stablecoins (MiCA EMT vs. ART):** E-money and asset-referenced tokens subject to reserve contagion risks.
 - **Tokenized Securities & Real-World Assets (RWA):** Digitized capital market instruments governed by traditional securities laws.
+- **Cross-Border Conflict of Laws:** Navigating *Lex Rei Sitae* vs. PRIMA and UNIDROIT digital asset principles.
 - **BCBS SCO60 Capital Rules:** The mathematical and structural hurdles required to avoid the 1,250% capital deduction.
 
 ---
@@ -55,7 +56,26 @@ The comparative matrix below outlines the institutional attributes of these inst
 
 ---
 
-### 2.2 The Basel Committee Framework (BCBS SCO60)
+### 2.2 Cross-Border Conflict of Laws: *Lex Rei Sitae* vs. PRIMA
+
+In cross-border wholesale consortia where validator nodes reside across Amsterdam, Frankfurt, London, New York, and Singapore, a fundamental legal question arises: **Which country's property and insolvency law governs ownership of an on-chain token?**
+
+Under traditional private international law, the rule of **Lex Rei Sitae** (the law of the place where property is located) applies. However, a distributed ledger has no physical location. If Bank A in London transfers tokenized bonds to Bank B in Frankfurt on a network with nodes in 12 jurisdictions, a foreign liquidator could challenge on-chain ownership under local laws.
+
+```text
+Conflict of Laws Resolution on DLT:
+├── The Problem (Lex Rei Sitae Breakdown):
+│   └── Dispersed nodes = Dispersed jurisdictions. Legal ambiguity during bank insolvency.
+└── The Institutional Solution (Contractual & Metadata Alignment):
+    ├── UNIDROIT Principles on Digital Assets and Private Law: Enforces control over location.
+    ├── The Hague Securities Convention (PRIMA Rule): Place of the Relevant Intermediary Approach.
+    └── Technical Implementation: Embed explicit governing jurisdiction URI inside the ERC-3643
+        contract metadata (`governingLawURI`), legally binding all token holders to a single legal seat.
+```
+
+---
+
+### 2.3 The Basel Committee Framework (BCBS SCO60)
 
 The Basel Framework categorizes bank exposures to crypto-assets into two primary groups, each with profoundly different capital implications:
 
@@ -87,7 +107,7 @@ To prevent stablecoins from triggering the 1,250% risk-weight cliff, the bank mu
 
 ---
 
-### 2.3 Stablecoin Reserve Segregation & Contagion Mechanics
+### 2.4 Stablecoin Reserve Segregation & Contagion Mechanics
 
 The collapse of Silicon Valley Bank (SVB) in March 2023 demonstrated that stablecoins backed by commercial bank deposits suffer from **contagion and run risk**. Circle held \$3.3 billion of USDC reserves at SVB. When SVB collapsed, USDC de-pegged to \$0.87, causing severe systemic liquidation cascades across automated market makers and clearing protocols.
 
@@ -160,6 +180,7 @@ graph TB
 | **TH-04.3** | **Unpermissioned Secondary Market Leakage** | A tokenized security (RWA) is transferred to an unverified or sanctioned counterparty on a secondary liquidity pool. | Deploy ERC-3643 / T-REX standards with strict on-chain identity registry checks (`canTransfer`), preventing execution to non-verified addresses. | MiFID II Investor Protection; FATF Recommendation 16 |
 | **TH-04.4** | **Arbitrage Drain via Stale Settlement Oracle** | DvP smart contract uses a delayed fiat oracle during a rapid stablecoin de-peg, allowing predatory traders to buy discounted bonds at face value. | Implement multi-source oracle aggregators with maximum heartbeat limits ($\le 10$ seconds) and dynamic slippage bounds. | MiCA Market Manipulation Provisions; NIST CSF PR.DS-1 |
 | **TH-04.5** | **Court-Ordered Clawback Inability** | A court orders the restitution of stolen or mistakenly transferred digital securities, but the smart contract lacks admin recovery hooks. | Enforce standard-compliant `forcedTransfer` and `burn` functions governed by a multi-signatory regulatory quorum. | EU Settlement Finality Directive; CPMI-IOSCO PFMI Principle 1 |
+| **TH-04.6** | **Cross-Jurisdictional Insolvency Conflict** | Foreign bankruptcy court refuses to recognize on-chain token ownership because validator nodes span multiple jurisdictions. | Embed explicit governing law elections (UNIDROIT / Hague PRIMA) in consortium agreements and on-chain token registry metadata. | EU SFD (98/26/EC); UNIDROIT Digital Assets Principles |
 
 ---
 
@@ -170,6 +191,7 @@ Review this checklist before greenlighting any institutional digital asset proje
 - [ ] **Basel Capital Classification Verification:** Has the asset passed legal and quantitative review confirming eligibility for Group 1a (tokenized traditional) or Group 1b (stablecoin)?
 - [ ] **Basis Risk Threshold Monitoring:** Are automated monitoring engines configured to trigger circuit breakers if stablecoin market price diverges by $> 10$ bps (warning) or $> 20$ bps (execution halt)?
 - [ ] **Bankruptcy Remoteness Audit:** Has external legal counsel provided written opinion that reserve assets are held in an insolvency-remote trust insulated from issuer claims?
+- [ ] **Conflict-of-Laws Binding:** Do the consortium legal agreement and on-chain ERC-3643 token metadata explicitly designate a single governing jurisdiction (per UNIDROIT / PRIMA standards) to eliminate multi-node location ambiguity?
 - [ ] **Real-Time Proof of Reserve:** Does the asset integrate an on-chain cryptographic Proof of Reserve feed with automated supply-minting locks?
 - [ ] **Permissioned Token Standard (ERC-3643):** Are tokenized securities and deposits built on permissioned standards with ONCHAINID verification rather than raw ERC-20?
 - [ ] **Regulatory Clawback Governance:** Does the token contract implement audited, timelocked `freeze` and `forcedTransfer` functions governed by an institutional multi-signature quorum for legal enforcement?

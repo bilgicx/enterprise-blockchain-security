@@ -1,6 +1,6 @@
 ---
 title: "Ünite 1.4: Savunma Derinliği ve Hedef Mimari"
-description: "Kurumsal savunma derinliği modeli: Katmanlı güvenlik bölgeleri (Tier 0 - Tier 3), sıfır güven sınırları ve kurumsal DLT ödeme platformları için üretim hedef mimarisi."
+description: "Kurumsal savunma derinliği modeli: Katmanlı güvenlik bölgeleri (Tier 0 - Tier 3), Gizli Bilişim (Confidential Computing), sıfır güven sınırları ve kurumsal DLT ödeme platformları için üretim hedef mimarisi."
 module: 1
 unit: "1.4"
 language: "tr"
@@ -12,11 +12,12 @@ language: "tr"
 
 Birinci sınıf (Tier-1) bir finans kurumunda kurumsal Dağıtık Defter Teknolojisi (DLT) platformunu canlıya almak, geçici ve yama tarzı güvenlik önlemlerinden kapsamlı bir **Savunma Derinliği (Defense-in-Depth) ve Sıfır Güven (Zero-Trust) Hedef Mimarisine** geçişi zorunlu kılar.
 
-**DORA (Madde 9 - Koruma ve Önleme)** ve **CPMI-IOSCO Finansal Piyasa Altyapıları İlkeleri (PFMI - İlke 17)** uyarınca finansal kuruluşlar; katı ağ mikro segmentasyonu, kriptografik erişim sınırları ve uçtan uca operasyonel dayanıklılık sağlamakla yükümlüdür.
+**DORA (Madde 9 - Koruma ve Önleme)** ve **CPMI-IOSCO Finansal Piyasa Altyapıları İlkeleri (PFMI - İlke 17)** uyarınca finansal kuruluşlar; katı ağ mikro segmentasyonu, kriptografik erişim sınırları, donanım bellek şifrelemesi ve uçtan uca operasyonel dayanıklılık sağlamakla yükümlüdür.
 
-Geleneksel finansal mimarilerde güvenlik bölgeleri sadece kurum içi alt ağlara göre tasarlanır. Kurumsal bir DLT mimarisinde ise şu üç yeni gereksinimin hedeflenmesi şarttır:
+Geleneksel finansal mimarilerde güvenlik bölgeleri sadece kurum içi alt ağlara göre tasarlanır. Kurumsal bir DLT mimarisinde ise şu temel gereksinimlerin hedeflenmesi şarttır:
 - **Sıfır Güven Konsorsiyum İletişimi:** İç çekirdek bankacılık ağlarını riske atmadan, dış banka eşleriyle güvenli P2P konsensüs trafiği yürütmek.
 - **Tier 0 Kriptografik İzolasyon:** Özel anahtar paylarını ve HSM imzalama kümelerini otomatik politika denetim motorlarının arkasında fiziksel ve mantıksal olarak yalıtmak.
+- **Gizli Bilişim (Confidential Computing) Enklavları:** Tier 1 onaylayıcıları ve Tier 3 orkestrasyon sunucularının çalışma zamanı RAM belleğini hipervizör açıklarına ve kötü niyetli bulut yöneticilerine karşı donanım seviyesinde şifrelemek.
 - **Gerçek Zamanlı Regülatör Denetimi:** Ulusal merkez bankalarına ve denetleyici kurumlara, konsensüs oy hakkı vermeden salt okunur gözlemci (observer) düğümleri üzerinden anlık denetim imkânı sunmak.
 
 Bu ünite, Modül 1 boyunca incelenen tehdit analizlerini üretime hazır bir **Hedef Mimari Çerçevesine** dönüştürür.
@@ -34,6 +35,7 @@ Savunma derinliğini sağlamak için kurumsal DLT altyapısı birbirinden kesin 
 ┌────────────────────────────────────────────────────────────────────────┐
 │ Tier 3: Core Banking, Orkestrasyon ve Kurumsal Yönetim (Kurumsal Ağ)   │
 │ Core Banking ESB, WebAuthn Niyet Doğrulama Geçidi, Kurumsal SIEM / EDR │
+│ Gizli Bilişim (Donanım Şifreli RAM) ile Korunur                        │
 └────────────────────────────────────┬───────────────────────────────────┘
                                      │ (mTLS / Katı JSON-RPC)
 ┌────────────────────────────────────▼───────────────────────────────────┐
@@ -44,6 +46,7 @@ Savunma derinliğini sağlamak için kurumsal DLT altyapısı birbirinden kesin 
 ┌────────────────────────────────────▼───────────────────────────────────┐
 │ Tier 1: Konsensüs Çekirdeği ve Onaylayıcı Ağı (Yalıtılmış Ağ)          │
 │ QBFT Onaylayıcı Düğümleri, Özel Konsensüs Ağı, Gözlemci Düğümler       │
+│ Gizli Sanal Makinelerde (AMD SEV-SNP / Intel TDX / Nitro) Çalışır      │
 └────────────────────────────────────┬───────────────────────────────────┘
                                      │ (Özel Donanımsal Hat / PKCS#11)
 ┌────────────────────────────────────▼───────────────────────────────────┐
@@ -54,11 +57,12 @@ Savunma derinliğini sağlamak için kurumsal DLT altyapısı birbirinden kesin 
 
 #### Tier 0: Kök Güven ve Anahtar Saklama Bölgesi
 * **Bileşenler:** FIPS 140-3 Seviye 3/4 Donanımsal Güvenlik Modülleri (HSM), MPC-TSS hesaplama düğümleri ve donanım destekli politika motorları.
-* **Ağ Kontrolleri:** Sıfır internet erişimi; tamamen izole VLAN; giriş sadece Tier 3 politika motorlarından statik sertifika sabitlemeli mTLS ile kabul edilir; dışa doğru (egress) bağlantı kesinlikle yasaktır.
+* **Ağ Kontrolleri:** Sıfır internet erişimi; tamamen izole VLAN; giriş sadece Tier 3 politika motorlarından statik sertifika sabitlemeli mTLS ile kabul edilir; dışa doğru bağlantı kesinlikle yasaktır.
 * **Güvenlik İşlevi:** Özel anahtar üretimi, eşik imza birleştirme ve donanımsal artan sayaç (monotonic counter) denetimi.
 
 #### Tier 1: Konsensüs Çekirdeği ve Onaylayıcı Ağı
-* **Bileşenler:** Konsorsiyum QBFT/IBFT onaylayıcı düğümleri ve düzenleyici otorite gözlemci düğümleri.
+* **Bileşenler:** **Gizli Sanal Makineler (AMD SEV-SNP / Intel TDX / AWS Nitro Enclaves)** içinde çalışan konsorsiyum QBFT onaylayıcı düğümleri ve düzenleyici otorite gözlemci düğümleri.
+* **Donanım Bellek Şifrelemesi:** Ana makine RAM belleği, CPU bellek denetleyicisi tarafından açılışta üretilen geçici anahtarlarla donanımsal olarak şifrelenir. Hipervizör yöneticileri veya bulut personeli canlı RAM dökümü (`virsh dump`) alsa dahi şifresi çözülmüş işlem verilerine veya oturum anahtarlarına erişemez.
 * **Ağ Kontrolleri:** Genel IP adresi bulunmaz; özel VPC/VLAN içinde yer alır; Tier 3 kurumsal ağıyla doğrudan bağlantısı yoktur; dış eşlerle sadece Tier 2 Sentry düğümleri üzerinden konuşur.
 * **Güvenlik İşlevi:** Blok önerisi, Bizans oylaması, deterministik durum taahhüdü ve zincir üstü yürütme.
 
@@ -110,8 +114,8 @@ graph TB
         SentryB[Sentry Dugumu B<br/>mTLS Eş Proxy]
     end
 
-    subgraph Tier 1: Konsensus Cekirdegi [Yalitimli Dogrulayici Agi]
-        Val1[QBFT Dogrulayici Dugum 1<br/>Ozel VPC]
+    subgraph Tier 1: Konsensus Cekirdegi [Gizli VM Enklavi: AMD SEV-SNP]
+        Val1[QBFT Dogrulayici Dugum 1<br/>Donanim Sifreli RAM]
         RegObserver[Merkez Bankasi Gozlemci Dugumu<br/>Salt Okunur Denetim Akisi]
     end
 
@@ -148,6 +152,7 @@ graph TB
 | **TH-14.3** | **İç API İhlali ile Otomatik Dolandırıcılık** | Çekirdek bankacılıktaki zararlı bir güncelleme sahte ödemeler üreterek imzalama hattına yollar ve likiditeyi boşaltır. | Eşik üstü tüm işlemlerde harici donanım tokenı (FIDO2) ile insan onayını zorunlu kılan Niyet Doğrulama Geçidi kullanımı. | ISO/IEC 27001 A.8.24; NIST CSF PR.AC-6 |
 | **TH-14.4** | **Katmanlar Arası İzinsiz Veri Sızdırma** | Kötü niyetli çalışan gizli P2P kanalları üzerinden MPC anahtar paylarını dışarı kaçırmaya çalışır. | Tier 0 ve Tier 1 üzerinde sadece beyaz listeli konsensüs protokollerine izin veren Derin Paket İncelemeli (DPI) çıkış filtreleri. | NIST CSF PR.PT-4; CCSS Seviye 3 |
 | **TH-14.5** | **Düzenleyici Denetiminde Konsensüs Kilitlenmesi** | Regülatör anlık denetim ister; banka regülatöre oy hakkı verir ve uluslararası denetim anlaşmazlıkları konsensüsü kilitler. | Oy hakkı olmayan, sadece kriptografik durum makbuzlarını ve denetim anahtarlarını dinleyen Tier 1 Gözlemci Düğümlerinin kurulması. | MiCA Madde 94; CPMI-IOSCO PFMI İlke 1 |
+| **TH-14.6** | **Hipervizör / Bulut Yöneticisi Bellek Dökümü** | Kötü niyetli bulut mühendisi, özel işlem görünümlerini çalmak için onaylayıcı veya orkestrasyon sanal makinesinin RAM dökümünü alır. | Tüm Tier 1 ve Tier 3 düğümlerinin donanım şifreli bellek enklavlarında (AMD SEV-SNP / Intel TDX / AWS Nitro) çalıştırılması. | NIST SP 800-193; Confidential Computing Consortium |
 
 ---
 
@@ -157,6 +162,7 @@ graph TB
 
 - [ ] **Katı Bölge Segmentasyonu:** Üretim ortamı Tier 0 (HSM), Tier 1 (Onaylayıcılar), Tier 2 (DMZ Sentry) ve Tier 3 (Core Banking) olarak yalıtıldı mı?
 - [ ] **Kriptografik Niyet Doğrulama Geçidi:** Her işlem, Tier 0'a gitmeden önce harici bir insan niyet doğrulama geçidinden (FIDO2/WebAuthn) geçiyor mu?
+- [ ] **Ana Makine Bellek Şifrelemesi (Gizli Bilişim):** Hipervizör seviyesindeki içeriden tehditleri ve bellek sızıntılarını önlemek için Tier 1 onaylayıcıları ve Tier 3 orkestratörleri donanım şifreli Gizli Sanal Makinelerde (AMD SEV-SNP / Intel TDX) mi çalışıyor?
 - [ ] **Kriptografik Politika Motoru:** HSM/MPC kümesi; hız sınırlarını, zaman kilitlerini ve alıcı beyaz listelerini zorunlu kılan bir politika motorunun arkasında izole edildi mi?
 - [ ] **Genel IP'siz Onaylayıcı Düğümleri:** Tüm Tier 1 onaylayıcı düğümleri genel IP adresi olmaksızın konuşlandırıldı mı ve dış P2P trafiği tamamen Tier 2 Sentry düğümleri üzerinden mi akıyor?
 - [ ] **Birleşik SIEM Entegrasyonu:** Dört katmanın tamamı (mTLS logları, HSM imzalama kayıtları, P2P anomalileri, kontrat logları) kurumsal SOC'a kesintisiz telemetri aktarıyor mu?

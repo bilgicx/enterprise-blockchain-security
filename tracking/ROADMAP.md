@@ -20,7 +20,8 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | **Unit 0.2** | Cryptographic Primitives in Finance / Finansal Kurumlar İçin Kriptografik Yapı Taşları | 🟢 | 🟢 | 🟢 | Sprint 1 |
 | **Unit 0.3** | Enterprise Topologies, Finality & Consensus / Kurumsal Blokzincir Topolojileri ve Kesinlik | 🟢 | 🟢 | 🟢 | Sprint 1 |
 | **Unit 0.4** | Financial Asset Taxonomy & Basel Standards (BCBS SCO60) / Finansal Varlık Taksonomisi ve Basel Standartları | 🟢 | 🟢 | 🟢 | Sprint 1 |
-| **Unit 0.R** | Module 0 Review & Argon Gap Analysis / Modül 0 İncelemesi ve Argon Fark Analizi | 🟢 | 🟢 | 🟢 | Sprint 1 |
+
+*Note: All Module 0 architectural review enhancements (LSM, RTGS Triggers, Witness Privacy Enclaves, Conflict-of-Laws/PRIMA) are fully integrated into Units 0.1–0.4. Historical review audit is archived in `docs/archive/reviews/0.R-*`.*
 
 ---
 
@@ -32,7 +33,8 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | **Unit 1.2** | STRIDE & MITRE ATT&CK Mapping for DLT / DLT Mimarilerinde STRIDE ve MITRE ATT&CK | 🟢 | 🟢 | 🟢 | Sprint 2 |
 | **Unit 1.3** | Consensus & Network Attack Vectors / Konsensüs ve Ağ Seviyesi Saldırı Vektörleri | 🟢 | 🟢 | 🟢 | Sprint 2 |
 | **Unit 1.4** | Defense-in-Depth & Target Architecture / Savunma Derinliği ve Hedef Mimari | 🟢 | 🟢 | 🟢 | Sprint 2 |
-| **Unit 1.R** | Module 1 Review & Argon Gap Analysis / Modül 1 İncelemesi ve Argon Fark Analizi | 🟢 | 🟢 | 🟢 | Sprint 2 |
+
+*Note: All Module 1 architectural review enhancements (Autonomous AI Fuzzing, SLSA Level 3 Supply Chain, NTS Time Sync, Confidential Computing RAM Encryption) are fully integrated into Units 1.1–1.4. Historical review audit is archived in `docs/archive/reviews/1.R-*`.*
 
 ---
 
@@ -44,7 +46,8 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | **Unit 2.2** | HSM Architectures (FIPS 140-3 L3/L4 & PKCS#11) / HSM Mimarileri ve Eğriler | 🟢 | 🟢 | 🟢 | Sprint 3 |
 | **Unit 2.3** | MPC-TSS Architectures (CGGMP21, FROST) / MPC-TSS ve Dağıtık Anahtar Üretimi | 🟢 | 🟢 | 🟢 | Sprint 3 |
 | **Unit 2.4** | Wallet Tiering & Cryptographic Intent Binding / Cüzdan Katmanlaması ve Niyet Doğrulama | 🟢 | 🟢 | 🟢 | Sprint 3 |
-| **Unit 2.R** | Module 2 Review & Argon Gap Analysis / Modül 2 İncelemesi ve Argon Fark Analizi | 🟢 | 🟢 | 🟢 | Sprint 3 |
+
+*Note: All Module 2 architectural review enhancements (Post-Quantum HD Seed Trees, Presignature Nonce Race Zeroization, UCC Art 12 Bailment, Duress Anti-Coercion) are fully integrated into Units 2.1–2.4. Historical review audit is archived in `docs/archive/reviews/2.R-*`.*
 
 ---
 
@@ -100,3 +103,12 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | **Lab 3** | `lab-03-besu-sentry-cluster` | 4-Node Besu Cluster with Sentry Node & mTLS | Docker Compose / Hyperledger Besu | ⚪ |
 | **Lab 4** | `lab-04-erc3643-verification` | ERC-3643 Compliance Token Invariant Testing & Halmos | Foundry / Solidity / Halmos | ⚪ |
 | **Lab 6** | `lab-06-siem-circuit-breaker` | Mempool Anomaly Ingestion & Automated Circuit Breaker | Python / OpenSearch / Web3.py | ⚪ |
+
+---
+
+## Historical Review & Gap Analysis Archive
+
+The foundational review modules auditing the curriculum against Argon's baseline are archived for compliance and audit trail records under `docs/archive/reviews/`:
+* `0.R-module-0-review-argon-comparison.mdx` (EN / TR)
+* `1.R-module-1-review-argon-comparison.mdx` (EN / TR)
+* `2.R-module-2-review-argon-comparison.mdx` (EN / TR)

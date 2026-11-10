@@ -1,6 +1,6 @@
 ---
 title: "Ünite 2.4: Cüzdan Katmanlaması ve Kriptografik Niyet Doğrulama"
-description: "Kurumsal çok katmanlı cüzdan mimarileri (Soğuk, Ilık, Sıcak), bildirime dayalı kriptografik politika motorları ve Uçtan Uca Kriptografik Niyet Bağlama (FIDO2/WebAuthn) ile API manipülasyonunun engellenmesi."
+description: "Kurumsal çok katmanlı cüzdan mimarileri (Soğuk, Ilık, Sıcak), bildirime dayalı kriptografik politika motorları, şantaj/baskı koruma protokolleri (duress) ve Uçtan Uca Kriptografik Niyet Bağlama."
 module: 2
 unit: "2.4"
 language: "tr"
@@ -18,7 +18,7 @@ Bu açmazı çözmek için kurumsal saklama mimarileri iki temel yapısal kontro
 1. **3 Katmanlı Cüzdan Tahsis Modeli:** Rezervlerin otomatik süpürme (sweep) ve tamamlama kurallarıyla yönetilen **Soğuk (Kasa / Hava Boşluklu)**, **Ilık (Hazine / MPC Eşik Kümesi)** ve **Sıcak (Otomatik Mikro Likidite)** havuzlarına bölünmesi.
 2. **Uçtan Uca Kriptografik Niyet Bağlama (Cryptographic Intent Binding):** Kurumsal imzalayıcılara yönelik bir numaralı saldırı vektörü olan Çekirdek Bankacılık (Core Banking) API manipülasyonunu etkisizleştirmek. Hazine görevlisinin fiziksel donanım tokenı (FIDO2/WebAuthn) ile kanonik işlem yükünü *daha imzalama hattına girmeden önce* imzalaması zorunlu kılınarak, aradaki sunucuları ele geçiren bir saldırganın HSM veya MPC kümesine sahte transferler imzalatması matematiksel olarak imkânsız hale getirilir.
 
-Bu ünite; cüzdan katmanlaması mekaniğini, bildirime dayalı politika motorlarını ve kriptografik niyet bağlamanın teknik şartnamesini inceler.
+Bu ünite; cüzdan katmanlaması mekaniğini, bildirime dayalı politika motorlarını, şantaj/baskı koruma protokollerini ve kriptografik niyet bağlamanın teknik şartnamesini inceler.
 
 ---
 
@@ -90,7 +90,7 @@ Saldırgan Core Banking sunucusunu ele geçirirse (kimlik bilgisi hırsızlığ�
 
 ---
 
-### 2.4 Uçtan Uca Kriptografik Niyet Bağlama (FIDO2 / WebAuthn)
+### 2.4 Uçtan Uca Kriptografik Niyet Bağlama ve Şantaj/Baskı Koruması (Duress)
 
 Aradaki sunucuların ele geçirilmesini etkisizleştirmek için mimari **Uçtan Uca Kriptografik Niyet Bağlama** kuralını zorunlu kılar. Onay yetkisi, insan hazine görevlisinin taşıdığı fiziksel donanım tokenına (YubiKey / akıllı kart) bağlanır.
 
@@ -164,7 +164,10 @@ sequenceDiagram
 }
 ```
 
-Donanım anahtarı insan yöneticinin ekranda gördüğü parametrelerin özetini imzaladığından, **aradaki herhangi bir sunucunun alıcı adresini, tutarı veya zincir kimliğini değiştirmesi imzayı geçersiz kılar**; böylece otomatik API dolandırıcılığı kesin olarak engellenir.
+#### Şantaj/Baskı Koruması: Duress PIN ve Sessiz Varlık Dondurma
+Bir hazine görevlisi fiziksel zorlama veya şantaj altında bir transferi onaylamaya zorlandığında:
+* Görevli, FIDO2 donanım tokenına ikincil bir **Şantaj/Baskı (Duress) PIN'i / Parmak İzi** girer.
+* **Sessiz Dondurma (Silent Honey-Freeze):** Kullanıcı arayüzü saldırganı yanıltmak için normal bir "İşlem Gönderildi" mesajı gösterir. Arka planda Politika Motoru şantaj durumunu anlar, işlemi 4 saatlik zorunlu gecikme kuyruğuna kilitler ve bankanın kurumsal güvenlik birimi ile SOC'a gizli acil durum alarmı iletir.
 
 ---
 
@@ -211,6 +214,7 @@ graph TB
 | **TH-24.3** | **Onaysız Karşı Tarafa Varlık Transferi** | Kötü niyetli çalışan banka fonlarını onaylanmamış bir kripto borsasına veya şahsi cüzdana aktarmaya çalışır. | Baypas edilemeyen 72 saatlik bekleme süresi (timelock) ve çift yönetici onayı gerektiren zorunlu adres beyaz listesi. | MiCA Madde 54; FATF Tavsiye 16 |
 | **TH-24.4** | **Süresi Dolmuş Niyet İmzalarının Yeniden Oynatılması** | Saldırgan geçerli bir FIDO2 imzasını ağdan yakalayıp mükerrer ödemeler tetiklemek için arka arkaya gönderir. | İmzalanan niyet yapısı içine kesin artan işlem sıra numarası (nonce) ve kısa geçerlilik süresi ($\le 15$ dakika) eklenmesi. | ISO/IEC 27001 A.8.15; NIST SP 800-63B |
 | **TH-24.5** | **Acil Durum Onay Eşiğini Bölerek Aşma** | Saldırgan 10M EUR'luk transferi yirmi adet 500k EUR'luk parçaya bölerek üst düzey yönetim onay eşiğini atlatmaya çalışır. | Politika Motorunda tüm alt hesapların toplam hacmini kümülatif kayan pencerelerde toplayan hız takip motoru kullanımı. | DORA Madde 10 (Anomali Tespiti); BCBS Operasyonel Risk |
+| **TH-24.6** | **Hazine Görevlisine Fiziki Şantaj / Zorlama** | Saldırgan görevliyi FIDO2 anahtarına basmaya zorlayarak yüklü miktarda acil transfer yaptırır. | Başarılı gibi görünen ancak işlemi 4 saat geciktirip SOC'a gizli acil durum sinyali yollayan Şantaj PIN/Parmak İzi kullanımı. | DORA Madde 9; CCSS Seviye 3 (Fiziki Güvenlik) |
 
 ---
 
@@ -220,6 +224,7 @@ Kurumsal saklama ve cüzdan operasyonu tasarımlarını denetlerken bu kontrol l
 
 - [ ] **3 Katmanlı Tahsis Zorunluluğu:** Dijital varlık rezervleri Soğuk (%85–95), Ilık (%5–14) ve Sıcak (< %1–2) havuzlara bölünerek otomatik süpürme kurallarıyla bağlandı mı?
 - [ ] **Kriptografik Niyet Doğrulama Geçidi:** Ilık ve Soğuk katmanlardan geçen her işlem, EIP-712 yapılandırılmış veri yükü üzerinde istemci taraflı FIDO2 donanım imzası gerektiriyor mu?
+- [ ] **Şantaj/Baskı Sinyal Protokolü:** FIDO2/WebAuthn niyet geçidi, transferi geciktirip fiziksel güvenlik ve SOC ekiplerine sessiz alarm gönderen bir baskı (duress) tetikleyicisine sahip mi?
 - [ ] **Politika Motorunun İzolasyonu:** Politika Motoru, hem Core Banking uygulamasından hem de HSM/MPC kümesinden fiziksel olarak ayrılmış bağımsız bir güvenlik enklavında mı çalışıyor?
 - [ ] **72 Saatlik Beyaz Liste Bekleme Süresi:** Karşı taraf adres kaydı, yeni eklenen adreslerin aktifleşmesi için çift yönetici onayı ve zorunlu 72 saatlik gecikme uyguluyor mu?
 - [ ] **Kayan Pencere Hız Limitleri:** Hız sınırları, 1 saatlik ve 24 saatlik kayan pencereler üzerinde otomatik işlem durdurma devre kesicileriyle dinamik olarak hesaplanıyor mu?

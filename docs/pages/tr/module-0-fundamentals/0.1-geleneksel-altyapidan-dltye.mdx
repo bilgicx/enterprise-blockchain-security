@@ -1,6 +1,6 @@
 ---
 title: "Ünite 0.1: Geleneksel Finansal Altyapıdan DLT'ye Geçiş"
-description: "Muhabir bankacılık, Nostro/Vostro hesap yapılarının dekonstrüksiyonu ve kurumsal dağıtık defterlerde atomik DvP/PvP mutabakat mimarisi."
+description: "Muhabir bankacılık, Nostro/Vostro hesap yapılarının dekonstrüksiyonu, atomik DvP/PvP mutabakat mimarisi, Likidite Tasarruf Mekanizmaları (LSM) ve Merkez Bankası RTGS Tetikleyici (Trigger) çözümleri."
 module: 0
 unit: "0.1"
 language: "tr"
@@ -47,7 +47,7 @@ Mesajlaşmanın mutabakattan saatler veya günler önce gerçekleşmesi nedeniyl
 
 ---
 
-### 2.2 Atomik Mutabakat Mekaniği: DvP ve PvP
+### 2.2 Atomik Mutabakat Mekaniği: DvP, PvP, LSM ve RTGS Tetikleyicileri
 
 Atomik mutabakat, menkul kıymetin veya dijital varlığın transferi ile fon transferinin birbirine matematiksel ve koşullu olarak bağlanmasıdır.
 
@@ -71,6 +71,31 @@ Atomik mutabakat, menkul kıymetin veya dijital varlığın transferi ile fon tr
    - **Hash Time-Locked Contracts (HTLC):** Ortak bir gizli anahtar $S$ ve bunun özeti $H = \text{SHA256}(S)$ kullanılır. Taraflar varlıkları her iki zincirde $H$ ile kilitler ve zaman aşımı limitleri ($T_1 > T_2$) koyar. $S$ anahtarının B ağında açığa çıkması, A ağındaki fonları otomatik çözer.
      *Kurumsal Kısıt:* Zaman aşımı saldırılarına (griefing), front-running riskine ve zaman farkı nedeniyle bir tarafın anahtarı öğrenip diğerinin süreyi kaçırması riskine açıktır.
    - **Relayer / Noter Doğrulamalı Atomik Taahhüt:** İzinli bir konsorsiyum noter kümesi veya şifreleme motoru (Chainlink CCIP vb.), her iki ağdaki yürütme kanıtlarını doğrulayarak eşik imzalı (threshold signature) atomik onay üretir.
+
+#### Gün İçi Likidite Tasarruf Mekanizmaları (LSM) ve Tıkanıklık Çözümü
+CPMI-IOSCO Model 1 anapara riskini sıfırlasa da, saf brüt mutabakat devasa gün içi nakit tamponları gerektirir. Banka A, Banka C'ye ödeme yapmak için Banka B'den gelecek parayı bekliyorsa ve Banka C de Banka A'yı bekliyorsa, **sistemik likidite kilitlenmesi (gridlock)** piyasayı durdurur.
+
+Atomiklikten ödün vermeden gün içi tıkanıklığı çözmek için kurumsal DLT platformları **Zincir Üstü Likidite Tasarruf Mekanizmaları (LSM)** içerir:
+* **Çok Taraflı Dengeleme Algoritmaları:** İşlemler zincir üstü bir emanet kuyruğunda bekletilir. Algoritmik bir dengeleyici kapalı döngüleri ($A \to B \to C \to A$) tespit eder ve hepsini tek bir netleştirilmiş atomik blokta aynı anda yürütür.
+* **Gizlilik Korumalı Kuyruklar:** Sıfır Bilgi İspatları veya MPC kullanılarak, bankaların bekleyen bakiye ve işlem kuyrukları rakiplere ifşa edilmeden netleştirme fırsatları tespit edilir.
+
+#### Merkez Bankası Parası Tetikleyici (Trigger) Çözümleri (wCBDC Yokken)
+CPMI-IOSCO PFMI İlke 9 uyarınca, finansal piyasa altyapıları mümkün olan her durumda **Merkez Bankası Parası (CeBM)** ile mutabakat yapmalıdır. Canlı Toptan CBDC henüz mevcut değilse, sistem Eurosystem / Deutsche Bundesbank ve Banque de France DL3S modelleriyle uyumlu bir **RTGS Tetikleyici Çözümü** kullanır:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant DLT as Konsorsiyum DLT (Tokenize Menkul Kiymet)
+    participant Trigger as Merkez Bankasi Tetikleyici Bileseni
+    participant RTGS as Ulusal RTGS (TARGET2 / TIPS)
+
+    DLT->>DLT: 1. Tokenize Tahvili Emanette Kilitle
+    DLT->>Trigger: 2. Odeme Talimati Gonder (ISO 20022 pacs.009)
+    Trigger->>RTGS: 3. Banka A Borclandir / Banka B Alacaklandir (CeBM)
+    RTGS-->>Trigger: 4. RTGS Odeme Onayi (Nihai ve Geri Donulemez)
+    Trigger->>DLT: 5. Kriptografik Noter Kahini Tahvili Banka B'ye Aktarir
+    Note over DLT, RTGS: Atomik Senkronizasyon: Tahvil SADECE RTGS Onay Verirse Serbest Kalir
+```
 
 ---
 
@@ -132,6 +157,8 @@ sequenceDiagram
 | **TH-01.3** | **Mutabakat Öncesi Likidite Kilitleme Saldırısı (Griefing)** | Kötü niyetli aktör, karşı bacağı tamamlamayarak karşı tarafın likiditesini DvP emanet kontratında saatlerce kilitler ve likidite krizi yaratır. | Katı parametreli zaman kilitleri ve taahhüdünü yerine getirmeyen tarafa cezai kesinti (slashing / penalty bond) uygulayan akıllı kontratlar. | DORA Madde 10 (Anomali Tespiti); BCBS Likidite Riski Çerçevesi |
 | **TH-01.4** | **Çekirdek Bankacılık Asenkron Senkronizasyon Kopması** | DLT üzerinde DvP anında tamamlanır ancak bankanın iç Core Banking sistemi mesaj kuyruğundaki kayıp nedeniyle bakiyeyi güncelleyemez. | Core Banking ile DLT relayer arasında işlem hash'i ile eşleşen idempotent transactional outbox deseni uygulanması. | ISO/IEC 27001 A.8.15 (Günlük Kaydı); DORA Madde 11 (Müdahale ve Kurtarma) |
 | **TH-01.5** | **MEV / Mutabakatı Öne Geçirme (Front-Running)** | Onaylayıcı veya harici gözlemci mempool'daki bekleyen DvP işlemini görerek piyasa fiyatını manipüle eder veya emrin önüne kendi işlemini koyar. | Özel eşler arası işlem havuzları (private mempools), eşik şifrelemeli işlem gönderimi (Threshold Encryption) veya mempool'suz ağlar (Canton / Corda). | MiCA Piyasa Kötüye Kullanımı Hükümleri; NIST CSF PR.DS-1 |
+| **TH-01.6** | **Gün İçi Brüt DvP Likidite Tıkanıklığı (Gridlock)** | Saf Model 1 brüt atomik mutabakat gün içi nakit tamponlarını tüketir; dairesel ödeme bağımlılıkları tüm takası kilitler. | Çok taraflı döngü tespiti ve netleştirme algoritmalarına sahip zincir üstü Likidite Tasarruf Mekanizması (LSM) kurulması. | CPMI-IOSCO PFMI İlke 7 (Likidite Riski); BCBS Gün İçi Likidite |
+| **TH-01.7** | **RTGS Tetikleyici (Trigger) Senkronizasyon Kopması** | DLT tahvili kilitler, TARGET2 nakit bacağını kapatır ancak merkez bankası dönüş mesajı kopar; tahvil zincirde kilitli kalır. | Deterministik zaman aşımı iadeleri ve Merkez Bankası noter çoğunluk imzalı çift yönlü kriptografik durum kanıtları. | CPMI-IOSCO PFMI İlke 9 (Para Mutabakatı); DORA Madde 11 |
 
 ---
 
@@ -142,6 +169,8 @@ Tasarım onay (Design Sign-off) toplantılarında DLT mutabakat projelerini ince
 - [ ] **Konsensüs Determinizmi:** Defter altyapısı, sıfır çatallanma ile anlık kesinlik sunan deterministik bir konsensüs algoritması (QBFT, IBFT 2.0, Raft vb.) kullanıyor mu?
 - [ ] **Hukuki Kesinlik Uyumu:** Hukuk ekibi, işlem onayının AB Mutabakat Kesinliği Direktifi (98/26/EC) veya ilgili ulusal mevzuat kapsamında nihai ve bağlayıcı olduğunu doğruladı mı?
 - [ ] **Atomik İptal (Atomic Abort) Garantisi:** Herhangi bir koşul (uyum engeli, yetki eksikliği, bakiye yetersizliği) sağlanmadığında işlemin hiçbir teminatı rehin bırakmadan tek adımda tamamen iptal edildiği doğrulandı mı?
+- [ ] **Likidite Tasarruf Mekanizması (LSM):** Mutabakat mimarisi, yüksek hacimli Model 1 DvP stresinde gün içi likidite kilitlenmelerini önleyecek otomatik kuyruklama ve çok taraflı netleştirme mekanizmasına (LSM) sahip mi?
+- [ ] **Merkez Bankası Parası Köprüsü (RTGS Trigger):** Yerel toptan CBDC henüz mevcut değilse, PFMI İlke 9'u karşılamak için geleneksel RTGS (örn. TARGET2/T2) ile kriptografik onaylı bir Tetikleyici (Trigger) köprüsü kuruldu mu?
 - [ ] **Zaman Kilidi Güvenlik Sınırları:** Çapraz ağ veya emanet tabanlı DvP işlemlerinde zaman aşımı parametreleri ($T_{\text{timeout}}$), piyasa dalgalanma riskine ve anlaşmazlık çözümüne uygun kalibre edildi mi?
 - [ ] **İdempotent Çekirdek Bankacılık Entegrasyonu:** Olay dinleyici servisler (event listeners), mükerrer bakiye yüklemesini önlemek için işlem özeti deduplication ve outbox kayıtlarına sahip mi?
 - [ ] **Mempool Gizliliği:** Toptan mutabakat işlemlerinin önceden sızdırılmasını veya MEV manipülasyonunu engellemek için genel mempool kullanımından kaçınıldı mı?

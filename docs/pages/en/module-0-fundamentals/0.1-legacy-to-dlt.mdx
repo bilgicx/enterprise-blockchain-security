@@ -1,6 +1,6 @@
 ---
 title: "Unit 0.1: From Legacy Ledger to Distributed Ledger"
-description: "Deconstructing correspondent banking, Nostro/Vostro friction, and achieving atomic DvP/PvP settlement on enterprise distributed ledgers."
+description: "Deconstructing correspondent banking, Nostro/Vostro friction, atomic DvP/PvP settlement, Liquidity Saving Mechanisms (LSM), and Central Bank RTGS Trigger solutions."
 module: 0
 unit: "0.1"
 language: "en"
@@ -47,7 +47,7 @@ Because messaging precedes final settlement by hours or days, financial institut
 
 ---
 
-### 2.2 Atomic Settlement Mechanics: DvP and PvP
+### 2.2 Atomic Settlement Mechanics: DvP, PvP, LSM & RTGS Triggers
 
 Atomic settlement ensures that the transfer of an asset (tokenized commercial paper, bond, equity, or digital deposit) is mathematically and conditionally linked to the payment transfer.
 
@@ -71,6 +71,31 @@ The Committee on Payments and Market Infrastructures (CPMI-IOSCO) defines three 
    - **Hash Time-Locked Contracts (HTLC):** Uses a shared cryptographic secret $S$ and its hash $H = \text{SHA256}(S)$. Counterparties lock assets behind $H$ on both chains with expiry timers ($T_1 > T_2$). Revealing $S$ on Chain B automatically releases funds on Chain A.
      *Institutional Limitation:* Vulnerable to griefing attacks, front-running, and time-zone/latency execution risk where one party extracts the preimage without the other confirming in time.
    - **Relayer / Witness-Validated Atomic Commit:** An institutional consensus or cryptographic oracle cluster (e.g., Chainlink CCIP or consortium notary nodes) monitors execution proofs and signs an atomic threshold commitment across both networks.
+
+#### Intraday Liquidity Saving Mechanisms (LSM) & Gridlock Resolution
+While CPMI-IOSCO Model 1 eliminates principal risk, pure gross real-time settlement requires massive upfront liquidity buffers. If Bank A waits for liquidity from Bank B to pay Bank C, and Bank C waits on Bank A, **systemic liquidity gridlock** halts the market.
+
+To prevent intraday gridlock without compromising atomicity, institutional DLT platforms integrate **On-Chain Liquidity Saving Mechanisms (LSM)**:
+* **Bilateral & Multilateral Offset Algorithms:** Transactions are queued in an on-chain escrow contract. An algorithmic optimizer continuously scans the queue to detect closed dependency cycles (e.g., $A \to B \to C \to A$) and executes them simultaneously in a single netted atomic block.
+* **Privacy-Preserving Queues:** Using Zero-Knowledge Proofs or MPC, the cycle-detection engine identifies netting opportunities without exposing individual bank queued balances or order volumes to competitor nodes.
+
+#### Central Bank Money Trigger Solutions (When wCBDC is Absent)
+Under CPMI-IOSCO PFMI Principle 9, financial market infrastructures must settle in **Central Bank Money (CeBM)** whenever practicable. Where native Wholesale CBDC is not yet live on the ledger, the platform implements an **RTGS Trigger Solution** (aligned with the Eurosystem / Deutsche Bundesbank and Banque de France DL3S trials):
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant DLT as Consortium DLT (Tokenized Asset Leg)
+    participant Trigger as Central Bank Trigger Component
+    participant RTGS as National RTGS (TARGET2 / Fedwire)
+
+    DLT->>DLT: 1. Lock Tokenized Bond in Escrow
+    DLT->>Trigger: 2. Emit Settlement Instruction (ISO 20022 pacs.009)
+    Trigger->>RTGS: 3. Debit Bank A / Credit Bank B in CeBM
+    RTGS-->>Trigger: 4. RTGS Payment Confirmation (Final & Irrevocable)
+    Trigger->>DLT: 5. Cryptographic Notary Oracle Releases Bond to Bank B
+    Note over DLT, RTGS: Atomic Synchronization: Bond Released ONLY IF RTGS Confirms CeBM Transfer
+```
 
 ---
 
@@ -132,6 +157,8 @@ sequenceDiagram
 | **TH-01.3** | **Pre-Settlement Liquidity Griefing** | Malicious participant locks counterparty liquidity in a conditional DvP escrow without providing the reciprocal leg, causing liquidity exhaustion. | Deploy strict, parameter-enforced expiration time-locks with penal bond staking for unfulfilled settlement offers. | DORA Art. 10 (Detection of Anomalies); BCBS Liquidity Risk Framework |
 | **TH-01.4** | **Core Banking Asynchronous Desync** | On-chain DvP settles instantaneously, but Bank's internal Core Banking ledger fails to reconcile due to message bus drops. | Implement idempotent transactional outbox patterns with cryptographic transaction hash linking between Core Banking and DLT relayer. | ISO/IEC 27001 A.8.15 (Logging); DORA Art. 11 (Response & Recovery) |
 | **TH-01.5** | **MEV / Settlement Front-Running** | Validator or observer sees pending DvP in mempool and reorders or front-runs market orders around the asset leg. | Enforce private peer-to-peer transaction pools, encrypted transaction submission (Threshold Encryption), or zero-mempool architectures (Canton / Corda). | MiCA Market Abuse Provisions; NIST CSF PR.DS-1 |
+| **TH-01.6** | **Intraday Gross DvP Liquidity Gridlock** | Pure Model 1 gross atomic settlement exhausts intraday cash buffers, freezing interbank clearing across circular dependencies. | Implement on-chain Liquidity Saving Mechanisms (LSM) with multilateral cycle-detection netting algorithms. | CPMI-IOSCO PFMI Principle 7 (Liquidity Risk); BCBS Intraday Liquidity |
+| **TH-01.7** | **RTGS Trigger Desynchronization** | DLT locks tokenized bond, TARGET2 settles fiat leg, but central bank return callback fails, leaving bond trapped on-chain. | Implement bidirectional cryptographic state proofs with deterministic timeout auto-refunds and Central Bank notary overrides. | CPMI-IOSCO PFMI Principle 9 (Money Settlements); DORA Art. 11 |
 
 ---
 
@@ -142,6 +169,8 @@ Use this checklist during architecture review and design sign-off meetings for a
 - [ ] **Consensus Determinism:** Does the underlying ledger implement a deterministic consensus engine (e.g., QBFT, IBFT 2.0, Raft) that guarantees zero-fork immediate finality?
 - [ ] **Legal Finality Alignment:** Has the legal team confirmed that transaction inclusion fulfills the statutory criteria of the EU Settlement Finality Directive (Directive 98/26/EC) or equivalent local settlement laws?
 - [ ] **Atomic Abort Guarantee:** If any condition (compliance check, asset authorization, or balance transfer) fails, is the contract architected so that the entire state transition atomically reverts with zero trapped collateral?
+- [ ] **Liquidity Saving Mechanism (LSM):** Does the settlement architecture include an automated queuing and multilateral netting mechanism (LSM) to prevent intraday liquidity deadlocks under high-volume Model 1 DvP stress?
+- [ ] **Central Bank Money Bridging (RTGS Trigger):** If native wholesale CBDC is unavailable, does the platform implement a cryptographically attested RTGS Trigger bridge (e.g., TARGET2/T2 integration) to satisfy PFMI Principle 9?
 - [ ] **Time-Lock Safety Bounds:** In cross-network or escrow-based DvP flows, are expiration timers ($T_{\text{timeout}}$) calibrated to allow dispute resolution and cancellation without exposing counterparties to volatility risk?
 - [ ] **Idempotent Core Banking Reconciliation:** Is the DLT event ingestion service designed with cryptographic transaction deduplication and outbox persistence to prevent double-crediting in the bank's general ledger?
 - [ ] **Mempool Privacy:** Are wholesale settlement transactions shielded from public mempools to prevent front-running, transaction sniffing, and MEV extraction?

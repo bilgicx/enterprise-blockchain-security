@@ -1,6 +1,6 @@
 ---
 title: "Unit 2.3: MPC-TSS Architectures (CGGMP21, FROST)"
-description: "Threshold Signature Schemes and Distributed Key Generation: Modern cryptographic protocols (CGGMP21, FROST), identifiable aborts, HSM vs. MPC comparative evaluation, and hybrid architectures."
+description: "Threshold Signature Schemes and Distributed Key Generation: Modern cryptographic protocols (CGGMP21, FROST), identifiable aborts, high-concurrency nonce safety, statutory bankruptcy remoteness, and hybrid architectures."
 module: 2
 unit: "2.3"
 language: "en"
@@ -17,7 +17,7 @@ For decades, digital asset custody was constrained by a fundamental dilemma: sto
 - A threshold ($t$-of-$n$) of independent computational nodes collaborate over a cryptographically secure peer-to-peer network to generate a standard, valid digital signature.
 - To the underlying blockchain, the resulting signature is an ordinary 64-byte ECDSA $(r, s)$ or Schnorr signature indistinguishable from a standard single-key transaction, preserving absolute on-chain quorum privacy and zero gas penalty.
 
-This unit evaluates state-of-the-art threshold cryptographic protocols (**CGGMP21** for ECDSA and **FROST** for Schnorr/Ed25519), analyzes identifiable abort mechanisms, and establishes the **Hybrid HSM-Anchored MPC Architecture** required by Tier-1 regulated financial institutions.
+This unit evaluates state-of-the-art threshold cryptographic protocols (**CGGMP21** for ECDSA and **FROST** for Schnorr/Ed25519), analyzes identifiable abort mechanisms, concurrent nonce safety, statutory bankruptcy isolation, and establishes the **Hybrid HSM-Anchored MPC Architecture** required by Tier-1 regulated financial institutions.
 
 ---
 
@@ -92,7 +92,7 @@ Financial institutions choose between three structural custody models:
 
 ---
 
-### 2.4 The Target Architecture: Hybrid HSM-Anchored MPC
+### 2.4 Hybrid HSM-Anchored MPC, High-Concurrency Nonce Safety & Legal Bailment
 
 Running MPC software on unhardened commodity virtual machines in public cloud environments (e.g., AWS EC2 instances) is a severe vulnerability: an adversary who exploits a hypervisor flaw or steals cloud admin credentials can compromise $t$ software shares.
 
@@ -125,9 +125,15 @@ graph TB
     NodeA -->|Emits Standard 64B ECDSA Signature| Ledger[Consortium Settlement Ledger]
 ```
 
-* **Heterogeneous Hosting:** MPC nodes are distributed across distinct legal entities, physical data centers, and cloud providers.
-* **Hardware Containment:** Each MPC share $w_i$ is sealed inside an HSM or Confidential VM (AMD SEV-SNP / Intel TDX). Signature fragment calculations occur strictly within hardware boundaries.
-* **Proactive Share Refreshing (Resharing):** The consortium runs an automated DKG resharing protocol every 24 hours. The underlying public address remains identical, but all existing key shares are mathematically transformed, neutralizing slow-moving APT intrusions.
+#### High-Concurrency Presignature Race Conditions & Nonce Clashing
+In high-throughput distributed clearing engines, if a race condition causes two concurrent settlement threads to pop the exact same pre-computed nonce tuple $(R, k)$ from a shared queue, **the private key share $w_i$ is immediately exposed through elementary linear algebra**:
+$$s_1 - s_2 = k^{-1} (H_1 - H_2) \implies k = \frac{H_1 - H_2}{s_1 - s_2} \implies w_i = \text{Compromised!}$$
+To eliminate nonce reuse under concurrent stress:
+* Presignature queues enforce **Hardware-Enforced Atomic Monotonic Nonce Deletion**: fetching a nonce tuple executes an atomic single-reader pop that irreversibly zeroizes the nonce in memory before signature computation begins.
+
+#### Statutory Bankruptcy Remoteness of Key Shares (UCC Article 12 & MiCA Art. 54)
+When a bank participates in a multi-institution MPC consortium where third-party trust companies host signing shares, a legal risk arises if a third-party host enters insolvency proceedings:
+* The consortium executes **Statutory Bailment and Non-Fungible Custody Agreements** under **MiCA Article 54** and **UCC Article 12 (Controllable Electronic Records)**, legally certifying that MPC shares constitute purely administrative mathematical fragments that never enter the custodian's insolvency estate.
 
 ---
 
@@ -172,6 +178,8 @@ sequenceDiagram
 | **TH-23.3** | **Slow-Moving APT Share Theft (Multi-Year Intrusion)** | Attacker breaches Node 1 in Year 1 and Node 2 in Year 2, eventually accumulating $t$ shares to reconstruct the master key. | Implement automated Proactive Secret Sharing (DKG Resharing) every 24 hours; old shares become completely incompatible with new ones. | CCSS Level 3 (Proactive Key Refresh); ISO/IEC 27001 A.8.24 |
 | **TH-23.4** | **Replay / Nonce Reuse in FROST / CGGMP21** | Flawed pre-computation queue reuses an ephemeral nonce $(R)$ across two different transactions, instantly exposing the private share $w_i$. | Enforce hardware-enforced monotonic state flags: ephemeral nonces are permanently zeroized in memory immediately upon consumption. | FIPS 140-3 Section 7.9; RFC 6979 |
 | **TH-23.5** | **Inter-MPC Man-in-the-Middle (MitM) Tampering** | Adversary injects manipulated share exchange packets over the P2P network, corrupting the aggregated signature. | Enforce mutual TLS (mTLS) with static certificate pinning and wire-level packet signing between all MPC nodes. | NIST CSF PR.PT-4; DORA Art. 9 |
+| **TH-23.6** | **Presignature Nonce Race Extraction** | Concurrency bug reuses ephemeral nonce tuple $(R, k)$ across two parallel settlement threads, exposing private key. | Deploy atomic single-reader hardware queues with hardware-enforced memory zeroization upon read. | RFC 6979; FIPS 140-3 Section 7.9 |
+| **TH-23.7** | **Third-Party MPC Custodian Insolvency** | Liquidator of an MPC node provider freezes cryptographic shares, locking interbank settlement quorums. | Require statutory UCC Article 12 bailment declarations and maintain automated $t$-of-$n$ recovery without the bankrupt node. | MiCA Art. 54; UCC Art. 12 |
 
 ---
 
@@ -183,5 +191,6 @@ Review this checklist when evaluating MPC-TSS custody architectures:
 - [ ] **Hardware-Anchored MPC Nodes:** Are MPC key shares stored and processed within FIPS 140-3 Level 3 HSMs or Confidential Computing enclaves (AMD SEV-SNP / AWS Nitro Enclaves) rather than raw cloud VM memory?
 - [ ] **Proactive Share Refreshing (Resharing):** Is an automated resharing ceremony executed periodically (e.g., daily or weekly) to render stolen historical key shares useless?
 - [ ] **Identifiable Abort Telemetry:** Is the MPC coordination service integrated with the SOC to automatically flag, alert on, and isolate any node that triggers an identifiable abort during signing?
-- [ ] **Nonce Destruction Verification:** Does the presignature queue enforce strict single-use zeroization of ephemeral nonces to prevent private key exposure via nonce reuse?
+- [ ] **Atomic Nonce Zeroization:** Is the presignature queue architected with single-use atomic popping to guarantee an ephemeral nonce can never be reused across concurrent threads?
+- [ ] **UCC Article 12 / MiCA Legal Bailment:** Have all third-party MPC share providers executed legally binding agreements certifying that key shares are bankruptcy-remote administrative fragments?
 - [ ] **Heterogeneous Multi-Cloud Distribution:** Are MPC node instances distributed across at least two independent cloud providers or on-premise data centers to prevent single-provider compromise?

@@ -1,6 +1,6 @@
 ---
 title: "Unit 0.2: Cryptographic Primitives in Finance"
-description: "Cryptographic building blocks for enterprise DLT: Hash functions, Merkle/Verkle trees, digital signatures (ECDSA, EdDSA, Schnorr), Zero-Knowledge Proofs, and Post-Quantum transition strategies."
+description: "Cryptographic building blocks for enterprise DLT: Hash functions, Merkle/Verkle trees, digital signatures (ECDSA, EdDSA, Schnorr), Zero-Knowledge Proofs, witness privacy, and Post-Quantum transition strategies."
 module: 0
 unit: "0.2"
 language: "en"
@@ -101,6 +101,13 @@ Full anonymity violates anti-money laundering (AML) and counter-terrorist financ
    - The sender and recipient hashes do not intersect with published sanction Merkle roots.
 3. The regulator uses their private viewing key to inspect or audit transactions, while competitor nodes see only cryptographic commitments.
 
+#### ZKP Prover Hardware Bottlenecks & Plaintext Witness Delegation
+Generating zk-SNARK/STARK proofs for large batch settlements requires substantial compute power (multi-GPU or FPGA acceleration). If a financial institution delegates proof generation to an external cloud prover service, it must transmit the **plaintext private witness** (customer accounts, transaction amounts, counterparty BICs) to that external server, completely defeating the purpose of zero-knowledge privacy and violating GDPR/DORA.
+
+To prevent witness leakage:
+* **On-Premise GPU Proving Enclaves:** High-volume wholesale institutions deploy dedicated, air-gapped GPU/FPGA clusters within their private data centers to compute proofs locally.
+* **Collaborative MPC-ZK Proving:** When multi-party or cross-institutional proofs are required, institutions use Collaborative ZK (where the witness is secret-shared across multiple independent proving nodes using MPC techniques). No individual node ever reconstructs or observes the cleartext witness data.
+
 ---
 
 ### 2.4 Post-Quantum Cryptography (PQC) Transition Roadmap
@@ -147,12 +154,12 @@ graph TD
 sequenceDiagram
     autonumber
     participant Bank A as Originating Bank (Client)
-    participant ZK Circuit as ZK Proof Engine (Prover)
+    participant ZK Circuit as ZK Proof Engine (On-Premise Prover)
     participant Ledger as DLT Settlement Engine (Verifier)
     participant Regulator as National Competent Authority (Auditor)
 
-    Note over Bank A, ZK Circuit: Off-Chain Privacy Generation
-    Bank A->>ZK Circuit: Input Private Note (Balance, Recipient, Amount)
+    Note over Bank A, ZK Circuit: Off-Chain Privacy Generation (Internal Enclave)
+    Bank A->>ZK Circuit: Input Private Witness (Balance, Recipient, Amount)
     Bank A->>ZK Circuit: Encrypt Payload with Regulator Viewing Key
     ZK Circuit->>ZK Circuit: Generate Proof pi (Balance > Amount AND Sanctions = False)
     
@@ -178,6 +185,7 @@ sequenceDiagram
 | **TH-02.3** | **Quantum Cryptanalytic Exposure (Harvest Now, Decrypt Later)** | Hostile state actors record confidential ZK-encrypted interbank settlements to decrypt them once CRQCs emerge. | Implement hybrid post-quantum encryption (ML-KEM-768 + X25519) for all selective-disclosure regulatory viewing ciphertexts. | NIST SP 800-208; DORA Art. 13 (Continuous Improvement) |
 | **TH-02.4** | **Cryptographic Side-Channel Leakage in Signer** | Non-constant-time elliptic curve scalar multiplication leaks private key bits via cache-timing or power fluctuations. | Mandate Ed25519 or FIPS 140-3 Level 3/4 validated HSMs with physical side-channel defenses (DPA/SPA resistance) and constant-time math libraries. | FIPS 140-3 Level 3/4; ISO/IEC 19790 |
 | **TH-02.5** | **Nullifier Collision / Double-Spend in ZK Pools** | Bug in the arithmetic constraint circuit allows proof verification with an already-spent nullifier hash. | Conduct formal mathematical verification of arithmetic circuits using tools like Ecne, Circomspect, or formal Lean4 proof assistants. | DORA Art. 11; Smart Contract Security Verification Standard (SCSVS) |
+| **TH-02.6** | **Plaintext Witness Leakage to Third-Party Prover** | Bank delegates heavy ZK proof generation to an external cloud provider, exposing confidential trade witnesses in cleartext. | Mandate on-premise GPU/FPGA proving clusters inside the bank perimeter or deploy Collaborative MPC-ZK secret-shared proving. | GDPR Art. 28 & 32; DORA Art. 28 (ICT Third-Party Risk) |
 
 ---
 
@@ -188,6 +196,7 @@ Review this checklist when evaluating cryptographic specifications for instituti
 - [ ] **Curve Standardization & HSM Compatibility:** Are all selected curves (e.g., secp256k1, Ed25519, NIST P-256) supported natively by the bank's production FIPS 140-3 HSM clusters?
 - [ ] **Malleability Elimination:** Does the transaction ingestion layer strictly enforce canonical signature encoding (low-$s$ bounds and deterministic $r$ values per RFC 6979)?
 - [ ] **ZKP Setup Auditability:** If SNARK circuits are deployed, is the trusted setup transparent (e.g., Halo2/STARKs) or was the universal setup (e.g., Aztec/Powers of Tau) participated in and audited by verified independent institutions?
+- [ ] **Zero-Trust ZKP Witness Generation:** Are all zero-knowledge proofs generated exclusively within on-premise hardware enclaves (or via MPC-ZK), ensuring plaintext financial witnesses never leave the bank's trust boundary?
 - [ ] **Selective Disclosure Governance:** Does the ZK implementation provide verifiable viewing keys for regulatory audit without leaving backdoor decryption paths open to third parties?
 - [ ] **Post-Quantum Migration Roadmap:** Does the architecture support account abstraction or modular signature schemes to enable migration to NIST FIPS 204 (ML-DSA) without hard-forking the core ledger state?
 - [ ] **Arithmetic Circuit Verification:** Have all zero-knowledge circuits undergone independent mathematical audit and formal verification to prove constraint completeness and absence of under-constrained signals?

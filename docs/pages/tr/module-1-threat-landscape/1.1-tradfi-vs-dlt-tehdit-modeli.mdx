@@ -1,6 +1,6 @@
 ---
 title: "Ünite 1.1: TradFi vs. Kurumsal DLT Tehdit Modeli"
-description: "Çevre güvenlikli ilişkisel veritabanlarından 5 katmanlı kurumsal DLT saldırı yığınına geçiş: Kriptografik hamiline varlıkların doğası, konsorsiyum riskleri ve SOC kör noktaları."
+description: "Çevre güvenlikli ilişkisel veritabanlarından 5 katmanlı kurumsal DLT saldırı yığınına geçiş: Kriptografik hamiline varlıkların doğası, konsorsiyum riskleri, SOC kör noktaları ve otonom yapay zeka tehditleri."
 module: 1
 unit: "1.1"
 language: "tr"
@@ -19,6 +19,7 @@ Kurumsal Dağıtık Defter Teknolojisi (DLT), bu temel varsayımları tamamen or
 1. **Hamiline Yazılı Varlık ve Geri Dönülemez Kesinlik:** Blokzincirdeki dijital varlıklar soyut bir veritabanı kaydı değil, **kriptografik olarak güvenceye alınmış hamiline yazılı enstrümanlardır (bearer instruments)**. Bir işlem imzalanıp deterministik Bizans konsensüs bloğuna girdiğinde, transfer hukuken ve teknik olarak geri dönülemez hale gelir. **Merkezi bir "geri al" (undo) düğmesi veya veritabanı rollback imkânı yoktur.**
 2. **Kurumsal Güvenlik Çevresinin Dağılması:** Defterin durum makinesi, dış kurumların işlettiği düğümler üzerinde ortaklaşa çalışır. Şirket içi güvenlik duvarı artık güvenlik sınırını belirleyemez; tehdit yüzeyi konsorsiyum ağının tamamına yayılır.
 3. **SOC Görünürlük Kör Noktası:** Geleneksel Güvenlik Operasyon Merkezleri (SOC); işletim sistemi günlüklerini (syslog), EDR alarmlarını (CrowdStrike, Microsoft Defender), NetFlow ve IAM kayıtlarını izlemek üzere yapılandırılmıştır. Ancak SOC ekipleri; P2P dedikodu (gossip) trafiğine, bekleyen mempool işlemlerine, onaylayıcı tur değişimlerine ve akıllı kontrat olay loglarına karşı tamamen kördür.
+4. **Otonom Yapay Zeka Tehditleri:** Güncel sınır yapay zeka modelleri (Gemini 4 Argon ve Carbon gibi), çok dilli kod tabanlarını otonom olarak analiz edip ISO 20022 ara katmanı ile akıllı kontrat durumları arasındaki yarış durumlarını (race condition) bularak sıfır gün istismarları sentezleyebilir.
 
 Bu ünite, geleneksel bankacılık tehdit modellerinden **5 Katmanlı Kurumsal DLT Saldırı Yığınına** geçişin anatomisini ortaya koyar.
 
@@ -80,7 +81,7 @@ Kurumsal bir DLT sistemine saldıran bir tehdit aktörü, birbirine bağlı beş
 
 ---
 
-### 2.3 Kurumsal SOC Görünürlük Kör Noktası
+### 2.3 Kurumsal SOC Görünürlük Kör Noktası ve Otonom Yapay Zeka Tehditleri
 
 Geleneksel SIEM platformları (Splunk, Microsoft Sentinel, IBM QRadar) kurumsal BT ve web uygulamaları için tasarlanmıştır. Banka bir DLT platformunu canlıya aldığında, SOC operasyonel bir körlük yaşar:
 
@@ -104,7 +105,12 @@ graph TD
     SIEM -->|Geleneksel Alarmlar| SOC[SOC Analistleri: Zincir Ustu Saldirilara Karsi Kor]
 ```
 
-Bu açığı kapatmak için kurumsal DLT güvenliği; düğüm RPC metriklerini, mempool derinliğini ve kontrat olay loglarını doğrudan SIEM ayrıştırma hatlarına aktaran **Birleşik Zincir Üstü ve Zincir Dışı SIEM Korelasyonu** gerektirir.
+#### Otonom Yapay Zeka Saldırganları ve Sürekli İstismar Sentezi
+**Gemini 4 Argon ve Carbon** gibi yeni nesil siber savunma ve kodlama modelleri, çok dilli karmaşık kod bloklarında çok adımlı akıl yürütme sergilemektedir. Kötü niyetli aktörlerin elindeki benzer modeller, Core Banking ara katmanları (ISO 20022 XML ayrıştırıcıları) ile akıllı kontrat durum geçişleri arasındaki yarış durumlarını otonom olarak analiz edip istismar üretebilir.
+
+Buna karşı savunma:
+* Yılda bir yapılan klasik sızma testleri yetersizdir.
+* Finans kurumları, ara katman ile akıllı kontratlar arasında CI/CD hatlarına entegre **Sürekli Çapraz Katmanlı Diferansiyel Fuzzing** ve otomatik değişmezlik (invariant) testleri uygulamak zorundadır.
 
 ---
 
@@ -153,6 +159,7 @@ graph TB
 | **TH-11.3** | **Akıllı Kontrat Saldırısında SOC Körlüğü** | Saldırgan akıllı kontrattaki aritmetik veya erişim kontrolü açığını istismar eder; geleneksel SIEM saatlerce alarm üretmez. | Kontrat olaylarını (`Transfer`, `Approval`, `Paused`) milisaniyelik gecikmeyle SIEM'e aktaran gerçek zamanlı zincir üstü telemetri ayrıştırıcıları. | DORA Madde 10 (Anomali Tespiti); NIST CSF DE.CM-1 |
 | **TH-11.4** | **Çekirdek Bankacılık Ara Katman Mesaj Yeniden Oynatma** | Saldırgan DLT relayerı ile Core Banking arasındaki mutabakat bildirimini yakalayıp yeniden göndererek müşteri hesabını mükerrer alacaklandırır. | Kriptografik tek kullanımlık değerler (nonce), benzersiz işlem özeti bağlama ve Core Banking üzerinde idempotent yazma kilitleri. | ISO/IEC 27001 A.8.15; NIST CSF PR.AC-4 |
 | **TH-11.5** | **P2P Kuşatma (Eclipse) ve Bilgi Geciktirme Saldırısı** | Saldırgan doğrulayıcının eş tablosunu sahte düğümlerle doldurarak kritik takas bloklarının gecikmesine ve yasal sürelerin aşılmasına yol açar. | Statik önyükleme (bootstrap) düğümleri, IP/alt ağ başına azami eş sınırlaması ve sadece güvenilir Sentry düğümlerine dışa doğru bağlantı. | DORA Madde 11 (İş Sürekliliği); CPMI-IOSCO PFMI İlke 17 |
+| **TH-11.6** | **AI Fuzzing ile Katmanlar Arası Durum Uyumsuzluğu** | Saldırgan yapay zeka destekli fuzzing ile ISO 20022 XML ayrıştırıcıları ve akıllı kontratlar arasındaki yarış durumlarını istismar eder. | Ara katman ve kontratlar arasında sürekli çapraz katmanlı diferansiyel fuzzing ve biçimsel durum makinesi doğrulaması. | DORA Madde 25 (BİT Araçlarının Testi); SCSVS |
 
 ---
 
@@ -166,3 +173,4 @@ Kurumsal DLT mimari tasarımlarını ve SOC tehdit modelini denetlerken bu kontr
 - [ ] **Birleşik SOC Telemetri Entegrasyonu:** Kurumsal SIEM, geleneksel sunucu loglarının yanında zincir üstü olayları (kaçırılan turlar, mempool anomalileri, kontrat logları) ayrıştırıp alarm üretecek şekilde yapılandırıldı mı?
 - [ ] **Uçtan Uca Kriptografik Niyet Doğrulama:** İşlem orkestrasyon katmanı, işlem yüklerini MPC/HSM imzalama kümesine göndermeden önce insan operatörün niyetini kriptografik olarak doğruluyor mu?
 - [ ] **İdempotent Mutabakat Köprüsü:** DLT platformunu Core Banking'e bağlayan ara katman, mükerrer alacaklandırmayı önleyen idempotent veritabanı yazma kalıplarına ve işlem özeti tekilleştirmesine sahip mi?
+- [ ] **Sürekli Çapraz Katmanlı Fuzzing:** Güvenlik hattı, Core Banking ISO 20022 köprüsü ile hedef akıllı kontratlar arasında yapay zeka istismarlarını önleyecek otomatik diferansiyel testler gerçekleştiriyor mu?

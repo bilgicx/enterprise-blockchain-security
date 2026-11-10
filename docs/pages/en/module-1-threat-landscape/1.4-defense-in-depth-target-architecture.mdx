@@ -1,6 +1,6 @@
 ---
 title: "Unit 1.4: Defense-in-Depth & Target Architecture"
-description: "Designing an institutional defense-in-depth security model: Tiered network zones (Tier 0 to Tier 3), zero-trust boundaries, and the production target architecture for enterprise DLT payment platforms."
+description: "Designing an institutional defense-in-depth security model: Tiered network zones (Tier 0 to Tier 3), Confidential Computing enclaves, zero-trust boundaries, and the production target architecture for enterprise DLT payment platforms."
 module: 1
 unit: "1.4"
 language: "en"
@@ -12,11 +12,12 @@ language: "en"
 
 Deploying an institutional Distributed Ledger Technology (DLT) platform within a Tier-1 financial institution requires shifting from ad-hoc security measures to a formal **Defense-in-Depth and Zero-Trust Target Architecture**. 
 
-Under statutory regulations such as **DORA (Article 9 - Protection and Prevention)** and the **CPMI-IOSCO Principles for Financial Market Infrastructures (PFMI - Principle 17)**, financial entities must enforce strict network micro-segmentation, cryptographic access boundaries, and end-to-end operational resilience.
+Under statutory regulations such as **DORA (Article 9 - Protection and Prevention)** and the **CPMI-IOSCO Principles for Financial Market Infrastructures (PFMI - Principle 17)**, financial entities must enforce strict network micro-segmentation, cryptographic access boundaries, hardware memory encryption, and end-to-end operational resilience.
 
 In a traditional financial architecture, security zones are designed around internal corporate subnets. In an enterprise DLT deployment, the target architecture must integrate:
 - **Zero-Trust Cross-Consortium Communication:** Securely exchanging P2P consensus traffic with external banking peers without exposing internal core banking networks.
 - **Tier 0 Cryptographic Isolation:** Ensuring private key shares and HSM signing clusters are physically and logically segregated behind automated policy enforcement engines.
+- **Confidential Computing Enclaves:** Shielding host memory across Tier 1 validators and Tier 3 orchestrators from hypervisor-level attacks and rogue cloud administrators.
 - **Real-Time Regulatory Oversight:** Providing national central banks and regulatory authorities with read-only observer nodes without granting them consensus voting powers.
 
 This unit synthesizes the threat analysis from Module 1 into a production-ready **Target Architecture Blueprint**.
@@ -34,6 +35,7 @@ The 4-Tier Enterprise DLT Security Zoning:
 ┌────────────────────────────────────────────────────────────────────────┐
 │ Tier 3: Core Banking, Orchestration & Enterprise Management (Corporate)│
 │ Core Banking ESB, WebAuthn Intent Gate, Enterprise SIEM / EDR          │
+│ Protected by Confidential Computing (Hardware-Encrypted RAM)           │
 └────────────────────────────────────┬───────────────────────────────────┘
                                      │ (mTLS / Strict JSON-RPC)
 ┌────────────────────────────────────▼───────────────────────────────────┐
@@ -44,6 +46,7 @@ The 4-Tier Enterprise DLT Security Zoning:
 ┌────────────────────────────────────▼───────────────────────────────────┐
 │ Tier 1: Consensus Core & Validator Network (Isolated Consortium Mesh)  │
 │ QBFT Validator Nodes, Private Consensus Mesh, Observer Nodes           │
+│ Enclosed in Confidential VMs (AMD SEV-SNP / Intel TDX / Nitro Enclaves)│
 └────────────────────────────────────┬───────────────────────────────────┘
                                      │ (Dedicated Hardware Bus / PKCS#11)
 ┌────────────────────────────────────▼───────────────────────────────────┐
@@ -58,7 +61,8 @@ The 4-Tier Enterprise DLT Security Zoning:
 * **Security Function:** Private key generation, threshold signature aggregation, and monotonic sequence counter enforcement.
 
 #### Tier 1: Consensus Core & Validator Network
-* **Components:** Consortium QBFT/IBFT validator nodes and regulatory observer nodes.
+* **Components:** Consortium QBFT/IBFT validator nodes and regulatory observer nodes running inside **Confidential VMs (AMD SEV-SNP / Intel TDX / AWS Nitro Enclaves)**.
+* **Hardware Memory Encryption:** Host RAM is hardware-encrypted by the CPU memory controller with ephemeral keys generated at boot. Even root hypervisor administrators or cloud provider staff cannot dump runtime memory to extract decrypted transaction views or session secrets.
 * **Network Controls:** No public IP addresses; situated in private VPC/VLAN subnets; zero direct connection to Tier 3 corporate networks; communicates with external peers exclusively through Tier 2 Sentry nodes.
 * **Security Function:** Block proposal, Byzantine voting, deterministic state commit, and on-chain execution.
 
@@ -110,8 +114,8 @@ graph TB
         SentryB[Sentry Node B<br/>mTLS Peer Proxy]
     end
 
-    subgraph Tier 1: Consensus Core [Isolated Validator Network]
-        Val1[QBFT Validator Node 1<br/>Private VPC]
+    subgraph Tier 1: Consensus Core [Confidential VM Enclave: AMD SEV-SNP]
+        Val1[QBFT Validator Node 1<br/>Encrypted RAM]
         RegObserver[Central Bank Observer Node<br/>Read-Only Audit Stream]
     end
 
@@ -148,6 +152,7 @@ graph TB
 | **TH-14.3** | **Internal API Compromise (Automated Fraud)** | Rogue software update in Core Banking auto-generates payment payloads, tricking the signing pipeline into emptying liquidity. | Deploy Tier 3 Intent Binding Gate requiring out-of-band hardware token (FIDO2) confirmation for all transactions above thresholds. | ISO/IEC 27001 A.8.24; NIST CSF PR.AC-6 |
 | **TH-14.4** | **Unmonitored Inter-Tier Data Exfiltration** | Malicious insider attempts to exfiltrate MPC key shares over covert P2P channels. | Deploy egress filtering on Tier 0 and Tier 1 with strict DPI (Deep Packet Inspection) allowing only whitelisted consensus wire protocols. | NIST CSF PR.PT-4; CCSS Level 3 |
 | **TH-14.5** | **Supervisory Audit Blindness** | Regulators demand real-time auditability; bank grants them validator access, risking regulatory deadlock during consensus voting. | Deploy non-voting Tier 1 Observer Nodes streaming cryptographic state receipts and viewing keys without voting rights. | MiCA Art. 94; CPMI-IOSCO PFMI Principle 1 |
+| **TH-14.6** | **Hypervisor / Cloud Admin Memory Dump** | Malicious cloud engineer dumps validator or orchestrator VM memory to extract private transaction views and session credentials. | Deploy all Tier 1 and Tier 3 nodes inside Confidential VMs (AMD SEV-SNP / Intel TDX / AWS Nitro Enclaves) with attested memory encryption. | NIST SP 800-193; Confidential Computing Consortium |
 
 ---
 
@@ -157,6 +162,7 @@ Use this checklist during architecture sign-off and DORA operational resilience 
 
 - [ ] **Strict Tier Segmentation:** Are production environments partitioned into Tier 0 (HSM/Custody), Tier 1 (Validators), Tier 2 (DMZ Sentry), and Tier 3 (Core Banking) with zero cross-tier bridging?
 - [ ] **Cryptographic Intent Binding Gate:** Does every transaction flow through an out-of-band human intent verification gate (FIDO2/WebAuthn) before payload submission to Tier 0?
+- [ ] **Host Memory Encryption (Confidential Computing):** Are Tier 1 validator nodes and Tier 3 orchestrators deployed within hardware-encrypted Confidential VMs (AMD SEV-SNP / Intel TDX) to neutralize hypervisor-level insider memory dumps?
 - [ ] **Policy Engine Deployment:** Is the HSM/MPC cluster isolated behind an automated policy engine that enforces velocity limits, time-locks, and whitelist rules on every call?
 - [ ] **Zero Public Validator IPs:** Are all Tier 1 validator nodes hosted without public IP addresses, routing all P2P discovery and block propagation exclusively through Tier 2 Sentry nodes?
 - [ ] **Unified SIEM Logging:** Are all four tiers streaming security logs (mTLS connection logs, HSM signing records, P2P anomalies, smart contract events) to the enterprise SOC?

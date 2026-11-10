@@ -1,6 +1,6 @@
 ---
 title: "Ünite 0.2: Finansal Kurumlar İçin Kriptografik Yapı Taşları"
-description: "Kurumsal DLT için kriptografik temeller: Hash fonksiyonları, Merkle/Verkle ağaçları, dijital imzalar (ECDSA, EdDSA, Schnorr), Sıfır Bilgi İspatları (ZKP) ve Kuantum Sonrası Kriptografi geçiş stratejileri."
+description: "Kurumsal DLT için kriptografik temeller: Hash fonksiyonları, Merkle/Verkle ağaçları, dijital imzalar (ECDSA, EdDSA, Schnorr), Sıfır Bilgi İspatları (ZKP), tanık gizliliği ve Kuantum Sonrası Kriptografi geçiş stratejileri."
 module: 0
 unit: "0.2"
 language: "tr"
@@ -101,6 +101,13 @@ Tam anonimlik, kara para aklamayı önleme (AML) ve terörün finansmanıyla mü
    - Gönderici ve alıcı adresleri, yayınlanan güncel yaptırım listesi Merkle köküyle kesişmemektedir.
 3. Regülatör kendi özel denetim anahtarıyla şifreyi çözüp denetim yapabilirken, ağdaki rakip bankalar sadece kriptografik taahhütleri (commitments) görür.
 
+#### ZKP İspatlayıcı Donanım Darboğazı ve Açık Tanık (Witness) Sızıntısı
+Büyük hacimli toplu takaslar için zk-SNARK/STARK ispatı üretmek devasa hesaplama gücü (GPU/FPGA hızlandırması) gerektirir. Eğer bir finans kurumu ispat üretimini harici bir bulut ispat servisine devrederse, **şifresiz gizli işlem verisini (private witness - müşteri hesapları, tutarlar vb.)** üçüncü taraf sunucuya göndermek zorunda kalır; bu da sıfır bilgi gizliliğini bozar ve GDPR ile DORA'yı ihlal eder.
+
+Tanık sızıntısını önlemek için:
+* **Kurum İçi GPU İspat Enklavları:** Yüksek hacimli toptan finans kurumları, ispatları yerel olarak üretmek için kendi veri merkezlerinde hava boşluklu özel GPU/FPGA kümeleri konuşlandırır.
+* **İşbirlikçi / MPC-ZK İspatlama:** Kurumlar arası çok taraflı ispat gerektiğinde, tanık verisi MPC yöntemleriyle bağımsız düğümlere paylaştırılarak hesaplanır; hiçbir düğüm açık tanık verisini tek başına göremez.
+
 ---
 
 ### 2.4 Kuantum Sonrası Kriptografi (PQC) Geçiş Yol Haritası
@@ -147,12 +154,12 @@ graph TD
 sequenceDiagram
     autonumber
     participant Banka A as Gönderici Banka (İstemci)
-    participant ZK Motoru as ZK İspat Motoru (Prover)
+    participant ZK Motoru as ZK İspat Motoru (Kurum İçi Prover)
     participant Defter as DLT Konsensüs Motoru (Verifier)
     participant Regulator as Ulusal Düzenleyici Otorite (Denetçi)
 
-    Note over Banka A, ZK Motoru: Zincir Dışı Gizlilik Üretimi
-    Banka A->>ZK Motoru: Özel Transfer Notu Gir (Bakiye, Alıcı, Tutar)
+    Note over Banka A, ZK Motoru: Zincir Dışı Gizlilik Üretimi (Dahili Enklav)
+    Banka A->>ZK Motoru: Özel Tanık Verisi Gir (Bakiye, Alıcı, Tutar)
     Banka A->>ZK Motoru: Yükü Regülatör Açık Anahtarıyla Şifrele
     ZK Motoru->>ZK Motoru: İspat pi Üret (Bakiye > Tutar VE Yaptırım = Yanlış)
     
@@ -178,6 +185,7 @@ sequenceDiagram
 | **TH-02.3** | **Kuantum Kriptoanalizine Maruz Kalma (Şimdi Topla, Sonra Çöz)** | Düşman aktörler, gelecekte kuantum bilgisayarlarla çözmek üzere bankalararası gizli ZK transferlerini bugünden kaydeder. | Regülatör denetim şifrelemelerinde hibrit kuantum sonrası şemaların (ML-KEM-768 + X25519) zorunlu kılınması. | NIST SP 800-208; DORA Madde 13 (Sürekli İyileştirme) |
 | **TH-02.4** | **İmzalayıcı Cihazda Yan Kanal (Side-Channel) Sızıntısı** | Sabit zamanlı olmayan eliptik eğri hesaplamaları, önbellek zamanlaması veya güç dalgalanmaları üzerinden özel anahtarı sızdırır. | Ed25519 kullanımı veya DPA/SPA fiziksel yan kanal korumasına sahip FIPS 140-3 Seviye 3/4 onaylı HSM donanımlarının şart koşulması. | FIPS 140-3 Seviye 3/4; ISO/IEC 19790 |
 | **TH-02.5** | **ZK Havuzlarında Nullifier Çarpışması / Çift Harcama** | Aritmetik devredeki kısıt eksikliği (under-constrained signal), daha önce harcanmış bir nullifier ile yeni ispat üretilmesine izin verir. | Devrelerin Circomspect, Ecne veya Lean4 gibi resmi matematiksel araçlarla biçimsel (formal) doğrulamadan geçirilmesi. | DORA Madde 11; Smart Contract Security Verification Standard (SCSVS) |
+| **TH-02.6** | **Üçüncü Taraf İspatlayıcıya Açık Tanık (Witness) Sızıntısı** | Banka ağır ZKP hesaplamasını dış bulut sağlayıcısına devrederken gizli ticari verileri (witness) açık metin olarak sızdırır. | Banka veri merkezinde kurum içi GPU/FPGA ispat kümeleri kurulması veya gizli paylaşımlı MPC-ZK ispatlama kullanılması. | GDPR Madde 28 & 32; DORA Madde 28 (BİT Üçüncü Taraf Riski) |
 
 ---
 
@@ -188,6 +196,7 @@ Kurumsal DLT kriptografik tasarımlarını onaylarken bu kontrol listesini uygul
 - [ ] **Eğri Standardizasyonu ve HSM Uyumluluğu:** Seçilen eğriler (secp256k1, Ed25519, NIST P-256), bankanın canlı FIPS 140-3 Seviye 3/4 HSM altyapısı tarafından yerel olarak destekleniyor mu?
 - [ ] **Şekillendirilebilirlik İzolasyonu:** İşlem kabul katmanı, kurallara uygun imza kodlamasını (RFC 6979 deterministik $r$ ve düşük-$s$ sınırları) kesin olarak denetliyor mu?
 - [ ] **ZKP Kurulum Denetlenebilirliği:** SNARK kullanılıyorsa, kurulum şeffaf mı (Halo2/STARKs) veya evrensel tören bağımsız güvenilir kurumların katılımıyla doğrulanmış mı?
+- [ ] **Sıfır Güven ZKP Tanık Üretimi:** Açık metin finansal tanık (witness) verilerinin banka sınırından çıkmaması için tüm sıfır bilgi ispatları kurum içi donanım enklavlarında (veya MPC-ZK ile) mı üretiliyor?
 - [ ] **Seçici İfşa Yönetişimi:** Sıfır bilgi mimarisi, yasal denetim için üçüncü taraflara açık arka kapı bırakmaksızın doğrulanabilir denetim anahtarı (viewing key) sunuyor mu?
 - [ ] **Kuantum Sonrası Geçiş Esnekliği:** Mimari, ana defter durumunu çatallamadan (hard fork) NIST FIPS 204 (ML-DSA) algoritmalarına geçişi destekleyecek hesap soyutlamasına (account abstraction) sahip mi?
 - [ ] **Aritmetik Devre Doğrulaması:** Tüm ZKP devreleri, eksik kısıt hatalarına karşı bağımsız matematiksel denetimden ve biçimsel doğrulamadan geçirildi mi?

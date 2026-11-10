@@ -1,6 +1,6 @@
 ---
 title: "Unit 2.4: Wallet Tiering & Cryptographic Intent Binding"
-description: "Architecting multi-tier institutional wallets (Cold, Warm, Hot), declarative cryptographic policy engines, and eliminating API compromise via End-to-End Cryptographic Intent Binding."
+description: "Architecting multi-tier institutional wallets (Cold, Warm, Hot), declarative cryptographic policy engines, anti-coercion duress protocols, and eliminating API compromise via End-to-End Cryptographic Intent Binding."
 module: 2
 unit: "2.4"
 language: "en"
@@ -18,7 +18,7 @@ To resolve this trade-off, institutional custody architectures implement two fou
 1. **The 3-Tier Wallet Allocation Model:** Stratifying reserves across **Cold (Vault/Air-Gapped)**, **Warm (Treasury/MPC Quorum)**, and **Hot (Automated Micro-Liquidity)** pools governed by automated rebalancing rules.
 2. **End-to-End Cryptographic Intent Binding:** Defeating the primary attack vector against institutional signers: Core Banking API hijacking. By requiring client-side hardware tokens (FIDO2/WebAuthn) to sign canonical transaction payloads *before* they enter the signing pipeline, the institution guarantees that an attacker who compromises intermediate servers cannot trick the HSM or MPC cluster into signing fraudulent transfers.
 
-This unit deconstructs wallet tiering mechanics, declarative policy engines, and the technical specification for cryptographic intent binding.
+This unit deconstructs wallet tiering mechanics, declarative policy engines, anti-coercion duress signaling, and the technical specification for cryptographic intent binding.
 
 ---
 
@@ -90,7 +90,7 @@ If an attacker compromises the Core Banking server (via credential theft, remote
 
 ---
 
-### 2.4 End-to-End Cryptographic Intent Binding (FIDO2 / WebAuthn)
+### 2.4 End-to-End Cryptographic Intent Binding & Anti-Coercion Protocols
 
 To neutralize intermediate server compromise, the architecture enforces **End-to-End Cryptographic Intent Binding**. The approval authority is bound directly to a physical hardware token (YubiKey / smart card) possessed by the human treasury officer.
 
@@ -164,7 +164,10 @@ sequenceDiagram
 }
 ```
 
-Because the hardware key signs the hash of the exact parameters viewed by the human officer, **any modification of the recipient address, amount, or chain ID by an intermediate server breaks the signature**, rendering automated payload manipulation impossible.
+#### Anti-Coercion Protocol: Duress Credentials & Silent Honey-Freezes
+If a treasury officer is physically coerced by an attacker into authorizing an illicit transfer:
+* The officer enters a secondary **Duress PIN / Fingerprint** on the FIDO2 hardware token.
+* **The Silent Honey-Freeze:** The workstation UI visually displays a standard "Transaction Submitted" message to deceive the assailant. Internally, the Policy Engine recognizes the duress credential, enforces a mandatory 4-hour delay queue, and silently transmits an emergency covert panic alarm to the bank's corporate security and the SOC.
 
 ---
 
@@ -206,11 +209,12 @@ graph TB
 
 | Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
 | :--- | :--- | :--- | :--- | :--- |
-| **TH-24.1** | **Core Banking API Payload Tampering** | Attacker compromises the intermediate payment server, rewriting the destination address before calling custody APIs. | Enforce End-to-End Cryptographic Intent Binding (FIDO2/WebAuthn); verify client-side EIP-712 intent signature at Policy Engine. | DORA Art. 9; NIST CSF PR.AC-6 |
+| **TH-24.1** | **Core Banking API Payload Tampering** | Attacker compromises intermediate payment server, rewriting destination before calling custody APIs. | Enforce End-to-End Cryptographic Intent Binding (FIDO2/WebAuthn); verify client-side EIP-712 intent signature at Policy Engine. | DORA Art. 9; NIST CSF PR.AC-6 |
 | **TH-24.2** | **Hot Wallet Liquidity Drainage** | Vulnerability in automated withdrawal service allows rapid drain of operational hot wallet. | Enforce strict rolling velocity limits (e.g., max 50k EUR/hr); automated sweep-down to cold vaults when balance exceeds threshold. | CCSS Level 3 (Hot Wallet Controls); ISO 27001 A.8.24 |
-| **TH-24.3** | **Unapproved Counterparty Transfer** | Rogue employee attempts to send institutional funds to an unvetted secondary exchange or personal account. | Enforce mandatory address whitelisting with a non-bypassable 72-hour timelock and dual-executive approval for address additions. | MiCA Art. 54; FATF Recommendation 16 |
+| **TH-24.3** | **Unapproved Counterparty Transfer** | Rogue employee attempts to send institutional funds to an unvetted secondary exchange or personal account. | Enforce mandatory address whitelisting with non-bypassable 72-hour timelock and dual-executive approval for address additions. | MiCA Art. 54; FATF Recommendation 16 |
 | **TH-24.4** | **Replay of Expired Intent Signatures** | Attacker intercepts a valid FIDO2 intent signature and resubmits it repeatedly to execute duplicate payments. | Enforce strictly incrementing nonces and short expiration timestamps ($\le 15$ minutes) inside the signed intent struct. | ISO/IEC 27001 A.8.15; NIST SP 800-63B |
 | **TH-24.5** | **Emergency Threshold Escalation Bypass** | Adversary splits a 10M EUR transfer into twenty 500k EUR transfers to avoid Tier C executive quorum rules. | Implement cumulative rolling-window aggregation in the Policy Engine that calculates velocity across all child accounts. | DORA Art. 10 (Detection of Anomalies); BCBS Operational Risk |
+| **TH-24.6** | **Physical Coercion of Treasury Officer** | Assailant forces officer to touch FIDO2 key to authorize an emergency transfer. | Implement Duress PINs/Fingerprints that appear to succeed while silently triggering emergency timelocks and SOC dispatch. | DORA Art. 9; CCSS Level 3 (Physical Security) |
 
 ---
 
@@ -220,6 +224,7 @@ Use this checklist during architecture sign-offs for institutional custody and w
 
 - [ ] **3-Tier Allocation Enforcement:** Are digital asset reserves strictly partitioned across Cold (85–95%), Warm (5–14%), and Hot (< 1–2%) pools with automated sweep rules?
 - [ ] **Cryptographic Intent Binding Gate:** Does every transaction passing through Warm and Cold tiers require a client-side FIDO2/WebAuthn hardware signature over an EIP-712 structured data payload?
+- [ ] **Duress Signaling Protocol:** Does the FIDO2/WebAuthn intent gate support a silent duress trigger that delays payout and alerts the executive security team?
 - [ ] **Declarative Policy Engine Isolation:** Is the Policy Engine deployed in a dedicated security enclave physically separated from both the Core Banking application and the HSM/MPC cluster?
 - [ ] **72-Hour Whitelist Timelock:** Does the counterparty address registry enforce an un-bypassable 72-hour delay and dual-executive approval before newly registered destination addresses become active?
 - [ ] **Rolling Velocity Limit Automation:** Are velocity thresholds calculated dynamically over rolling 1-hour and 24-hour windows with automated transaction-halting circuit breakers?

@@ -1,6 +1,6 @@
 ---
 title: "Ünite 2.1: Kurumsal Anahtar Yaşam Döngüsü ve Anahtar Törenleri"
-description: "Kurumsal kriptografik anahtar üretimi, NIST SP 800-90B/C TRNG entropi mimarileri, hava boşluklu Anahtar Törenleri (Key Ceremonies), Doğrulanabilir Gizli Paylaşım (VSS) ve FIPS 140-3 sıfırlama mekanizmaları."
+description: "Kurumsal kriptografik anahtar üretimi, NIST SP 800-90B/C TRNG entropi mimarileri, hava boşluklu Anahtar Törenleri, Doğrulanabilir Gizli Paylaşım (VSS), Kuantum Sonrası tohum ağaçları ve FIPS 140-3 sıfırlama mekanizmaları."
 module: 2
 unit: "2.1"
 language: "tr"
@@ -19,7 +19,7 @@ Bu nedenle finansal kurumlar en üst düzey yönetişim standartlarına uymak zo
 - **CCSS (CryptoCurrency Security Standard - Seviye 3):** Çok saklamacılı, hava boşluklu (air-gapped) anahtar üretimi ve soğuk kurtarma kasaları için katı fiziksel gereksinimler.
 - **DORA (Madde 9 & 11) ve ISO/IEC 27001 (Kontrol A.8.24):** Denetlenebilir anahtar yaşam döngüsü yönetişimi, çok şahitli tören protokolleri ve donanımsal sıfırlama (zeroization).
 
-Bu ünite; **fiziksel entropi üretiminden resmi Anahtar Törenlerine (Key Ceremonies)**, **Doğrulanabilir Gizli Paylaşımdan (VSS)** **güvenli sıfırlamaya** kadar anahtar yaşam döngüsünü inceler.
+Bu ünite; **fiziksel entropi üretiminden resmi Anahtar Törenlerine (Key Ceremonies)**, **Doğrulanabilir Gizli Paylaşımdan (VSS)**, **Kuantum Sonrası tohum ağaçlarından** **güvenli sıfırlamaya** kadar anahtar yaşam döngüsünü inceler.
 
 ---
 
@@ -130,15 +130,20 @@ Eşitlik sağlanırsa, saklamacı kendi payının felaket anında anahtarı baş
 
 ---
 
-### 2.4 Kripto Periyotlar, Rotasyon ve FIPS Sıfırlama (Zeroization)
+### 2.4 Kripto Periyotlar, Kuantum Sonrası Türetim ve FIPS Sıfırlama
 
 | Yaşam Döngüsü Evresi | Teknik Operasyon | Güvenlik Kontrolü | Tetikleyici Olay |
 | :--- | :--- | :--- | :--- |
 | **Üretim (Generation)** | Fiziksel TRNG örnekleme & Feldman VSS. | Çok şahitli tören, Faraday yalıtımı. | Sistem başlangıcı, planlı kripto periyot yenilemesi. |
 | **Aktif Saklama** | Tier-4 banka kasalarında soğuk şifreli muhafaza. | Çift kontrollü erişim, Güvenlik Mühürlü Poşetler (TEB). | Normal operasyonel bekleme. |
-| **Türetim (Derivation)** | BIP-32/BIP-44 alt anahtar türetimi. | Kök anahtarın ele geçirilmesini önleyen sertleştirilmiş türetim ($i \ge 2^{31}$). | Operasyonel cüzdan adresi veya proxy yönetici anahtarı oluşturma. |
+| **Klasik Türetim** | BIP-32/BIP-44 alt anahtar türetimi. | Kök anahtarın ele geçirilmesini önleyen sertleştirilmiş türetim ($i \ge 2^{31}$). | Operasyonel cüzdan adresi veya proxy yönetici anahtarı oluşturma. |
+| **Kuantum Sonrası Türetim**| SLIP-0010 / KMAC-256 ağaç genişletmesi. | Tek bir tohumdan NIST FIPS 204 (ML-DSA) ve klasik anahtarlar türetir. | Kafes tabanlı kuantum dayanıklı imza anahtarlarını hazırlama. |
 | **Rotasyon (Rotation)** | Yeni kök tohum üretimi ve varlıkların transferi. | Zincir üstü çoklu imzalı (multi-sig) transfer. | Kripto periyot sonu (genellikle 24–36 ay) veya saklamacı ayrılığı. |
 | **İmha (Destruction)** | FIPS 140-3 Seviye 3/4 Donanımsal Sıfırlama. | Voltaj/sıcaklık sensörlerinin nanosaniyede RAM silmesi; manyetik bozma ve mekanik parçalama. | Donanım devreden çıkarma, kasa ihlali veya saklamacı zafiyeti. |
+
+#### Kuantum Sonrası Hiyerarşik Deterministik (HD) Tohum Türetimi
+Klasik BIP-32 standardı, ML-DSA (NIST FIPS 204) gibi kafes tabanlı algoritmalarda matematiksel olarak imkânsız olan homomorfik eğri toplama ($K_{\text{çocuk}} = K_{\text{ebeveyn}} + cG$) özelliğine dayanır. Kök tohumların gelecekteki kuantum geçişinde geçerliliğini koruması için:
+* Anahtar mimarisi, 512 bitlik ana tohum entropisini bağımsız klasik (secp256k1/Ed25519) ve kafes tabanlı (ML-DSA) anahtar alanlarına homomorfik sızıntı riski olmaksızın genişleten **SLIP-0010 / KMAC-256 ağaç türetim standardını** uygular.
 
 ---
 
@@ -186,6 +191,7 @@ graph TB
 | **TH-21.3** | **Bozuk Shamir Payı (Kurtarılamayan Tohum)** | Hatalı yazılım veya bozuk akıllı kart geçersiz pay verir; felaket anında tohum kurtarılamaz ve varlıklar kalıcı olarak kilitlenir. | Tören anında açık taahhütlerle her saklamacı tarafından doğrulanabilen Feldman Verifiable Secret Sharing (VSS) zorunluluğu. | ISO/IEC 27001 A.8.24; DORA Madde 11 (İş Sürekliliği) |
 | **TH-21.4** | **Güvenlik Poşeti (TEB) İhlali ve Gizli Klonlama** | Kötü niyetli banka çalışanı kasaya sızıp tek bir pay kartını gizlice klonlamaya çalışır. | Seri numaralı barkodlu, açıldığında "VOID" yazısı çıkaran güvenlik poşetleri (TEB); yılda iki kez çift kişiyle fiziki denetim. | CCSS Seviye 3 (Depolama Kontrolleri); NIST SP 800-57 |
 | **TH-21.5** | **Eski Donanımın Sıfırlanmadan Hurdaya Çıkması** | Devreden çıkarılan HSM'in statik belleğindeki artık veriler adli bilişim teknikleriyle çıkarılır. | FIPS 140-3 donanımsal elektriksel sıfırlama (zeroization), ardından denetçiler gözetiminde mekanik parçalama. | FIPS 140-3 Bölüm 7.9; ISO/IEC 19790 |
+| **TH-21.6** | **Kuantum Sonrası Türetim Uyumsuzluğu** | NIST FIPS 204'e geçiş mevcut BIP-32 cüzdan kurtarma ağaçlarını bozar; kuantum varlıkları parçalanır. | Kök tören entropisinden kuantum sonrası tohumlar türeten SLIP-0010 / KMAC-256 ağaç türetim standartlarının uygulanması. | NIST FIPS 204; NIST SP 800-108 |
 
 ---
 
@@ -196,6 +202,7 @@ Anahtar töreni tasarımlarını ve saklama prosedürlerini onaylarken bu kontro
 - [ ] **NIST SP 800-90B Entropi Doğrulaması:** HSM üreticisi, sürekli sağlık testlerini ve fiziksel gürültü kaynağını kanıtlayan bağımsız laboratuvar sertifikasını sundu mu?
 - [ ] **Doğrulanabilir Gizli Paylaşım (VSS) Zorunluluğu:** Soğuk kurtarma payları, felaket anında sürpriz yaşamamak için Feldman/Pedersen VSS ile tören anında doğrulandı mı?
 - [ ] **CCSS Seviye 3 Fiziki Yalıtım:** Tören odası sıfır aktif radyo vericisine sahip, çift zaman damgalı kamerayla izlenen hava boşluklu bir Faraday kafesi olarak sertifikalandı mı?
+- [ ] **Kuantum Sonrası Tohum Çevikliği:** Anahtar üretim ve kurtarma mimarisi, gelecekteki NIST FIPS 204 (ML-DSA) imzalayıcıları için SLIP-0010 / KMAC tabanlı türetimi destekliyor mu?
 - [ ] **Saklamacı Bağımsızlığı:** Anahtar saklamacıları örgütsel, hukuki ve coğrafi olarak birbirinden bağımsız farklı yargı alanlarında ikamet ediyor mu?
 - [ ] **Barkodlu Gözetim Zinciri Takibi:** Tüm akıllı kartlar ve yedek plakalar, bağımsız denetçilerce tutanağa geçirilmiş seri numaralı Güvenlik Mühürlü Poşetlere (TEB) mühürlendi mi?
 - [ ] **Fiziksel Sıfırlama (Zeroization) Prosedürü:** Devreden çıkarma süreci, Baş Risk Yöneticisi gözetiminde aktif elektriksel sıfırlama ve mekanik parçalamayı içeriyor mu?

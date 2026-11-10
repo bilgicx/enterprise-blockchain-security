@@ -1,6 +1,6 @@
 ---
 title: "Ünite 1.3: Konsensüs ve Ağ Seviyesi Saldırı Vektörleri"
-description: "Bizans hata sınırları, onaylayıcı işbirlikleri, izinli konsorsiyumlarda çift imzalama (equivocation) cezalandırması, Eclipse saldırıları ve BGP yönlendirme güvenliği."
+description: "Bizans hata sınırları, onaylayıcı işbirlikleri, izinli konsorsiyumlarda çift imzalama (equivocation) cezalandırması, Eclipse saldırıları, BGP yönlendirmesi, yazılım tedarik zinciri ve kriptografik zaman senkronizasyonu."
 module: 1
 unit: "1.3"
 language: "tr"
@@ -17,9 +17,10 @@ Ağın herkese açık olduğu ve güvenliğin ekonomik hisse kanıtı (PoS) veya
 Ancak izinli bir konsorsiyum işletmek kendine has sistemik zafiyetler barındırır:
 1. **Erişilebilirlik Saldırısı Eşiği ($> \%33,3$):** $N \ge 3f + 1$ yapısındaki bir ağda, sadece $f + 1$ sayıda onaylayıcının çökertilmesi veya ağdan koparılması, tüm finansal altyapıda blok üretimini durdurur ve bankalararası takası kilitler.
 2. **Güvenlik İhlali Eşiği ($> \%66,7$):** Saldırgan $2f + 1$ sayıda onaylayıcıyı kontrol altına alırsa, keyfi durum geçişleri üretebilir; bu da çift harcama (double-spend), yetkisiz varlık basımı ve işlem geçmişini yeniden yazma imkânı tanır.
-3. **Ağ Yönlendirme Zafiyetleri:** Onaylayıcı düğümler farklı coğrafyalara ve kurumlara dağıldığından, kamu interneti üzerinden akan P2P trafiği **BGP önek ele geçirme (hijacking)**, DNS zehirlemesi ve servis sağlayıcı kopmalarına karşı doğrudan savunmasızdır.
+3. **Ağ Yönlendirme ve Zaman Zafiyetleri:** Onaylayıcı düğümler kamu interneti üzerinden haberleştiğinde **BGP rota ele geçirme (hijacking)** ve kimlik doğrulamasız **NTP zaman kaydırma** saldırılarına açıktır.
+4. **İstemci Yazılımı Tedarik Zinciri Tehlikesi:** Bankaların ezici çoğunluğu aynı açık kaynak istemciyi (Besu, Canton vb.) çalıştırıyorsa, yukarı yönlü bir kod zehirlenmesi konsorsiyumun $> \%66,7$'sini tek hamlede ele geçirerek BFT matematiğini baypas eder.
 
-Bu ünite; kurumsal BFT konsensüs sınırlarını, izinli ağlarda çift imzalama cezalandırmasını ve taşıyıcı seviyesinde ağ savunma mimarilerini inceler.
+Bu ünite; kurumsal BFT konsensüs sınırlarını, çift imzalama cezalandırmasını, yazılım tedarik zinciri güvenliğini ve taşıyıcı seviyesinde ağ savunma mimarilerini inceler.
 
 ---
 
@@ -76,36 +77,38 @@ graph TD
 
 ---
 
-### 2.3 Ağ Seviyesi Saldırı Vektörleri: Eclipse, Sybil ve BGP Hijacking
+### 2.3 Ağ Seviyesi Saldırı Vektörleri ve İleri Seviye Sıkılaştırma
 
-Konsensüs algoritmaları, alt katmanda sağlıklı bir ağ bağlantısı olduğunu varsayar. Saldırganlar genellikle konsensüsü felç etmek için doğrudan ağ katmanını hedefler:
+Konsensüs algoritmaları, alt katmanda sağlıklı bir ağ bağlantısı, zaman bütünlüğü ve doğrulanmış istemci çalıştırması olduğunu varsayar:
 
 #### 1. Eclipse (Kuşatma) Saldırıları
-* **Mekanizma:** Saldırgan, hedef onaylayıcının eş tablosunu (peer table) kendi kontrolündeki sahte IP adresleriyle doldurur. Tüm gelen ve giden TCP bağlantıları işgal edildiğinde düğüm dürüst ağdan tamamen koparılır (kuşatılır).
-* **Etki:** Düğümün defter görüşü geciktirilir, eski blokları imzalaması sağlanır veya dürüst oylamaya katılması engellenir.
-* **Savunma:**
-  - Dinamik P2P keşif protokollerini tamamen kapatmak.
-  - `/24` IPv4 alt ağı başına eş bağlantı limiti koymak.
-  - Onaylayıcıların sadece DMZ'deki yerel Sentry düğümlerine dışa doğru bağlanmasını sağlamak.
+* **Mekanizma:** Saldırgan, hedef onaylayıcının eş tablosunu kendi kontrolündeki sahte IP adresleriyle doldurur. Tüm gelen ve giden TCP bağlantıları işgal edildiğinde düğüm dürüst ağdan tamamen koparılır.
+* **Savunma:** Dinamik P2P keşif protokollerini kapatmak, alt ağ başına eş limiti koymak ve Sentry düğüm topolojisi kullanmak.
 
 #### 2. BGP Rota Ele Geçirme (BGP Prefix Hijacking)
-* **Mekanizma:** İnternet yönlendirmesi, kriptografik doğrulamaya sahip olmayan Sınır Geçit Protokolü'ne (BGP) dayanır. Saldırgan, onaylayıcı düğümlerin IP blokları için sahte BGP anonsları yaparak bankalararası trafiği kendi Otonom Sistemine (AS) yönlendirir.
-* **Etki:** Şifresiz metaveriler dinlenir, yapay gecikme enjekte edilerek konsensüs tur aşımları tetiklenir veya trafik tamamen düşürülerek %33'lük liveness çöküşü yaşatılır.
-* **Savunma:**
-  - İnternet servis sağlayıcılarında **RPKI (Kaynak Açık Anahtar Altyapısı)** ve ROA rota doğrulaması zorunluluğu.
-  - Onaylayıcı P2P trafiğinin kamu interneti yerine özel hatlardan (AWS Direct Connect, Azure ExpressRoute veya SWIFT MPLS) akıtılması; kamu internetinin sadece acil durum yedeği olarak tutulması.
+* **Mekanizma:** Saldırgan, onaylayıcı düğümlerin IP blokları için sahte BGP anonsları yaparak bankalararası trafiği kendi Otonom Sistemine (AS) yönlendirir.
+* **Savunma:** İnternet sağlayıcılarında **RPKI (Kaynak Açık Anahtar Altyapısı)** doğrulaması ve onaylayıcı trafiğinin özel hatlardan (Direct Connect / MPLS) akıtılması.
+
+#### 3. İstemci Yazılımı Tedarik Zinciri Zehirlenmesi (SLSA Seviye 3)
+* **Tehdit:** Konsorsiyumdaki bankaların %80'i aynı istemci yazılımını (Hyperledger Besu veya Canton) kullanıyorsa, genel depodaki zararlı bir bağımlılık tüm düğümleri aynı anda ele geçirir.
+* **Savunma:** İkili dosyaların kurum içi izole derleme ortamında kaynak koddan tekrarlanabilir şekilde derlenmesini sağlayan **SLSA Seviye 3** standartları ve Cosign konteyner imza doğrulaması.
+
+#### 4. Kriptografik Zaman Senkronizasyonu Saldırıları (NTP Zehirlemesi)
+* **Tehdit:** BFT tur zamanlayıcıları ve DvP emanet kilitleri hassas saat senkronizasyonuna dayanır. Kimlik doğrulamasız NTP paketlerinin manipüle edilmesi onaylayıcı saatini kaydırarak konsensüs kilitlenmesine yol açar.
+* **Savunma:** TLS tabanlı **Ağ Zaman Güvenliği (NTS - RFC 8915)** kullanımı ve Tier 1 veri merkezlerinde yerel donanımsal Stratum-1 atomik saatlerin (GPS/Galileo PTP IEEE 1588) konuşlandırılması.
 
 ---
 
-## 3. Hedef Referans Mimari: RPKI Korumalı ve DMZ Sentry Yalıtımlı Topoloji
+## 3. Hedef Referans Mimari: RPKI ve NTS Korumalı Sentry Topolojisi
 
-Aşağıdaki şema, P2P ve BGP saldırılarına karşı sıkılaştırılmış kurumsal onaylayıcı mimarisini göstermektedir:
+Aşağıdaki şema, P2P, tedarik zinciri ve zaman senkronizasyonu saldırılarına karşı sıkılaştırılmış kurumsal onaylayıcı mimarisini göstermektedir:
 
 ```mermaid
 graph TB
     subgraph Kamu Interneti ve Bankalararasi Hat
         ConsortiumPeer[Harici Konsorsiyum Onaylayicilari]
         BGPProvider[RPKI Dogrulamali Internet Servis Saglayici]
+        NTSServer[Kimlik Dogrulamali Zaman Sunucusu - NTS]
     end
 
     subgraph DMZ Katmani [Cevre Guvenligi]
@@ -115,8 +118,9 @@ graph TB
     end
 
     subgraph Yalitimli Uretim Agi [Hava Bosluklu Ozel VPC]
-        Validator[Kurumsal QBFT Onaylayici Dugumu]
+        Validator[Kurumsal QBFT Onaylayici Dugumu<br/>SLSA Seviye 3 Imzali Istemci]
         HSM[FIPS 140-3 HSM<br/>Monotonic Sayac Kilitli]
+        PTPClock[Yerel Donanimsal Stratum-1 Saat<br/>GPS / PTP IEEE 1588]
     end
 
     ConsortiumPeer -->|RPKI Onayli Guvenli Trafik| BGPProvider
@@ -127,9 +131,11 @@ graph TB
     SentryA <-->|Sadece Disa Dogru Guvenli Tunel| Validator
     SentryB <-->|Sadece Disa Dogru Guvenli Tunel| Validator
     Validator <-->|PKCS#11 Ozel Iletisim Hatti| HSM
+    PTPClock -->|Donanimsal Guvenli Zaman| Validator
+    NTSServer -.->|Sifreli NTS Yedek Zaman| SentryA
 
     classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-    class Validator,HSM secure;
+    class Validator,HSM,PTPClock secure;
 ```
 
 ---
@@ -139,10 +145,12 @@ graph TB
 | Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Kontrol Mekanizması | Standart Eşleştirmesi |
 | :--- | :--- | :--- | :--- | :--- |
 | **TH-13.1** | **Onaylayıcı Ağına BGP Rota Ele Geçirme Saldırısı** | Saldırgan IP rotalarını ele geçirerek konsensüs oylarının $> \%33$'ünü yutar; bankalararası takas kilitlenir. | İnternet sağlayıcılarında RPKI / ROA doğrulaması; özel bankalararası kiralık hatların (Direct Connect/MPLS) kullanımı. | DORA Madde 9 & 11; CPMI-IOSCO PFMI İlke 17 |
-| **TH-13.2** | **HA Yük Devretmede Yanlışlıkla Çift İmzalama** | Birincil düğüm ağdan izole olduğunda yedek düğüm devreye girer; her ikisi de $H$ bloğunu imzalayarak konsorsiyumdan ihraç edilir. | FIPS 140-3 HSM donanımında aynı blok yüksekliğinde ikinci imzayı fiziksel olarak engelleyen artan sayaç (monotonic counter) kullanımı. | CCSS Seviye 3; NIST SP 800-57 |
+| **TH-13.2** | **HA Yük Devretmede Yanlışlıkla Çift İmzalama** | Birincil düğüm ağdan izole olduğunda yedek düğüm devreye girer; her ikisi de $H$ bloğunu imzalayarak ihraç edilir. | FIPS 140-3 HSM donanımında aynı blok yüksekliğinde ikinci imzayı fiziksel olarak engelleyen artan sayaç (monotonic counter) kullanımı. | CCSS Seviye 3; NIST SP 800-57 |
 | **TH-13.3** | **Keşif Taşması ile P2P Eclipse Kuşatması** | Saldırgan discv5 protokolü üzerinden onaylayıcı eş tablosunu sahte düğümlerle doldurarak düğümü konsensüsten koparır. | Dinamik keşfin kapatılması (`--nodiscover`); sadece mTLS sertifikalı statik IP beyaz listeleriyle eşleşme. | ISO/IEC 27001 A.8.20; DORA Madde 9 |
 | **TH-13.4** | **%33+1 Onaylayıcı İşbirliği ile Liveness Kilitleme** | Çıkarları çatışan azınlık bankalar kritik takas saatinde oy vermeyi durdurarak sistemi kilitler ve şantaj yapar. | Ağır sözleşmesel tazminat klozları; oy vermeme durumunda otomatik SIEM alarmları; acil durum yedek onaylayıcı atama protokolleri. | DORA Madde 28-30 (Üçüncü Taraf Riski); CPMI-IOSCO PFMI İlke 8 |
 | **TH-13.5** | **Gossip Sel Baskını / Mempool Zehirlemesi** | Saldırgan P2P ağını geçersiz işlemlerle boğarak onaylayıcı düğümlerin CPU ve bellek kaynaklarını tüketir. | DMZ Sentry düğümlerinde giriş hız sınırlaması (rate limiting); P2P yayılımı öncesi katı işlem geçerlilik filtreleri. | NIST CSF PR.PT-4; DORA Madde 10 |
+| **TH-13.6** | **DLT İstemci Yazılımı Tedarik Zinciri Zehirlenmesi** | Resmi istemci sürümüne enjekte edilen zararlı kod, konsorsiyum düğümlerinin $> \%66$'sını aynı anda ele geçirir. | SLSA Seviye 3 tekrarlanabilir derlemeler, Cosign konteyner imza doğrulaması ve kurum içi yalıtılmış paket depoları. | DORA Madde 28; NIST SSDF (SP 800-218) |
+| **TH-13.7** | **Onaylayıcı Saat Kaydırma / NTP Zehirlemesi** | Saldırgan kimlik doğrulamasız NTP üzerinden düğüm saatini kaydırarak QBFT tur kilitlenmelerine ve DvP zaman aşımı hatalarına yol açar. | Tier 1 enklavlarında Ağ Zaman Güvenliği (NTS - RFC 8915) ve yerel stratum-1 GPS/PTP donanım saat kaynakları kullanımı. | ISO/IEC 27001 A.8.17 (Saat Senk); DORA Madde 9 |
 
 ---
 
@@ -154,5 +162,7 @@ Kurumsal DLT ağ ve konsensüs altyapılarını onaylarken bu kontrol listesini 
 - [ ] **Sentry Düğüm Mimarisi:** Tüm onaylayıcı düğümler genel internetten yalıtıldı mı? Dış dünya ile iletişim sadece DMZ'deki Sentry proxy düğümleri üzerinden mi yapılıyor?
 - [ ] **Dinamik Keşif Sıkılaştırması:** Üretim onaylayıcılarında dinamik eş keşfi (`discv4`/`discv5`) tamamen kapatıldı mı? Eşleşmeler statik mTLS beyaz listeleriyle sınırlandı mı?
 - [ ] **RPKI ve Özel İletişim Hatları:** Onaylayıcı IP blokları için servis sağlayıcılarında RPKI / ROA zorunluluğu getirildi mi? Konsensüs trafiği için MPLS / Direct Connect gibi özel hatlar ayrıldı mı?
+- [ ] **SLSA Seviye 3 İkili Dosya Kaynak Kanıtı:** Tüm DLT istemci ikili dosyaları ve konteyner imajları, kurum içi izole derleme ortamında kaynak koddan tekrarlanabilir şekilde derlenip bankanın güvenlik anahtarıyla imzalandı mı?
+- [ ] **Kriptografik Zaman Senkronizasyonu:** Tier 1 onaylayıcı düğümleri kimlik doğrulamalı NTS (RFC 8915) veya yerel donanımsal stratum-1 GPS/PTP saatleriyle senkronize edilip sapma devre kesicileriyle korundu mu?
 - [ ] **Donanımsal Monotonic Sayaçlar:** Otomatik yük devretme anlarında kazara çift imzalamayı önlemek için onaylayıcı anahtarları FIPS 140-3 HSM donanımsal sayaçlarıyla kilitlendi mi?
 - [ ] **Gerçek Zamanlı Konsensüs Alarmları:** Kurumsal SOC, konsensüs kilitlenme göstergelerini (`consensus_round_change_total`, `validator_missed_rounds`) anlık olarak izleyip alarm üretiyor mu?

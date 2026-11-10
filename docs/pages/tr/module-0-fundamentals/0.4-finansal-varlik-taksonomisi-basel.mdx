@@ -1,6 +1,6 @@
 ---
 title: "Ünite 0.4: Finansal Varlık Taksonomisi ve Basel Standartları (BCBS SCO60)"
-description: "Finansal dijital varlıkların kapsamlı sınıflandırması, MiCA regülasyonu uyumu, stablecoin de-peg bulaşma riski ve Basel Komitesi (BCBS SCO60) ihtiyati sermaye yeterliliği standartları."
+description: "Finansal dijital varlıkların kapsamlı sınıflandırması, MiCA regülasyonu uyumu, stablecoin de-peg bulaşma riski, sınır ötesi kanunlar ihtilafı (PRIMA) ve Basel Komitesi (BCBS SCO60) ihtiyati sermaye standartları."
 module: 0
 unit: "0.4"
 language: "tr"
@@ -21,6 +21,7 @@ Bu ünite kurumsal dijital varlık taksonomisini inceler:
 - **Tokenize Mevduatlar (Tokenized Deposits):** Mevduat sigortası korumasına sahip ticari banka parası.
 - **Stabil Paralar (Stablecoins - MiCA EMT ve ART):** Rezerv ayrımı ve bulaşma (contagion) riskine tabi e-para tokenları.
 - **Tokenize Menkul Kıymetler ve RWA:** Geleneksel sermaye piyasası kanunlarına tabi dijitalleştirilmiş menkul kıymetler.
+- **Sınır Ötesi Kanunlar İhtilafı:** *Lex Rei Sitae* açmazı, Lahey PRIMA kuralı ve UNIDROIT ilkeleri.
 - **BCBS SCO60 Sermaye Kuralları:** %1.250 sermaye kesintisinden kaçınmak için gerekli teknik ve hukuki testler.
 
 ---
@@ -55,7 +56,26 @@ Aşağıdaki karşılaştırma matrisi bu varlıkların kurumsal niteliklerini �
 
 ---
 
-### 2.2 Basel Komitesi Sermaye Standartları (BCBS SCO60)
+### 2.2 Sınır Ötesi Kanunlar İhtilafı: *Lex Rei Sitae* vs. PRIMA
+
+Onaylayıcı düğümlerin Amsterdam, Frankfurt, Londra, New York ve Singapur'a dağıldığı sınır ötesi konsorsiyumlarda temel bir hukuki soru doğar: **Zincir üstü bir tokenın mülkiyet ve iflas hukuku hangi ülkeye tabidir?**
+
+Geleneksel uluslararası özel hukukta **Lex Rei Sitae** (varlığın fiziken bulunduğu yer hukuku) geçerlidir. Ancak dağıtık bir defterin tek bir fiziksel konumu yoktur. Londra'daki Banka A, 12 farklı ülkede düğümü olan bir ağda Frankfurt'taki Banka B'ye tokenize tahvil aktardığında, yabancı bir iflas masası yerel kanunlara dayanarak mülkiyeti tartışmaya açabilir.
+
+```text
+DLT'de Kanunlar İhtilafının Çözümü:
+├── Sorun (Lex Rei Sitae Kuralının Çöküşü):
+│   └── Dağıtık düğümler = Dağıtık yargı yetkileri. İflas anında ağır hukuki belirsizlik.
+└── Kurumsal Çözüm (Sözleşmesel ve Metaveri Bağlayıcılığı):
+    ├── UNIDROIT Dijital Varlıklar ve Özel Hukuk İlkeleri: Konum yerine kontrol ilkesini esas alır.
+    ├── Lahey Menkul Kıymetler Sözleşmesi (PRIMA Kuralı): İlgili Aracının Bulunduğu Yer Yaklaşımı.
+    └── Teknik Uygulama: ERC-3643 kontrat metaverisine açık geçerli hukuk URI'si (`governingLawURI`)
+        gömülerek tüm token sahipleri tek bir yetkili mahkemeye yasal olarak bağlanır.
+```
+
+---
+
+### 2.3 Basel Komitesi Sermaye Standartları (BCBS SCO60)
 
 Basel Çerçevesi, bankaların kripto varlık risklerini sermaye yeterliliği açısından iki ana gruba ayırır:
 
@@ -87,7 +107,7 @@ Stabil paraların banka bilançosunda %1.250'lik sermaye uçurumuna düşmesini 
 
 ---
 
-### 2.3 Stabil Para Rezerv Ayrımı ve Bulaşma (Contagion) Mekaniği
+### 2.4 Stabil Para Rezerv Ayrımı ve Bulaşma (Contagion) Mekaniği
 
 Mart 2023'te Silicon Valley Bank'ın (SVB) batması, ticari banka mevduatlarıyla desteklenen stabil paraların ciddi bir **bulaşma ve bankadan kaçış (bank run)** riski taşıdığını kanıtlamıştır. Circle'ın SVB'de tuttuğu 3,3 milyar dolarlık rezerv donmuş, USDC fiyatı 0,87 dolara gerileyerek merkeziyetsiz piyasalarda zincirleme tasfiye krizlerine yol açmıştır.
 
@@ -160,6 +180,7 @@ graph TB
 | **TH-04.3** | **İkincil Piyasaya Yetkisiz Sızıntı** | Tokenize bir menkul kıymetin (RWA) ikincil piyasada yaptırımlı veya niteliksiz bir karşı tarafa transfer edilmesi. | Her transferde `canTransfer` fonksiyonu ile kimlik kaydını zorunlu kılan ERC-3643 / T-REX standartlarının kullanılması. | MiFID II Yatırımcı Koruması; FATF Tavsiye 16 |
 | **TH-04.4** | **Gecikmeli Fiyat Kahini ile Arbitraj Soygunu** | Hızlı de-peg anında DvP kontratının gecikmeli sabit fiyat kullanması nedeniyle saldırganların indirimli stabil para ile tam değerli tahvilleri alması. | En fazla 10 saniye kalp atışı (heartbeat) ve dinamik kayma (slippage) sınırlarına sahip çok kaynaklı kahin toplayıcıları. | MiCA Piyasa Manipülasyonu; NIST CSF PR.DS-1 |
 | **TH-04.5** | **Mahkeme Kararlı Elkoyma/İade İmkânsızlığı** | Mahkemenin hırsızlık veya hatalı transfer nedeniyle el koyma emri vermesi, ancak kontratta yönetici müdahale fonksiyonunun bulunmaması. | Çoklu imza ve timelock onayına bağlı standart uyumlu `forcedTransfer` ve `burn` fonksiyonlarının kontrata eklenmesi. | AB Mutabakat Kesinliği Direktifi; CPMI-IOSCO PFMI İlke 1 |
+| **TH-04.6** | **Sınır Ötesi İflas ve Yargı Yetkisi Çatışması** | Yabancı iflas mahkemesi, doğrulayıcı düğümler çok sayıda ülkeye dağıldığı için zincir üstü mülkiyeti tanımayı reddeder. | Konsorsiyum sözleşmelerine ve ERC-3643 kontrat metaverisine UNIDROIT / Lahey PRIMA uyumlu tekil yargı yetkisi gömülmesi. | AB SFD (98/26/EC); UNIDROIT Dijital Varlık İlkeleri |
 
 ---
 
@@ -170,6 +191,7 @@ Kurumsal dijital varlık projelerini onaylarken bu kontrol listesini uygulayın:
 - [ ] **Basel Sermaye Sınıflandırması Onayı:** Varlığın Grup 1a (tokenize geleneksel) veya Grup 1b (nitelikli stabil para) kriterlerini sağladığı hukuk ve risk komitelerince doğrulandı mı?
 - [ ] **Baz Riski Eşiği Otomasyonu:** Stabil paranın fiyatı itibari paradan $> 10$ baz puan (uyarı) veya $> 20$ baz puan (işlem durdurma) saptığında devre kesicileri tetikleyecek alarmlar kuruldu mu?
 - [ ] **İflastan Yalıtılmışlık (Bankruptcy Remoteness) Denetimi:** Bağımsız hukuk müşavirliği, rezervlerin ihraççının iflas masasına takılmayacak şekilde yalıtıldığını yazılı mütalaa ile onayladı mı?
+- [ ] **Kanunlar İhtilafı Bağlayıcılığı:** Çok düğümlü konum belirsizliğini ortadan kaldırmak için konsorsiyum sözleşmesi ve zincir üstü ERC-3643 metaverisi tek bir geçerli hukuk ve yargı yeri (UNIDROIT / PRIMA uyumlu) tanımlıyor mu?
 - [ ] **Gerçek Zamanlı Rezerv Kanıtı (PoR):** Varlık, zincir üstünde anlık arz kilitlemesi yapan kriptografik bir Proof of Reserve veri beslemesine entegre edildi mi?
 - [ ] **İzinli Token Standardı (ERC-3643):** Tokenize mevduat ve menkul kıymetlerde ham ERC-20 yerine ONCHAINID kimlik doğrulamalı izinli standartlar kullanıldı mı?
 - [ ] **Yasal Geri Alma Yönetişimi:** Akıllı kontrat, adli mercilerin el koyma ve dondurma kararlarını uygulayabilecek çoklu imzalı `freeze` ve `forcedTransfer` yetkilerine sahip mi?

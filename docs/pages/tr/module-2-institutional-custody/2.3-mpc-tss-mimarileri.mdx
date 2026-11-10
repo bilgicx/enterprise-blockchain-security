@@ -1,6 +1,6 @@
 ---
 title: "Ünite 2.3: MPC-TSS Mimarileri (CGGMP21, FROST)"
-description: "Çok Taraflı Hesaplama ve Eşik İmza Şemaları (MPC-TSS): Dağıtık Anahtar Üretimi (DKG), modern protokoller (CGGMP21, FROST), tanımlanabilir iptaller (identifiable aborts), HSM vs. MPC karşılaştırması ve hibrit mimariler."
+description: "Çok Taraflı Hesaplama ve Eşik İmza Şemaları (MPC-TSS): Dağıtık Anahtar Üretimi (DKG), modern protokoller (CGGMP21, FROST), tanımlanabilir iptaller, eşzamanlı nonce güvenliği, yasal iflas yalıtımı ve hibrit mimariler."
 module: 2
 unit: "2.3"
 language: "tr"
@@ -17,7 +17,7 @@ On yıllardır dijital varlık saklamacılığı temel bir açmazla karşı kar�
 - Belirli bir eşikteki ($t$-of-$n$) bağımsız hesaplama düğümü, kriptografik olarak güvenli bir eşler arası ağ üzerinden etkileşime girerek standart ve geçerli bir dijital imza üretir.
 - Blokzincir açısından bakıldığında üretilen imza, tek bir anahtarla atılmış sıradan bir 64 baytlık ECDSA $(r, s)$ veya Schnorr imzasıdır; zincir üzerinde sıfır ek gas maliyeti yaratır ve imza onay eşiğini (quorum) dış gözlemcilere karşı tamamen gizler.
 
-Bu ünite; modern eşik kriptografi protokollerini (**ECDSA için CGGMP21 ve Schnorr/Ed25519 için FROST**), tanımlanabilir iptal (identifiable abort) mekanizmalarını ve regüle kurumların zorunlu kıldığı **Hibrit HSM Destekli MPC Mimarilerini** inceler.
+Bu ünite; modern eşik kriptografi protokollerini (**ECDSA için CGGMP21 ve Schnorr/Ed25519 için FROST**), tanımlanabilir iptal mekanizmalarını, eşzamanlı nonce yarış güvenliğini, yasal iflas yalıtımını ve regüle kurumların zorunlu kıldığı **Hibrit HSM Destekli MPC Mimarilerini** inceler.
 
 ---
 
@@ -92,7 +92,7 @@ Finans kurumları dijital varlık yönetiminde üç temel mimari modeli karşıl
 
 ---
 
-### 2.4 Hedef Mimari: Hibrit HSM Destekli MPC
+### 2.4 Hibrit HSM Destekli MPC, Yüksek Eşzamanlı Nonce Güvenliği ve Hukuki Yedieminlik
 
 MPC yazılımlarını genel bulut ortamlarında (AWS EC2 vb.) korumasız standart sanal makinelerde çalıştırmak ağır bir güvenlik zafiyetidir: Bir hipervizör sıfır gün açığı veya bulut yönetici yetkisinin çalınması, saldırganın $t$ sayıda yazılımsal payı ele geçirmesine yol açabilir.
 
@@ -125,9 +125,15 @@ graph TB
     NodeA -->|Standart 64B ECDSA Imzasini Yayinlar| Ledger[Konsorsiyum Mutabakat Defteri]
 ```
 
-* **Heterojen Dağıtım:** MPC düğümleri farklı tüzel kişiliklere, bağımsız veri merkezlerine ve farklı bulut sağlayıcılarına dağıtılır.
-* **Donanımsal Koruma:** Her bir MPC payı $w_i$, bir HSM veya Gizli Sanal Makine (AMD SEV-SNP / Intel TDX) içinde mühürlenir. İmza parçası hesaplamaları donanım güvenlik sınırının içinde gerçekleşir.
-* **Dinamik Pay Yenileme (Resharing):** Konsorsiyum her 24 saatte bir otomatik DKG yeniden paylaşım protokolü çalıştırır. Defterdeki açık adres değişmez; ancak tüm mevcut paylar matematiksel olarak dönüştürülerek önceki çalınmış olabilecek paylar tamamen geçersiz kılınır.
+#### Yüksek Eşzamanlılıkta Ön İmza Yarış Durumu (Nonce Clashing)
+Yüksek işlem hacimli dağıtık takas motorlarında, eşzamanlı iki iş parçacığı bir ağ yarış durumu nedeniyle aynı tek kullanımlık nonce ikilisini $(R, k)$ iki farklı transfer için çekerse, **özel anahtar payı $w_i$ doğrusal cebirle anında deşifre olur**:
+$$s_1 - s_2 = k^{-1} (H_1 - H_2) \implies k = \frac{H_1 - H_2}{s_1 - s_2} \implies w_i = \text{Deşifre Oldu!}$$
+Eşzamanlı stres altında nonce yeniden kullanımını engellemek için:
+* Ön imza kuyrukları **Donanım Destekli Atomik Monotonic Nonce Silme** uygular: Bir nonce çekildiği anda imza hesabı başlamadan önce bellekte tek kullanımlık olarak geri dönülemez biçimde sıfırlanır (zeroize edilir).
+
+#### Çok Taraflı Saklamada Payların Hukuki İflas Yalıtımı (UCC Madde 12 ve MiCA Madde 54)
+Banka, üçüncü taraf saklama şirketlerinin de pay tuttuğu çok kurumlu bir MPC konsorsiyumuna katıldığında, üçüncü taraf sağlayıcının iflas etmesi riski doğar:
+* Konsorsiyum, **MiCA Madde 54** ve **ABD UCC Madde 12 (Kontrol Edilebilir Elektronik Kayıtlar)** kapsamında **Yasal Yedieminlik (Bailment) Sözleşmeleri** imzalayarak MPC paylarının iflas masasına takılmayacak idari matematiksel parçalar olduğunu tescil eder.
 
 ---
 
@@ -172,6 +178,8 @@ sequenceDiagram
 | **TH-23.3** | **Yavaş İlerleyen APT Pay Hırsızlığı (Çok Yıllı Saldırı)** | Saldırgan 1. yılda Düğüm 1'i, 2. yılda Düğüm 2'yi ele geçirerek zamanla $t$ sayıda payı bir araya getirir. | Her 24 saatte bir otomatik Dinamik Pay Yenileme (DKG Resharing) protokolü çalıştırarak eski payların geçersiz kılınması. | CCSS Seviye 3 (Dinamik Anahtar Yenileme); ISO/IEC 27001 A.8.24 |
 | **TH-23.4** | **FROST / CGGMP21'de Nonce Yeniden Kullanımı** | Hatalı çalışan ön hesaplama kuyruğu aynı geçici $R$ değerini iki farklı işlemde kullanarak özel payı anında deşifre eder. | Donanımsal durum kilitleri ve tüketilen her geçici noncenin bellekte anında tek kullanımlık olarak sıfırlanması (zeroization). | FIPS 140-3 Bölüm 7.9; RFC 6979 |
 | **TH-23.5** | **MPC Düğümleri Arası Ortadaki Adam (MitM) Saldırısı** | Saldırgan P2P ağına sızarak pay değişim paketlerini manipüle eder ve geçersiz imza üretilmesine yol açar. | Tüm MPC düğümleri arasında karşılıklı mTLS sertifika sabitlemesi ve paket seviyesinde imza doğrulaması. | NIST CSF PR.PT-4; DORA Madde 9 |
+| **TH-23.6** | **Ön İmza Nonce Çakışması ile Anahtar Çıkarımı** | Eşzamanlılık böceği geçici $(R, k)$ ikilisini iki paralel takas işleminde kullanarak özel anahtarı açığa çıkarır. | Okunduğu anda bellekte tek kullanımlık donanımsal sıfırlama (zeroize) yapan atomik tek okuyuculu donanım kuyrukları. | RFC 6979; FIPS 140-3 Bölüm 7.9 |
+| **TH-23.7** | **Üçüncü Taraf MPC Saklamacısının İflası** | MPC düğüm sağlayıcısının iflas memuru kriptografik payları dondurarak bankalararası takas onay eşiğini kilitler. | UCC Madde 12 yedieminlik beyanları imzalamak ve iflas eden düğüm olmaksızın otomatik $t$-of-$n$ yeniden yapılandırma sağlamak. | MiCA Madde 54; UCC Madde 12 |
 
 ---
 
@@ -183,5 +191,6 @@ MPC-TSS saklama tasarımlarını denetlerken bu kontrol listesini uygulayın:
 - [ ] **Donanım Destekli MPC Düğümleri:** MPC anahtar payları, korumasız bulut RAM'i yerine FIPS 140-3 Seviye 3 HSM'lerde veya Gizli Bilişim (AMD SEV-SNP / Nitro) enklavlarında mı işleniyor?
 - [ ] **Otomatik Pay Yenileme (Resharing):** Geçmişte çalınmış olabilecek payları hükümsüz kılmak için periyodik (günlük/haftalık) dinamik yeniden paylaşım çalıştırılıyor mu?
 - [ ] **Tanımlanabilir İptal Telemetrisi:** MPC servisleri, imzalama sırasında protokolü bozan kötü niyetli düğümleri anında tespit edip SOC'a ihraç alarmı gönderecek şekilde entegre edildi mi?
-- [ ] **Tek Kullanımlık Nonce Güvencesi:** Ön imza (presignature) kuyruğu, özel anahtar ifşasını önlemek için tüketilen her noncenin bellekte anında sıfırlanmasını garanti ediyor mu?
+- [ ] **Atomik Nonce Sıfırlama Garantisi:** Ön imza (presignature) kuyruğu, tek kullanımlık geçici nonceların eşzamanlı iş parçacıklarında mükerrer kullanımını donanımsal olarak engelliyor mu?
+- [ ] **UCC Madde 12 / MiCA Hukuki Yalıtımı:** Tüm üçüncü taraf MPC pay sağlayıcıları, anahtar paylarının iflas masasına takılmayacak idari parçalar olduğunu tescilleyen bağlayıcı sözleşmeleri imzaladı mı?
 - [ ] **Heterojen Çoklu Bulut Dağıtımı:** MPC düğümleri, tek bir bulut sağlayıcısının kesintisinden veya idari ihlalinden etkilenmemek için en az iki farklı bağımsız sağlayıcıya dağıtıldı mı?
