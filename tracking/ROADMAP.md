@@ -31,6 +31,7 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | **Unit 1.2** | STRIDE & MITRE ATT&CK Mapping for DLT / DLT Mimarilerinde STRIDE ve MITRE ATT&CK | 🟢 | 🟢 | 🟢 | Sprint 2 |
 | **Unit 1.3** | Consensus & Network Attack Vectors / Konsensüs ve Ağ Seviyesi Saldırı Vektörleri | 🟢 | 🟢 | 🟢 | Sprint 2 |
 | **Unit 1.4** | Defense-in-Depth & Target Architecture / Savunma Derinliği ve Hedef Mimari | 🟢 | 🟢 | 🟢 | Sprint 2 |
+| **Unit 1.R** | Module 1 Review & Argon Gap Analysis / Modül 1 İncelemesi ve Argon Fark Analizi | 🟢 | 🟢 | 🟢 | Sprint 2 |
 
 ---
 

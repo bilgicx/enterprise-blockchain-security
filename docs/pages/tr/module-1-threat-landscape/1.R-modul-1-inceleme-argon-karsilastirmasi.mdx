@@ -1,0 +1,93 @@
+---
+title: "Modül 1 İncelemesi ve Argon Fark Analizi"
+description: "Modül 1'in Argon başlangıç müfredatına karşı denetimi: Uygulanan mimari iyileştirmeler, kapatılan kör noktalar ve ileri seviye tehdit genişletmeleri."
+module: 1
+unit: "1.R"
+language: "tr"
+---
+
+# Modül 1 İncelemesi: Argon Fark Analizi ve Kurul İyileştirmeleri
+
+## 1. Yönetici Özeti (Executive Summary)
+
+Bu inceleme modülü, tamamlanan **Modül 1 (Kurumsal DLT Tehdit Modeli ve Güvenlik Mimarisi Prensipleri)** içeriğini Argon'un başlangıç müfredat önerisiyle karşılaştırır. Dört ünitenin tamamında **`blockchain-security-board`** uzman kurulunun çalıştırılması, Argon'un orijinal planında yüzeysel kalan veya perakende Web3 varsayımlarına dayanan kritik boşlukları ortaya çıkarmıştır.
+
+Aşağıda önce yazım sürecinde **halihazırda uyguladığımız mimari farklar**, ardından devlet destekli (APT) ve kurumsal tehdit aktörlerine karşı **Kurulun ek olarak farklı yapılmasını önerdiği 4 ileri seviye kontrol** yer almaktadır.
+
+---
+
+## 2. Fark Matrisi (Delta Matrix): Argon Başlangıç Planı vs. Uygulanan Kurul Mimarisi
+
+| Ünite | Argon Orijinal Kapsamı | Argon Planındaki Kör Noktalar | Ne Farklı Yaptık? (Uygulanan Değişiklikler) |
+| :--- | :--- | :--- | :--- |
+| **Ünite 1.1: Tehdit Modeli** | Geleneksel siber tehditlerin 5 DLT katmanı (Consensus, Network, Smart Contract, Custody, Middleware) ile kesişimi. | Geri alınabilir veritabanı kayıtlarından (IOU) geri alınamaz kriptografik hamiline varlıklara geçişi ve kurumsal SOC kör noktasını göz ardı etti. | **Hamiline Varlık Kesinlik Kuralı** (sıfır veritabanı rollback), **DORA Madde 28-30 Konsorsiyum Bulaşma Riski** ve P2P/mempool telemetrisindeki **Kurumsal SOC Kör Noktası** eklendi. |
+| **Ünite 1.2: STRIDE & MITRE** | STRIDE ve MITRE ATT&CK çerçevelerinin kimlik sahtekarlığı, MEV, inkâr edilemezlik ve DoS saldırılarına uygulanması. | Blokzincir değiştirilemezliğinin veri tahrifatını (Tampering) engellediğini varsaydı; genel BT MITRE taktiklerini somut DLT tekniklerine dönüştürmedi. | **Konsensüs Öncesi Uçuş Aşaması Tahrifatı** ayrıştırıldı; somut **Kurumsal DLT MITRE Eşleştirme Tablosu** (UUPS depolama çakışması, RPC istismarı vb.) ve 3 kanıtlı hukuki inkâr edilemezlik tanımlandı. |
+| **Ünite 1.3: Konsensüs & Ağ** | BFT sınırları, Sybil, Eclipse, BGP Hijacking ve %33+1 Validator işbirliği riskleri. | Slashing mekanizmasını halka açık PoS ağları gibi (kilitli token yakılması) ele aldı; yerel tokenı olmayan izinli bankaların çift imzayı nasıl cezalandıracağını açıklamadı. | **Üç Katmanlı İzinli Slashing Modeli** (Kriptografik Çift İmza Kanıtı -> Otomatik Zincir Üstü İhraç -> Sözleşmesel/DORA Cezaları) ve HA yük devretmede çift imzayı önleyen **FIPS 140-3 HSM Monotonic Sayaçları** zorunlu kılındı. |
+| **Ünite 1.4: Hedef Mimari** | Kurumsal bir DLT ödeme platformu için Güvenlik Sınırlarının ve Güvenlik Bölgelerinin tanımlanması. | Uygulanabilir bir ağ katmanlama hiyerarşisi sunmadı; ele geçirilen iç Core Banking API'lerinin otomatik sahte işlem imzalatma riskini ve regülatör düğüm rolünü atladı. | **4 Katmanlı Güvenlik Bölgelemesi (Tier 0 - Tier 3)**, harici **FIDO2/WebAuthn Kriptografik Niyet Doğrulama Geçidi** ve **Oy Hakkı Olmayan Tier 1 Regülatör Gözlemci Düğümleri** mimariye eklendi. |
+
+---
+
+## 3. Kurul Eleştirisi: Başka Neyi Farklı Yapmalıyız?
+
+Tamamlanan Modül 1'i finansal piyasa altyapılarına yönelik gerçek dünya saldırılarıyla (örneğin Lazarus Grubu / APT38 SWIFT soygunu taktiklerinin DLT'ye uyarlanması) yeniden kıyaslayan Danışma Kurulu, ne Argon'un ilk önerisinde ne de standart çerçevelerde yeterince vurgulanmayan **dört yüksek öncelikli mimari ekleme** belirlemiştir:
+
+```mermaid
+graph TD
+    subgraph Bosluk 1: Tedarik Zinciri
+        SC[Istemci Yazilimi Zehirlenmesi<br/>Hyperledger Besu / GoQuorum Derleme Hatti]
+    end
+    subgraph Bosluk 2: Zaman Senkronizasyonu
+        NTP[Kriptografik Zaman & NTP Saldirilari<br/>BFT Tur Zamanlayicilari ve HTLC Kilitleri]
+    end
+    subgraph Bosluk 3: Iceriden Tehdit
+        INS[Yetkili Bulut/DevOps Yoneticisi<br/>Sifresiz Enklav RAM Bellek Dokumu]
+    end
+    subgraph Bosluk 4: Otonom AI Saldirilari
+        AI[Otonom Sinir Model Fuzzing<br/>Middleware Koprulerinde Sifir Gun Kesfi]
+    end
+
+    SC & NTP & INS & AI --> Hardened[Modül 1.R Mimariilestirme]
+```
+
+### 3.1 Yazılım Tedarik Zinciri ve Deterministik İstemci Derlemeleri ("DLT Üzerinde SolarWinds" Vektörü)
+* **Argon Planı Neden Yetersiz Kaldı:** Ünite 1.3, onaylayıcıların orijinal istemci ikili dosyalarını (Hyperledger Besu, Canton vb.) çalıştırdığını varsayar. Bankaların %80'inin aynı istemci yazılımını kullandığı bir konsorsiyumda, zehirlenmiş bir Maven/Docker bağımlılığı veya ele geçirilmiş bir GitHub sürümü aynı anda konsorsiyumun $> \%66,7$'sini ele geçirerek BFT hata toleransını tamamen devre dışı bırakır.
+* **Neyi Farklı Yapıyoruz:**
+  - Mümkün olan yerlerde **İstemci Çeşitliliği (Client Diversity)** zorunlu tutulmalı; Tier 1 ortamına alınacak tüm onaylayıcı imajları için **Tekrarlanabilir Deterministik Derleme (Reproducible Builds)**, SLSA Seviye 3 kaynak kanıtı ve çok taraflı Cosign imzaları şart koşulmalıdır.
+
+### 3.2 Zaman Senkronizasyonu Saldırıları (NTP / PTP Manipülasyonu)
+* **Argon Planı Neden Yetersiz Kaldı:** BFT konsensüs algoritmaları (QBFT tur zamanlayıcıları), akıllı kontrat zaman kilitleri ve çapraz zincir HTLC takasları tamamen sistem saatlerinin doğruluğuna dayanır. Argon zaman katmanı saldırılarını atlamıştır.
+* **Neyi Farklı Yapıyoruz:**
+  - Saldırgan sahte NTP paketleriyle bir onaylayıcının saatini birkaç saniye bile kaydırırsa, erken QBFT tur değişimlerini tetikleyebilir veya DvP emanet kilitlerini zamansız düşürebilir.
+  - Üretim Tier 1 onaylayıcıları, TLS tabanlı **NTS (Network Time Security)** veya veri merkezi içindeki donanım tabanlı **GPS / Galileo Rubidyum atomik saatlerini (PTP IEEE 1588)** kullanmak zorundadır.
+
+### 3.3 Bulut Yöneticisi ve Hipervizör Bellek İncelemesi (İçeriden Tehdit)
+* **Argon Planı Neden Yetersiz Kaldı:** Tier 0 anahtarları HSM içinde korusa da, Tier 1 onaylayıcıları ve Tier 3 orkestrasyon sunucuları şifresi çözülmüş işlem durumlarını ve oturum anahtarlarını ana makine RAM'inde tutar. Kötü niyetli bir bulut yöneticisi veya hipervizör istismarı, canlı VM bellek dökümü (`virsh dump` / `/proc/kcore`) alarak özel işlem verilerini sızdırabilir.
+* **Neyi Farklı Yapıyoruz:**
+  - Bulut sağlayıcısının veya root yetkili sistem yöneticisinin bile çalışma zamanı belleğini okuyamaması için tüm Tier 1 ve Tier 3 iş yüklerinde **Gizli Bilişim (AMD SEV-SNP veya Intel TDX ile Donanım Şifreli RAM)** zorunlu kılınmalıdır.
+
+### 3.4 Otonom Yapay Zeka Saldırganları ve Otomatik İstismar Sentezi
+* **Argon Planı Neden Yetersiz Kaldı:** Geleneksel tehdit modelleri insan sızma testi ekiplerini baz alır. Oysa güncel sınır yapay zeka modelleri (Gemini 4 Argon / Carbon gibi) 20'den fazla programlama dilini aynı anda analiz ederek ISO 20022 ara katmanı ile Solidity kontratları arasındaki karmaşık durum uyumsuzluklarını dakikalar içinde bulup istismar üretebilir.
+* **Neyi Farklı Yapıyoruz:**
+  - Savunma hatları yılda bir yapılan sızma testlerine güvenemez. Modül 1, her kod taahhüdünde çalışan **Sürekli Otonom Kırmızı Takım (Continuous Autonomous Red-Teaming) ve Değişmezlik (Invariant) Fuzzing** süreçlerini zorunlu kılar.
+
+---
+
+## 4. Ek Tehdit ve Kontrol Matrisi (Modül 1.R)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Kontrol Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-1R.1** | **DLT İstemci Yazılımı Tedarik Zinciri Zehirlenmesi** | Resmi Besu/Quorum sürümüne enjekte edilen zararlı kod, konsorsiyum düğümlerinin $> \%66$'sını aynı anda ele geçirir. | SLSA Seviye 3 tekrarlanabilir derlemeler, Cosign konteyner imza doğrulaması ve kurum içi yalıtılmış paket depoları. | DORA Madde 28; NIST SSDF (SP 800-218) |
+| **TH-1R.2** | **Onaylayıcı Saat Kaydırma / NTP Zehirlemesi** | Saldırgan kimlik doğrulamasız NTP üzerinden düğüm saatini kaydırarak QBFT tur kilitlenmelerine ve DvP zaman aşımı hatalarına yol açar. | Tier 1 enklavlarında Ağ Zaman Güvenliği (NTS - RFC 8915) ve yerel stratum-1 GPS/PTP donanım saat kaynakları kullanımı. | ISO/IEC 27001 A.8.17 (Saat Senkronizasyonu); DORA Madde 9 |
+| **TH-1R.3** | **Hipervizör / Bulut Yöneticisi Bellek Dökümü** | Kötü niyetli bulut mühendisi, özel işlem görünümlerini çalmak için onaylayıcı veya orkestrasyon sanal makinesinin RAM dökümünü alır. | Tüm Tier 1 ve Tier 3 düğümlerinin donanım şifreli bellek enklavlarında (AMD SEV-SNP / Intel TDX / AWS Nitro) çalıştırılması. | NIST SP 800-193; Confidential Computing Consortium |
+| **TH-1R.4** | **Katmanlar Arası Ara Katman Durum Uyumsuzluğu** | Saldırgan, yapay zeka destekli fuzzing ile ISO 20022 XML ayrıştırıcıları ve akıllı kontrat olayları arasındaki yarış durumlarını (race condition) istismar eder. | Ara katman ve zincir üstü kontratlar arasında sürekli çapraz katmanlı diferansiyel fuzzing ve biçimsel durum makinesi doğrulaması. | DORA Madde 25 (BİT Araçlarının Testi); SCSVS |
+
+---
+
+## 5. Güncellenmiş Modül 1 Baş Mimar Onay Kontrol Listesi
+
+Ünite 1.1–1.4'teki kontrol listelerine ek olarak, güvenlik mimarları Modül 1 tasarım onayını kapatmadan önce şu dört ileri seviye kontrolü doğrulamalıdır:
+
+- [ ] **SLSA Seviye 3 İkili Dosya Kaynak Kanıtı:** Tüm DLT istemci ikili dosyaları ve konteyner imajları, kurum içi izole derleme ortamında kaynak koddan tekrarlanabilir şekilde derlenip bankanın güvenlik anahtarıyla imzalandı mı?
+- [ ] **Kriptografik Zaman Senkronizasyonu:** Tier 1 onaylayıcı düğümleri kimlik doğrulamalı NTS (RFC 8915) veya donanımsal stratum-1 GPS/PTP saatleriyle senkronize edilip sapma devre kesicileriyle korundu mu?
+- [ ] **Ana Makine Bellek Şifrelemesi (Gizli Bilişim):** Hipervizör seviyesindeki içeriden tehditleri etkisizleştirmek için onaylayıcı ve orkestrasyon sunucuları donanım şifreli bellek enklavlarında (AMD SEV-SNP / Intel TDX) çalışıyor mu?
+- [ ] **Sürekli Çapraz Katmanlı Fuzzing:** Güvenlik hattı, Core Banking ISO 20022 köprüsü ile hedef akıllı kontratlar arasında otomatik diferansiyel testler gerçekleştiriyor mu?
