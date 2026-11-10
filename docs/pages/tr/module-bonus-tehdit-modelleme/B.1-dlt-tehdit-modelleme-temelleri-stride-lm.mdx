@@ -1,0 +1,209 @@
+---
+title: "Ünite B.1: DLT Tehdit Modellemesinin Temelleri: STRIDE-LM ve Bankacılık Saldırı Yüzeyleri"
+description: "Finansal dağıtık defter mimarileri için tehdit modellemenin temelleri, STRIDE metodolojisinin Yasal/Regülatif (L) ve Piyasa/Ekonomik (M) manipülasyonlarla genişletilmesi ve 8 kurumsal bankacılık saldırı yüzeyinin ayrıştırılması."
+module: "bonus"
+unit: "B.1"
+language: "tr"
+---
+
+# Ünite B.1: DLT Tehdit Modellemesinin Temelleri: STRIDE-LM ve Bankacılık Saldırı Yüzeyleri
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Geleneksel kurumsal yazılım mühendisliğinde tehdit modelleme, genellikle Microsoft'un klasik **STRIDE** metodolojisiyle yürütülür (Spoofing/Kimlik Sahteciliği, Tampering/Veri Tahrifatı, Repudiation/İnkar Edilebilirlik, Information Disclosure/Bilgi İfşası, Denial of Service/Hizmet Dışı Bırakma ve Elevation of Privilege/Yetki Yükseltme).
+
+Kurumsal blokzincir ve dijital varlık mimarilerine uygulandığında **geleneksel STRIDE metodolojisi yetersiz kalır**:
+- Standart STRIDE; kapalı ağ çevreleri, güvenilir sistem yöneticileri ve geri alınabilir veritabanı durumları varsayar. Blokzincirin geri döndürülemez kesinliğini, oyun teorisi teşviklerini ve flaş kredi saldırı dinamiklerini kapsayamaz.
+- Bir DeFi veya tokenize tahvil mimarisi geleneksel yazılım açıklarından %100 arındırılmış olsa bile (sıfır arabellek taşması, sıfır SQL enjeksiyonu), **ekonomik ve piyasa manipülasyonları** (oracle gecikme arbitrajı, sandviç saldırıları) yoluyla tamamen boşaltılabilir.
+- Dahası bir sistem zincir üzerinde teknik olarak kusursuz çalışırken, **yasal ve düzenleyici uyumsuzluklar** (OFAC yaptırımları, GDPR Madde 17 veya MiCA rezerv ayrıştırma ihlalleri) nedeniyle bankanın faaliyet lisansının iptaline yol açabilir.
+
+Finansal güvenlik mimarlarına kurumsal düzeyde bir çerçeve sunmak amacıyla bu müfredat, STRIDE modelini **STRIDE-LM** olarak genişletir: **Yasal ve Düzenleyici Uyumsuzluk (L - Legal & Regulatory)** ile **Piyasa ve Ekonomik Manipülasyon (M - Market & Economic)** boyutları eklenir.
+
+Bu ünite; STRIDE-LM'in temellerini kurar, 8 temel kurumsal saldırı yüzeyini haritalandırır ve DORA ile CPMI-IOSCO ilkeleri altında Çok Yargılı Hukuk Çakışması Savunma Matrisini detaylandırır.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 Kurumsal Finans İçin STRIDE-LM Genişletmesi
+
+```text
+Genişletilmiş STRIDE-LM Tehdit Taksonomisi:
+┌───────────┬───────────────────────────────────┬───────────────────────────────────────────────┐
+│ Tehdit    │ Geleneksel Yazılım Anlamı         │ Kurumsal DLT ve Finansal Anlamı               │
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ S - Spoof │ Bir kullanıcının/sürecin taklidi  │ Doğrulayıcı kimlik taklidi, sahte KYC hak     │
+│           │                                   │ sağlayıcı imzası, sahte BGP rota anonsu       │
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ T - Tamper│ Transit veya diskteki veriyi bozma│ MPC öncesi işlem verisini tahrif etme,        │
+│           │                                   │ mempool önden koşma (frontrunning), slot bozumu│
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ R - Repud │ Eylemi gerçekleştirdiğini reddetme│ Takas niyetini inkar etme, imzalanmış DvP     │
+│           │                                   │ işlemlerine itiraz etme, imza reddi           │
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ I - Info  │ Bilgi ifşası / veri sızıntısı     │ Gizli emir defteri derinliğini sızdırma,      │
+│           │                                   │ GDPR kişisel verilerinin zincirde ifşası      │
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ D - DoS   │ Hizmet dışı bırakma               │ Sentry düğümlerine hacimsel DDoS, noter       │
+│           │                                   │ kilitlenmesiyle UTXO dondurma, gaz DoS'u      │
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ E - Elev  │ Yetki yükseltme                   │ ERC-3643 Ajan rolünü gasp etme, izinsiz       │
+│           │                                   │ forcedTransfer yürütme, vekil yönetici gaspı  │
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ L - Legal │ [YENİ] Regülasyon Uyumsuzluğu     │ OFAC/AB yaptırımlı cüzdanla işlem yapma,      │
+│           │                                   │ Seyahat Kuralı ihlali, GDPR silme cezaları    │
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ M - Market│ [YENİ] Ekonomik Manipülasyon      │ Flaş krediyle oracle saptırma, MEV sandviç    │
+│           │                                   │ saldırıları, likidite boşaltma, de-peg        │
+└───────────┴───────────────────────────────────┴───────────────────────────────────────────────┘
+```
+
+---
+
+### 2.2 Sekiz Temel Kurumsal Bankacılık Saldırı Yüzeyinin Ayrıştırılması
+
+Bir kurumsal banka dijital varlıkları entegre ettiğinde tehdit modelleme uzmanları 8 farklı yüzeyi değerlendirmelidir:
+
+```mermaid
+graph TB
+    subgraph 1. Katman: Çekirdek Bankacılık Altyapısı
+        AS1[AS-1: Çekirdek Bankacılık API ve Outbox]
+        AS2[AS-2: Hazine Görevlisi WebAuthn Kapısı]
+    end
+
+    subgraph 2. Katman: Kurumsal Anahtar Saklama
+        AS3[AS-3: Tier 0 MPC / HSM İmzalama Kümesi]
+        AS4[AS-4: Düğüm - İmzalayıcı Vsock/mTLS Hattı]
+    end
+
+    subgraph 3. Katman: Konsensüs Düğüm Mesh Ağı
+        AS5[AS-5: DMZ Sentry ve P2P Tel Mesh Ağı]
+        AS6[AS-6: Hava Boşluklu Doğrulayıcı Çekirdeği]
+    end
+
+    subgraph 4. Katman: Akıllı Sözleşme ve Piyasa Entegrasyonu
+        AS7[AS-7: Zincir Üstü Takas Kasası ve Tokenlar]
+        AS8[AS-8: Oracle Agregatörleri ve Köprüler]
+    end
+
+    AS1 --> AS3
+    AS2 --> AS3
+    AS3 <--> AS4
+    AS4 <--> AS6
+    AS5 <--> AS6
+    AS6 <--> AS7
+    AS7 <--> AS8
+
+    classDef surface fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class AS1,AS2,AS3,AS4,AS5,AS6,AS7,AS8 surface;
+```
+
+```text
+8 Temel Bankacılık Saldırı Yüzeyi Tanımı:
+1. AS-1 (Çekirdek Bankacılık API ve Outbox): Geleneksel ödeme motorlarının DLT işlemlerini sıraya aldığı arayüz. Riskler: Çift yazma sapması, mükerrer mesaj, yetkisiz veri manipülasyonu.
+2. AS-2 (Hazine Görevlisi Terminali): Operasyon görevlilerinin ödemeleri onayladığı insan-makine arayüzü. Riskler: Oturum çalma, fiziksel zorlama, tarayıcı DOM enjeksiyonu.
+3. AS-3 (Kurumsal Saklama Motoru): Kriptografik çekirdek (MPC düğümleri, FIPS 140-3 HSM'ler). Riskler: Anahtar payı sızdırma, presignature nonce çakışması, sahte dağıtıcı saldırıları.
+4. AS-4 (Düğüm - İmzalayıcı İletişim Hattı): Konsensüs düğümü ile harici imzalama servisi arasındaki iç hat. Riskler: Ortadaki adam saldırısı, önerilen blok başlıklarının yeniden oynatılması.
+5. AS-5 (Konsorsiyum P2P ve Sentry Çevresi): Düğümlerin internet üzerinden eşleştiği açık transit katmanı. Riskler: BGP rota gaspı, hacimsel DDoS, devp2p RLP ayrıştırma açıkları.
+6. AS-6 (Konsensüs Doğrulayıcı Çekirdeği): QBFT konsensüsünü yürüten izole sunucu. Riskler: Çift imzalama (equivocation), hipervizör RAM dökümü, slashing cezaları.
+7. AS-7 (Akıllı Sözleşmeler ve Takas Kasaları): Gerçek dünya varlıklarını yöneten zincir üstü iş mantığı. Riskler: Reentrancy, depolama slotu çakışması, yetkisiz forcedTransfer müsaderesi.
+8. AS-8 (Oracle'lar ve Çapraz Zincir Köprüleri): Veri akışları ve birlikte çalışabilirlik yönlendiricileri. Riskler: Flaş kredi ile oracle manipülasyonu, köprü imza hırsızlığı, donmuş kalp atışı.
+```
+
+---
+
+### 2.3 Çok Yargılı Hukuk Çakışması (Conflict-of-Laws) Savunma Matrisi
+
+Dağıtık defterlerde kritik bir kurumsal kör nokta **Hukuk Çakışmasıdır (PRIMA - İlgili Aracı Kurumun Bulunduğu Yer İlkesi)**:
+- Çok uluslu bir konsorsiyumda (Frankfurt, Londra, New York, Singapur düğümleri), *varlık mülkiyeti ve iflas durumunda hangi ülkenin kanunları geçerlidir?*
+- Bir Alman mahkemesi BaFin kuralları uyarınca token dondurma kararı verirken, ABD'li karşı taraf UCC Madde 8 haklarını ileri sürerse hangi yargı üstün gelir?
+
+```mermaid
+graph TD
+    subgraph Çok Yargılı Çakışma Düğümleri
+        NodeDE[Frankfurt Düğümü: Alman Hukuku / BaFin / MiCA]
+        NodeUS[New York Düğümü: ABD Hukuku / UCC Madde 8 & 12]
+        NodeUK[Londra Düğümü: İngiliz Hukuku / FMI Sandbox]
+    end
+
+    subgraph Hukuki Çakışma Giderme
+        PRIMA[PRIMA Yasal Kuralı<br/>İlgili Aracının Bulunduğu Yer]
+        Arbitration[Konsorsiyum Ana Hizmet Sözleşmesi<br/>Münhasır Tahkim Maddesi: LCIA / SIAC]
+        OnChainWrapper[Akıllı Sözleşme Hukuki Yargı Sarmalayıcısı<br/>Uygulanacak Hukuk Token Üstverisine Gömülü]
+    end
+
+    NodeDE & NodeUS & NodeUK --> PRIMA
+    PRIMA --> Arbitration
+    Arbitration --> OnChainWrapper
+```
+
+#### Kurumsal Savunma Mekanizması:
+**CPMI-IOSCO İlke 1 (Yasal Temel)** ve **DORA Madde 8** uyarınca konsorsiyum tüzüğü; doğrudan token akıllı sözleşme üstverisine gömülü ve tüm katılımcı bankalarca imzalanmış **Münhasır Uygulanacak Hukuk ve Tahkim Maddesini** (ör. İngiliz Hukuku veya Lüksemburg Ticaret Kanunu) şart koşmalıdır.
+
+---
+
+## 3. Referans Mimari: STRIDE-LM Tehdit Modelleme Kanvası
+
+```mermaid
+graph TB
+    subgraph Dış Saldırganlar [Güvenilmeyen Bölge]
+        Hacker[Dış Siber Suç Örgütü]
+        RoguePeer[Kötü Niyetli Konsorsiyum Düğümü]
+        FlashAttacker[MEV / Flaş Kredi Arayıcısı]
+    end
+
+    subgraph Çevre Güven Sınırı [DMZ Katmanı]
+        Sentry[Çift Bacaklı Sentry Vekili<br/>Tehditler: DoS, Spoofing]
+        APIWAF[API Geçidi ve Hacim Kısıtlayıcı<br/>Tehditler: Tampering, DoS]
+    end
+
+    subgraph İç Alt Ağ Güven Sınırı [Kurumsal VPC]
+        Validator[QBFT Doğrulayıcı Düğümü<br/>Tehditler: Equivocation, Slashing]
+        CoreApp[Çekirdek Bankacılık Ara Katmanı<br/>Tehditler: Repudiation, Tampering]
+    end
+
+    subgraph Kriptografik Çekirdek Güven Sınırı [Silikon İzolasyonu]
+        Signer[Web3Signer + FIPS HSM<br/>Tehditler: Anahtar Çalma, Zorlama]
+    end
+
+    Hacker -.->|DDoS / RLP Saldırısı| Sentry
+    RoguePeer -.->|Çift İmza Önerisi| Sentry
+    FlashAttacker -.->|Fiyat Saptırma| APIWAF
+
+    Sentry --> Validator
+    APIWAF --> CoreApp
+    Validator <--> Signer
+    CoreApp <--> Signer
+
+    classDef threat fill:#ffebee,stroke:#c62828,stroke-width:2px;
+    class Hacker,RoguePeer,FlashAttacker threat;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-B1.1** | **Doğrulayıcı Kimlik Sahteciliği (S)** | Saldırgan banka doğrulayıcısını taklit ederek yetkisiz bloklar yayar. | Sentry vekillerinde mTLS 1.3 kimlik doğrulamalı statik Enode beyaz listesi uygulamak. | DORA Madde 9; NIST CSF PR.AA-01 |
+| **TH-B1.2** | **İşlem Yükü Tahrifatı (T)** | Ele geçirilen ara katman MPC imzalamadan önce ödeme alıcısını değiştirir. | Uçtan Uca Kriptografik Niyet Doğrulaması (EIP-712 imzalı FIDO2 anahtarları) zorunlu kılmak. | CCSS Seviye 3; ISO/IEC 27001 A.8.24 |
+| **TH-B1.3** | **İşlem İnkar Edilebilirliği (R)** | Karşı taraf piyasa aleyhe döndüğünde sınır ötesi ödemeyi yaptığını inkar eder. | Zincir üstü kriptografik nonce'lar ve çift imzalı ISO 20022 mutabakat makbuzları aramak. | CPMI-IOSCO İlke 1; UCC Madde 12 |
+| **TH-B1.4** | **Gizli Emir Büyüklüğü İfşası (I)** | Zincir analitiği ile bankanın özel ticaret büyüklükleri rakiplere sızar. | Sıfır Bilgi taahhütleri (Poseidon hash) veya DAML alt-işlem gizlilik filtreleri kullanmak. | GDPR Madde 25; ISO 27701 |
+| **TH-B1.5** | **Konsensüs Katmanı Hacimsel DoS (D)** | Saldırgan doğrulayıcı IP'sini boğarak düğümün teklif turlarını kaçırmasına yol açar. | Doğrulayıcıları çift bacaklı sentry'ler arkasındaki hava boşluklu alt ağlara (`internal: true`) almak. | DORA Madde 11; NIST CSF PR.PT-04 |
+| **TH-B1.6** | **Ajan Anahtarıyla Yetki Yükseltme (E)**| Kötü niyetli çalışan token Ajan anahtarını çalarak yetkisiz `forcedTransfer` yapar. | Ayrıcalıklı akıllı sözleşme fonksiyonlarını 72 saat zaman kilitli M-of-N çoklu imzaya bağlamak. | CCSS 1.04; ISO 27001 A.8.2 |
+| **TH-B1.7** | **Yaptırımlı Mutabakat Regülasyon İhlali (L)**| Bankanın OFAC/AB yaptırımlı cüzdana para aktarması sonucu ağır cezalarla karşılaşması. | Tüm işlemleri işlem öncesi KYT API'leri ve akıllı sözleşme uyum emanetleriyle denetlemek. | OFAC Düzenlemeleri; AB TFR 2023/1113 |
+| **TH-B1.8** | **Flaş Kredi ile Oracle Fiyat Saptırması (M)**| Saldırgan tek bir AMM spot fiyatını manipüle ederek teminat kasasını boşaltır. | TWAP filtreli Üç Kaynaklı Medyanlayıcı ve otomatik %5 volatilite devre kesicileri kullanmak. | CPMI-IOSCO İlke 17; ISO 27001 A.8.28 |
+| **TH-B1.9** | **Çok Yargılı Hukuk Uyuşmazlığı (L)** | Farklı ülke mahkemelerinin çelişkili tedbir kararları sonucu varlıkların kilitlenmesi. | Token akıllı sözleşme üstverisine doğrudan bağlayıcı hukuk ve münhasır tahkim maddesi eklemek. | CPMI-IOSCO İlke 1; DORA Madde 8 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Mimari incelemelerde bu temel tehdit modelleme kontrollerini doğrulayın:
+
+- [ ] **STRIDE-LM Metodolojisi:** Tehdit modelleme çerçevesi geleneksel açıkların yanında Yasal/Regülatif (L) ve Piyasa/Ekonomik (M) vektörleri değerlendiriyor mu?
+- [ ] **Sekiz Yüzeyin Belgelenmesi:** Sekiz kurumsal bankacılık saldırı yüzeyinin tamamı haritalandırılmış veri akışları ve güven sınırlarıyla belgelendi mi?
+- [ ] **Ekonomik Oyun Teorisi Modellemesi:** Saldırı maliyetinin beklenen finansal kazançtan büyük olduğu ($C_{\text{saldırı}} > E[\text{Kazanç}]$) matematiksel olarak modellendi mi?
+- [ ] **İşlem Öncesi Yaptırım Kapısı:** Küresel yaptırım listeleriyle eşleşen alıcı adreslerinde kriptografik imzalama programatik olarak engelleniyor mu?
+- [ ] **Uygulanacak Hukuk Maddesi:** Yetkili yargı alanı ve tahkim protokolü konsorsiyum tüzüğüne ve token üstverisine bağlayıcı şekilde işlendi mi?
+- [ ] **Yıllık Tehdit Modeli Yenilemesi:** Tehdit modeli her büyük protokol yükseltmesinde veya en geç 12 ayda bir resmi incelemeye tabi tutuluyor mu?

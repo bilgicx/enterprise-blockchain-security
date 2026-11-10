@@ -1,0 +1,267 @@
+---
+title: "Unit B.4: Threat Modeling as Code (TMaC) & Continuous DevSecOps Integration"
+description: "Codifying threat models in Python (pytm / YAML), automated CI/CD architecture assertion gates, programmatic DORA Article 8 compliance dossiers, SLSA Level 3 SBOM supply chain scanning, and SIEM closed-loop feedback."
+module: "bonus"
+unit: "B.4"
+language: "en"
+---
+
+# Unit B.4: Threat Modeling as Code (TMaC) & Continuous DevSecOps Integration
+
+## 1. Executive Summary & Business Context
+
+In traditional financial organizations, threat modeling is typically conducted as an annual exercise: a senior security architect convenes a workshop, draws static diagrams in Visio or draw.io, and exports a 60-page PDF report.
+
+In modern continuous delivery and institutional blockchain operations, **static PDF threat models suffer from instant architectural drift**:
+- Within days of publishing a PDF threat model, software engineers push commits: modifying API endpoints, migrating smart contract interfaces, or spinning up experimental RPC sentry nodes.
+- The static document becomes dangerously obsolete, providing a false sense of security while leaving unmapped trust boundary crossings unmonitored.
+- Under **DORA (Article 8 - Risk Identification)** and **Article 9**, financial institutions must maintain an **up-to-date, comprehensive, and continuously documented ICT risk identification dossier**. Presenting an outdated threat model during an ECB or BaFin audit triggers formal supervisory findings and capital add-ons.
+
+To eliminate architectural drift, institutions adopt **Threat Modeling as Code (TMaC)**: defining system topology, trust boundaries, data flows, and protocol protections programmatically in version-controlled code (Python `pytm` / YAML). The threat model executes as an automated gate in the CI/CD pipeline, breaking builds if any unmapped boundary crossing or insecure protocol is detected.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 The Paradigm Shift: Static PDFs vs. Threat Modeling as Code
+
+```text
+Threat Modeling Paradigms Compared:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Feature                       │ Traditional Threat Modeling   │ Threat Modeling as Code (TMaC)│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Format & Storage              │ Static PDF / Word / Confluence│ Version-controlled Python/YAML│
+│                               │ (Detached from codebase)      │ (Stored alongside application)│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Execution Timing              │ Annual / Bi-annual workshop   │ Every Git commit & Pull Req   │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Architectural Drift           │ SEVERE: Diverges within days  │ ZERO: Build fails if code     │
+│                               │ of authoring                  │ deviates from threat model    │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Enforcement Mechanism         │ Advisory human peer review    │ Automated CI/CD assertion gate│
+│                               │ (Easily bypassed in crunch)   │ (Deterministic pass/fail)     │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Regulatory Audit Dossier      │ Stale manual compilation      │ Programmatic Git-signed export│
+│                               │ (Fails DORA Article 8)        │ with commit SHA lineage       │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+---
+
+### 2.2 Programmatic Architecture Definition in Python (`pytm`)
+
+Using programmatic threat modeling libraries (such as `pytm`), an enterprise security architect defines the institutional DLT topology as executable software objects:
+
+```python
+#!/usr/bin/env python3
+"""
+Institutional DLT Threat Model as Code (pytm implementation)
+Defines microsegmented boundaries, nodes, and cryptographic data flows.
+"""
+
+from pytm import TM, Server, Datastore, Dataflow, Boundary, Actor, Classification
+
+tm = TM("Institutional DLT Settlement Network")
+tm.description = "DORA Article 8 Compliant Threat Model as Code"
+
+# ==============================================================================
+# TRUST BOUNDARIES
+# ==============================================================================
+internet = Boundary("Untrusted Internet WAN")
+dmz = Boundary("DMZ Perimeter")
+internal_subnet = Boundary("Air-Gapped Validator VPC")
+hsm_enclave = Boundary("Hardware Silicon Enclave")
+
+# ==============================================================================
+# COMPONENTS & ACTORS
+# ==============================================================================
+consortium_peer = Actor("External Consortium Peer")
+consortium_peer.inBoundary = internet
+
+sentry = Server("Dual-Homed Sentry Proxy")
+sentry.inBoundary = dmz
+
+validator = Server("Internal Besu Validator Proposer")
+validator.inBoundary = internal_subnet
+
+signer = Server("Web3Signer External Daemon")
+signer.inBoundary = internal_subnet
+
+hsm = Datastore("FIPS 140-3 HSM Monotonic Core")
+hsm.inBoundary = hsm_enclave
+hsm.isHardened = True
+
+# ==============================================================================
+# DATA FLOWS
+# ==============================================================================
+flow_p2p = Dataflow(consortium_peer, sentry, "mTLS P2P Consortium Gossip")
+flow_p2p.protocol = "mTLS 1.3"
+flow_p2p.dstPort = 30303
+
+flow_tunnel = Dataflow(validator, sentry, "Outbound Private P2P Tunnel")
+flow_tunnel.protocol = "WireGuard / mTLS"
+flow_tunnel.isOutboundOnly = True
+
+flow_sign = Dataflow(validator, signer, "Proposed Block Header Signing Request")
+flow_sign.protocol = "mTLS gRPC"
+flow_sign.dstPort = 9000
+
+flow_hsm = Dataflow(signer, hsm, "Hardware Monotonic Signature Bus")
+flow_hsm.protocol = "PKCS#11 / Vsock"
+
+if __name__ == "__main__":
+    tm.check()
+    tm.resolve()
+```
+
+---
+
+### 2.3 Automated CI/CD Assertion Gates
+
+The programmatic threat model produces an exported machine-readable artifact (`threat_model_report.json`). In the CI/CD pipeline, an automated test runner asserts security invariants:
+
+```python
+import json
+import sys
+
+def verify_threat_model_assertions(report_file: str):
+    with open(report_file, "r") as f:
+        data = json.load(f)
+
+    # Invariant 1: All data flows crossing DMZ perimeter MUST enforce mTLS 1.3
+    for flow in data.get("flows", []):
+        if flow["crosses_boundary"] == "DMZ Perimeter":
+            if flow["protocol"] != "mTLS 1.3":
+                print(f"CI/CD GATE VIOLATION: Flow {flow['name']} crosses DMZ without mTLS 1.3!")
+                sys.exit(1)
+
+    # Invariant 2: Internal Validator MUST NOT accept inbound connections from WAN
+    for server in data.get("servers", []):
+        if server["name"] == "Internal Besu Validator Proposer":
+            for conn in server.get("inbound_connections", []):
+                if conn["source_boundary"] == "Untrusted Internet WAN":
+                    print(f"CI/CD GATE VIOLATION: Validator directly exposed to Internet WAN!")
+                    sys.exit(1)
+
+    print("All Threat Model as Code assertions PASSED successfully.")
+
+if __name__ == "__main__":
+    verify_threat_model_assertions("threat_model_report.json")
+```
+
+---
+
+#### SLSA Level 3 SBOM Scanning Embedded in TMaC:
+To defend against open-source dependency poisoning (npm/cargo/pip supply chain exploits):
+* The TMaC CI/CD pipeline enforces **Software Bill of Materials (SBOM) and SLSA Level 3 Provenance Verification**.
+* Every external software component, node client dependency, and container base image must carry cryptographic provenance proofs; any unvetted dependency automatically fails the threat model build gate.
+
+---
+
+### 2.4 Continuous DORA Article 8 Compliance & Audit Dossier Generation
+
+Under **DORA Article 8(1)** and **Article 9**, financial institutions must furnish complete, up-to-date ICT risk identification dossiers upon request by supervisory authorities (ECB, BaFin, ESMA).
+
+With TMaC, the risk dossier is **generated programmatically from Git**:
+1. **Verifiable Audit Lineage:** Every threat model run outputs a signed report carrying the exact Git commit SHA, author identity, timestamp, and test results.
+2. **Automated Markdown/PDF Compilation:** The TMaC engine compiles active DFDs, STRIDE-LM findings, and implemented defense controls directly into the institution's Docs-as-Code repository (`docs/compliance/`).
+3. **Continuous Audit Readiness:** When regulatory examiners arrive, the bank presents an unassailable audit trail proving that every pull request in production was verified against codified threat specifications prior to deployment.
+
+---
+
+### 2.5 The Feedback Loop: Ingesting SIEM Telemetry into TMaC
+
+Threat modeling is not a one-way street; it must maintain a **closed feedback loop** with live SecOps:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Dev as Engineering Team (Pull Request)
+    participant TMaC as TMaC CI/CD Engine
+    participant Repo as Threat Model Repository
+    participant Prod as Production DLT Cluster
+    participant SIEM as SOC & Incident Response
+
+    Dev->>TMaC: 1. Propose Smart Contract / Infra Change
+    TMaC->>Repo: 2. Validate against Living Threat Rules
+    Repo-->>TMaC: Validation Successful
+    TMaC->>Prod: 3. Deploy Patched Code to Production
+    
+    Note over Prod,SIEM: Live Runtime Operations
+    Prod->>SIEM: 4. Stream 4-Layer Security Telemetry
+    SIEM->>SIEM: Detect Novel Threat Pattern (e.g., Read-Only Reentrancy Variant)
+    
+    Note over SIEM,Repo: Closed-Loop Threat Ingestion
+    SIEM->>Repo: 5. Automated PR: Codify New Threat Invariant Rule
+    Repo->>Repo: Update Living Threat Model Codebase!
+```
+
+---
+
+## 3. Reference Architecture: DevSecOps TMaC Pipeline
+
+```mermaid
+graph TB
+    subgraph Developer Git Flow [Source Control]
+        PR[Developer Pull Request<br/>Terraform / Besu Config / Solidity]
+        Codeowners[CODEOWNERS Policy<br/>Mandatory Security Architect Sign-Off]
+    end
+
+    subgraph CI/CD Build Pipeline [GitHub Actions / GitLab CI]
+        TMaC_Script[TMaC Engine<br/>threat_model_dlt.py]
+        PyTM_Run[Generate DFD & Threat Graph]
+        AssertionGate[Architecture Assertion Gates<br/>Zero Inbound to Validator / mTLS]
+        FoundryGen[Export Invariant Specs<br/>Foundry / Halmos Property Tests]
+    end
+
+    subgraph Target Production & Audit [Operational State]
+        AuditDossier[DORA Article 8 Risk Dossier<br/>Cryptographically Signed Git Hash]
+        DLT_Cluster[Production DLT Cluster]
+        SOC_SIEM[Enterprise SOC SIEM]
+    end
+
+    PR --> Codeowners
+    Codeowners --> TMaC_Script
+    TMaC_Script --> PyTM_Run
+    PyTM_Run --> AssertionGate
+    AssertionGate -->|All Assertions Passed| FoundryGen
+    AssertionGate -->|Assertion Breach| PR
+
+    FoundryGen --> DLT_Cluster
+    PyTM_Run --> AuditDossier
+
+    SOC_SIEM -.->|Discovered Anomaly Feedback| TMaC_Script
+
+    classDef pass fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class AssertionGate,AuditDossier pass;
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-B4.1** | **Architectural Drift Vulnerability Gap** | Undocumented API endpoint crosses trust boundary without mTLS, allowing adversary ingress. | Deploy Threat Modeling as Code (TMaC); fail CI/CD build if any unmapped data flow is introduced. | DORA Art. 8 & 9; NIST CSF GV.OC-01 |
+| **TH-B4.2** | **Stale Regulatory Risk Dossier** | Institution presents outdated threat model during ECB audit, triggering supervisory non-compliance fines. | Automate DORA Article 8 compliance dossier generation directly from cryptographically hashed Git commits. | DORA Art. 8(1); EBA ICT Guidelines |
+| **TH-B4.3** | **Unenforced Mitigation Invariants** | Threat model identifies reentrancy risk, but developers fail to add reentrancy guards to code. | Programmatically export threat model invariants directly into automated Foundry fuzzing and Halmos symbolic tests. | ISO/IEC 27001 A.8.28; NIST PR.PS-01 |
+| **TH-B4.4** | **Unreviewed Trust Boundary Expansion** | Developer colocates public RPC gateway on internal validator host during performance testing. | Enforce CI/CD boundary assertion scripts that mathematically disallow validator multi-homing. | DORA Art. 9; CCSS Level 3 |
+| **TH-B4.5** | **Decoupled Incident Feedback Loop** | Institution suffers a zero-day exploit but fails to update threat models, allowing identical exploit in sister platform. | Formalize the SIEM-to-TMaC feedback pipeline: mandate threat rule updates as an explicit step in post-incident closure. | NIST SP 800-61 Section 3.4; ISO 27035 |
+| **TH-B4.6** | **Tampering with Threat Model Code** | Rogue insider modifies TMaC Python script to suppress critical security warnings. | Protect threat model files under Git CODEOWNERS rules requiring mandatory 2-person security architect sign-offs. | ISO/IEC 27001 A.8.32; CCSS 1.03 |
+| **TH-B4.7** | **Software Supply Chain Dependency Poisoning** | Malicious upstream dependency injected into node client steals validator key shares. | Enforce SLSA Level 3 build provenance and automated SBOM vulnerability gating directly in TMaC CI/CD pipelines. | NIST SP 800-161; ISO 27001 A.8.30 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Verify these Threat Modeling as Code controls during DevSecOps pipeline audits:
+
+- [ ] **Programmatic TMaC Adoption:** Is the institutional threat model maintained as executable code (Python `pytm` / YAML) in the primary version-controlled repository?
+- [ ] **Automated CI/CD Invariant Gates:** Does the continuous integration pipeline execute automated assertion tests verifying trust boundaries and protocol protections on every pull request?
+- [ ] **Automated DORA Article 8 Documentation:** Does the TMaC pipeline automatically compile updated, timestamped risk assessment dossiers with verifiable Git commit SHAs?
+- [ ] **Boundary Crossing Enforcement:** Are data flows crossing from DMZ to internal subnets strictly validated to ensure only outbound-only tunnels and mTLS 1.3 encryption are used?
+- [ ] **Integration with Formal Verification:** Are threat model mathematical invariants programmatically translated into Certora CVL rules and Foundry invariant test suites?
+- [ ] **Git CODEOWNERS Access Protection:** Are threat model scripts and policy files protected by strict branch protections requiring independent security architect approval?
+- [ ] **Continuous SIEM Feedback Integration:** Is there a formal procedure ensuring that real-world incident post-mortems result in updated codified threat rules in the TMaC repo?
+- [ ] **WORM Audit Archival:** Are compiled threat model reports and diagram outputs cryptographically hashed and archived in write-once-read-many compliance storage?
+- [ ] **SLSA Level 3 Supply Chain Provenance:** Are all external software dependencies, compilers, and container base images verified through automated SBOM scanning and provenance checks in the TMaC pipeline?

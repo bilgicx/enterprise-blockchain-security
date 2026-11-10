@@ -1,0 +1,189 @@
+---
+title: "Ünite B.3: Sayısal Risk Puanlama ve Dijital Varlıklar İçin Saldırı Ağaçları"
+description: "Niteliksel ısı haritalarının ötesine geçiş: Kalibre edilmiş DREAD, Kripto Varlıklar İçin Bilgi Riski Faktör Analizi (FAIR-CAM), Basel BCBS SCO60 kapsamında Monte Carlo Yıllık Kayıp Beklentisi (ALE) ve VaR99 simülasyonu ve hiyerarşik saldırı ağaçları."
+module: "bonus"
+unit: "B.3"
+language: "tr"
+---
+
+# Ünite B.3: Sayısal Risk Puanlama ve Dijital Varlıklar İçin Saldırı Ağaçları
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Geleneksel kurumsal BT risk değerlendirmelerinde kurumlar neredeyse evrensel olarak **niteliksel (qualitative) 3x3 veya 5x5 "Risk Isı Haritalarına"** güvenir (öznel "Düşük / Orta / Yüksek" Olasılık ile "Düşük / Orta / Yüksek" Etkiyi eşleştirerek yeşil, sarı veya kırmızı kutulara yerleştirmek).
+
+Kurumsal dijital varlık bankacılığında ve ihtiyati denetimde **niteliksel ısı haritaları matematiksel olarak anlamsız ve hukuken tehlikelidir**:
+- **Basel Bankacılık Denetim Komitesi (BCBS SCO60)** ve **DORA (Madde 8 ve Madde 11)** uyarınca banka yönetim kurulları ve sermaye tahsis komiteleri "Sarı" veya "Yüksek" gibi etiketlere karşı sermaye karşılığı ayıramaz. **Para birimi cinsinden kalibre edilmiş dağılımlara** ihtiyaç duyarlar: *%99 Riske Maruz Değerimiz ($\text{VaR}_{99\%}$) nedir? Yıllık Kayıp Beklentimiz (ALE) Euro cinsinden ne kadardır?*
+- Blokzincir piyasalarındaki saldırganlar öznel "olasılıklarla" değil, **ekonomik rasyonel aktör optimizasyonuyla** hareket eder: Bir saldırgan ancak ve ancak beklenen finansal kazanç toplam sermaye, gaz ve donanım maliyetini aşıyorsa saldırır ($E[\text{Kazanç}] > C_{\text{saldırı}}$).
+
+Öznel tahminleri kesin matematiksel modellerle değiştirmek için finansal kurumlar; **Kalibre Edilmiş DREAD Puanlaması**, **Dinamik MEV/Gaz Ek Maliyetli Hiyerarşik Saldırı Ağaçları** ve **10.000 yinelemeli Monte Carlo simülasyonlarıyla hesaplanan FAIR-CAM (Kripto Varlıklar İçin Bilgi Riski Faktör Analizi)** modellerini devreye alır.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 Niteliksel Risk Isı Haritalarının Matematiksel Yetersizliği
+
+Niteliksel matrisler belgelenmiş matematiksel patolojilerden muzdariptir:
+1. **Aralık Sıkışması (Range Compression):** "Yüksek" etki etiketi, 100.000 €'luk dahili bir kesinti ile 500.000.000 €'luk tam kasa soygununu aynı kırmızı kutuya hapseder.
+2. **Keyfi Çarpma:** Sıralı ölçek sayılarını çarpmak (ör. $\text{Olasılık}(3) \times \text{Etki}(4) = 12$) hiçbir matematiksel anlama sahip değildir ve gerçek kurumsal riskin yanlış sıralanmasına yol açar.
+3. **Sermaye Tahsis Değeri Yoktur:** Basel III/IV kapsamındaki içsel sermaye yeterliliği (ICAAP), sayısal standart sapmalar ve Riske Maruz Değer (VaR) rakamları gerektirir.
+
+---
+
+### 2.2 Kurumsal DLT İçin Kalibre Edilmiş DREAD Modeli
+
+Microsoft DREAD (Hasar, Tekrarlanabilirlik, İstismar Edilebilirlik, Etkilenen Kullanıcılar, Keşfedilebilirlik), her bir metriğin **ampirik finansal eşiklere** bağlanmasıyla matematiksel hale getirilir:
+
+$$\text{DREAD}_{\text{Puanı}} = \frac{D + R + E + A + Di}{5}$$
+
+```text
+Kalibre Edilmiş Kurumsal DLT DREAD Metrik Tanımları (1–10 Ölçeği):
+┌───────────────────────────────┬───────────────────────────────────────────────────────────────┐
+│ Metrik                        │ Kalibrasyon Ölçeği ve Kurumsal Kriter                         │
+├───────────────────────────────┼───────────────────────────────────────────────────────────────┤
+│ D - Hasar Potansiyeli         │ 10: >50M € kayıp/iflas; 7: 5M€–50M€; 4: 100k€–5M€; 1: <10k€   │
+├───────────────────────────────┼───────────────────────────────────────────────────────────────┤
+│ R - Tekrarlanabilirlik        │ 10: %100 deterministik (reentrancy); 5: Yarış durumu (%10);   │
+│                               │ 1: Kuantum seviyesinde devlet destekli kırılma gerektirir     │
+├───────────────────────────────┼───────────────────────────────────────────────────────────────┤
+│ E - İstismar Edilebilirlik    │ 10: Açık Web3 betiği / curl; 6: Karmaşık kontrat çatalı;      │
+│                               │ 2: Faraday kafesli hava boşluklu HSM'e fiziksel erişim        │
+├───────────────────────────────┼───────────────────────────────┤
+│ A - Etkilenen Kullanıcılar    │ 10: Tüm konsorsiyum / tahvil sahipleri; 5: Tek bir kiracı;   │
+│                               │ 1: İzole edilmiş idari test hesabı                            │
+├───────────────────────────────┼───────────────────────────────┤
+│ Di - Keşfedilebilirlik        │ 10: Doğrulanmış açık kaynak kod; 6: Bayt kodu tersine mühendis│
+│                               │ 1: Hava boşluklu tescilli mikro kod                           │
+└───────────────────────────────┴───────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 2.3 FAIR-CAM Sayısal Risk Çerçevesi (Kripto Varlıklar İçin Risk Analizi)
+
+**FAIR-CAM** çerçevesi riski Monte Carlo simülasyonlarıyla değerlendirilen resmi matematiksel olasılık dağılımlarına ayrıştırır:
+
+```mermaid
+graph TD
+    subgraph Kayıp Olayı Sıklığı [LEF - Yıllık Olay Sayısı]
+        TEF[Tehdit Olayı Sıklığı<br/>Beta Dağılımı]
+        VUL[Zafiyet Oranı %<br/>P(Başarı | Temas)]
+        TEF & VUL --> LEF
+    end
+
+    subgraph Kayıp Büyüklüğü [LM - Finansal Zarar €]
+        PL[Birincil Kayıp<br/>Doğrudan Token Hırsızlığı / Slashing]
+        SL[İkincil Kayıp<br/>DORA Cezaları, Hukuk, Banka Hücumu]
+        PL & SL --> LM[Kayıp Büyüklüğü<br/>Lognormal Dağılım]
+    end
+
+    LEF & LM --> RiskEngine[Monte Carlo Risk Motoru<br/>10.000 Yineleme]
+    RiskEngine --> ALE[Yıllık Kayıp Beklentisi - ALE]
+    RiskEngine --> VaR[Riske Maruz Değer: VaR 99%]
+
+    classDef calc fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class RiskEngine,ALE,VaR calc;
+```
+
+#### Matematiksel Formülasyon:
+1. **Yıllık Kayıp Beklentisi (ALE - Annualized Loss Expectancy):**
+   $$\text{ALE} = \mathbb{E}[\text{LEF}] \times \mathbb{E}[\text{LM}]$$
+2. **Riske Maruz Değer ($\text{VaR}_{99\%}$):**
+   10.000 Monte Carlo koşusundaki simüle edilmiş toplam yıllık kayıpların 99. yüzdelik dilimi:
+   $$\mathbb{P}(\text{Yıllık Kayıp} > \text{VaR}_{99\%}) = 0.01$$
+   **Basel BCBS SCO60** uyarınca bankalar, dijital varlık operasyonel riskini karşılamak için bu $\text{VaR}_{99\%}$ değerini aşan Çekirdek Sermaye karşılığı ayırmak zorundadır.
+
+---
+
+### 2.4 Dinamik MEV / Gaz Ek Maliyetli Hiyerarşik Saldırı Ağaçları
+
+Saldırı ağaçları kök saldırı hedefini (ör. "100M €'luk Tahvil Kasasını Boşalt") mantıksal VE/VEYA (AND/OR) düğümlerine böler:
+
+```mermaid
+graph TD
+    Root["Hedef: 100M €'luk Takas Kasasını Boşalt"]
+
+    BranchA["A Yolu: Oracle Fiyatını Saptır (VEYA)"]
+    BranchB["B Yolu: Özel Anahtar Çal (VEYA)"]
+
+    A1["Flaş Krediyle AMM Manipülasyonu<br/>Maliyet: 250.000 € Gaz + Fiyat Kayması<br/>P = 0.35"]
+    A2["Donmuş Kalp Atışı İstismarı<br/>Maliyet: 50.000 € Ağ Tıkanıklığı<br/>P = 0.15"]
+
+    B1["Çekirdek Bankacılık API'sini Ele Geçir (VE)"]
+    B2["FIDO2 Donanım Kapısını Aş<br/>Maliyet: 10.000.000 € İstismar Komisyonu<br/>P = 0.001"]
+
+    Root --> BranchA & BranchB
+    BranchA --> A1 & A2
+    BranchB --> B1 & B2
+
+    classDef goal fill:#ffebee,stroke:#c62828,stroke-width:2px;
+    class Root goal;
+```
+
+#### Dinamik Gaz ve MEV Ek Maliyet Modellemesi:
+Dijital varlıklarda saldırı maliyeti ($C_{\text{saldırı}}$) statik değildir:
+$$C_{\text{saldırı}} = C_{\text{taban}} + \Delta_{\text{mempool}} + \Delta_{\text{fiyat\_kayması}} + \text{MEV}_{\text{rüşveti}}$$
+Kurum öncelikli gaz açık artırmalarında (PGA) saldırgana karşı teklif veren mempool nöbetçi botları çalıştırırsa saldırı maliyeti katlanarak artar ve saldırganın beklenen karını negatife çevirir:
+$$E[\text{Kazanç}] = \mathbb{P}(\text{Başarı}) \times \text{Getiri} - C_{\text{saldırı}} < 0 \implies \text{Saldırgan Vazgeçer!}$$
+
+---
+
+## 3. Referans Mimari: Sayısal Risk Motoru Uygulaması
+
+```mermaid
+graph TB
+    subgraph Tehdit İstihbarat Girişi [Risk Modeli Girdileri]
+        AttackerCapabilities[Saldırgan Yetenek Matrisi<br/>Devlet Düzeyi vs. İç Tehdit]
+        OnChainVolatility[Tarihsel Volatilite Akışları<br/>Chainalysis / Dune Telemetrisi]
+        AssetExposures[Varlık TVL ve Kasa Bakiyeleri]
+    end
+
+    subgraph FAIR-CAM Matematiksel Motor [Python Monte Carlo]
+        LEF_Dist[BetaPert Dağılımı: LEF]
+        LM_Dist[Lognormal Dağılım: Kayıp Büyüklüğü]
+        Simulator[10.000 Koşuluk Monte Carlo Çekirdeği]
+    end
+
+    subgraph Sermaye Karşılığı Çıktısı [Basel BCBS SCO60]
+        ALE_Report[Yıllık Kayıp Beklentisi: 5.2M €]
+        VaR_Report[%99 Riske Maruz Değer: 56.5M €]
+        CapitalAllocation[1. Sütun Düzenleyici Sermaye Karşılığı]
+    end
+
+    AttackerCapabilities & OnChainVolatility --> LEF_Dist
+    AssetExposures --> LM_Dist
+    LEF_Dist & LM_Dist --> Simulator
+    Simulator --> ALE_Report & VaR_Report
+    VaR_Report --> CapitalAllocation
+
+    classDef sim fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class Simulator,ALE_Report,VaR_Report,CapitalAllocation sim;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-B3.1** | **Niteliksel Değerlendirmeyle Eksik Sermaye Karşılığı**| 3x3 matrisin köprü riskini "Sarı" olarak göstermesi sonucu saldırı anında bankanın sermayesiz kalması. | Euro cinsinden kesin $\text{VaR}_{99\%}$ hesaplayan FAIR-CAM Monte Carlo modellemesi uygulamak. | Basel BCBS SCO60; DORA Madde 8 |
+| **TH-B3.2** | **Ekonomik Olarak Karlı Flaş Kredi Soygunu** | Düşük maliyetli flaş kredi manipülasyonunun 50 bin dolarlık gaza karşılık 50 milyon dolar kar sağlaması. | Beklenen karı tersine çeviren ($E[\text{Kazanç}] < 0$) ekonomik devre kesiciler ve TWAP pencereleri kurmak. | CPMI-IOSCO İlke 17; ISO 27001 A.8.28 |
+| **TH-B3.3** | **Hesaba Katılmayan İkincil Düzenleyici Zararlar** | Risk modelinin yalnızca çalınan tokenları sayıp 20M €'luk DORA cezalarını ve davaları göz ardı etmesi. | FAIR-CAM içinde çok aşamalı ikincil kayıpları (cezalar, adli denetim, itibar kaybı) modellemek. | DORA Madde 17; ISO 27005 |
+| **TH-B3.4** | **Keyfi Öznel Puanlama Yanlılığı** | Mühendislerin projeyi aksatmamak için DREAD puanlarını düşük göstererek mimari açıkları gizlemesi. | DREAD ölçeğini ampirik finansal eşiklere bağlamak (ör. Hasar doğrudan EUR bakiye kademelerine bağlıdır). | NIST SP 800-30; CCSS Seviye 3 |
+| **TH-B3.5** | **Saldırı Ağacı Yol Birleşimi Körlüğü** | Birbirinden bağımsız düşük seviyeli açıkların zincirlenerek kasayı boşaltması. | Yaprak olasılık sentezi içeren eksiksiz hiyerarşik Boole saldırı ağaçları modellemek. | NIST CSF ID.RA-01; DORA Madde 8 |
+| **TH-B3.6** | **Statik Risk Modelinin Eskimesi** | Kasa bakiyesi 10M dolardan 500M dolara çıkarken risk puanının sabit kalması. | Gerçek zamanlı TVL bakiye güncellemelerini otomatik risk puanlama boru hatlarına bağlamak. | DORA Madde 9; NIST CSF GV.OC-01 |
+| **TH-B3.7** | **Dinamik Gaz Ek Maliyeti Körlüğü** | Statik saldırı maliyeti varsayımlarının öncelikli gaz açık artırmalarını ve MEV rüşvetlerini yansıtamaması. | Saldırı ağacı düğümlerine mempool yarış ek maliyetlerini ($C_{\text{saldırı}} = C_{\text{taban}} + \Delta_{\text{mempool}}$) eklemek. | Ethereum EIP-1559; CPMI-IOSCO İlke 17 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Risk komitesi denetimlerinde bu sayısal risk kontrollerini doğrulayın:
+
+- [ ] **Niteliksel 3x3 Matrislerin Kaldırılması:** Kurum dijital varlıklar için renk kodlu ısı haritalarını terk edip kalibre edilmiş sayısal modellere geçti mi?
+- [ ] **FAIR-CAM Simülasyon Uygulaması:** Risk ekibi en az 10.000 koşuluk Monte Carlo simülasyonları ile Yıllık Kayıp Beklentisi (ALE) ve $\text{VaR}_{99\%}$ hesaplıyor mu?
+- [ ] **Basel BCBS SCO60 Sermaye Uyumu:** Banka sermaye karşılıkları doğrudan sayısal risk motorunun 99. yüzdelik dilim kaybına göre provizyonlanıyor mu?
+- [ ] **Kalibre Edilmiş DREAD Ölçeği:** DREAD puanlama kriterleri anketörlerin öznel görüşleri yerine doğrulanabilir finansal eşiklere bağlandı mı?
+- [ ] **Düşman Ekonomik Tersine Çevirme:** Akıllı sözleşme savunma mimarisi saldırı maliyetinin beklenen getiriden büyük olduğunu matematiksel olarak kanıtlıyor mu?
+- [ ] **Gerçek Zamanlı TVL Entegrasyonu:** Risk motoru akıllı sözleşme varlık bakiyeleri büyüdükçe kayıp büyüklüğü dağılımlarını otomatik güncelliyor mu?

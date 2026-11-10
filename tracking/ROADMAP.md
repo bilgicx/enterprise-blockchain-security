@@ -103,6 +103,19 @@ This document tracks delivery progress for all curriculum units (dual-language E
 
 ---
 
+### Bonus Module: Enterprise Threat Modeling for Financial Institutions
+
+| Unit ID | Title (EN / TR) | EN Status | TR Status | Board Review | Target Date |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **Unit B.1** | Foundations of DLT Threat Modeling (STRIDE-LM) / DLT Tehdit Modellemesinin Temelleri | 🟢 | 🟢 | 🟢 | Bonus |
+| **Unit B.2** | Data Flow Diagrams & Trust Boundaries / Veri Akış Diyagramları ve Güven Sınırları | 🟢 | 🟢 | 🟢 | Bonus |
+| **Unit B.3** | Quantitative Risk Scoring & Attack Trees / Sayısal Risk Puanlama ve Saldırı Ağaçları | 🟢 | 🟢 | 🟢 | Bonus |
+| **Unit B.4** | Threat Modeling as Code (TMaC) / Kod Olarak Tehdit Modelleme (TMaC) | 🟢 | 🟢 | 🟢 | Bonus |
+
+*Note: All Bonus Module architectural review enhancements (Choice-of-Law PRIMA Metadata, Cross-Chain Trust Boundary 8, Dynamic Gas/MEV Surcharges, SLSA Level 3 SBOM Gating) are fully integrated into Units B.1–B.4. Historical review audit is archived in `docs/archive/reviews/B.R-*`.*
+
+---
+
 ## Companion Verification Labs
 
 | Lab ID | Name | Focus | Stack | Status |
@@ -111,6 +124,7 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | **Lab 3** | `lab-03-besu-sentry-cluster` | 4-Node Besu Cluster with Sentry Node & mTLS | Docker Compose / Hyperledger Besu | 🟢 |
 | **Lab 4** | `lab-04-erc3643-verification` | ERC-3643 Compliance Token Invariant Testing & Halmos | Foundry / Solidity / Halmos | 🟢 |
 | **Lab 6** | `lab-06-siem-circuit-breaker` | Mempool Anomaly Ingestion & Automated Circuit Breaker | Python / OpenSearch / Web3.py | 🟢 |
+| **Bonus Lab** | `lab-bonus-threat-modeling` | Programmatic TMaC Graph & FAIR-CAM Monte Carlo Risk Engine | Python / pytm / Monte Carlo | 🟢 |
 
 ---
 
@@ -124,3 +138,4 @@ The foundational review modules auditing the curriculum against Argon's baseline
 * `4.R-module-4-review-argon-comparison.mdx` (EN / TR)
 * `5.R-module-5-review-argon-comparison.mdx` (EN / TR)
 * `6.R-module-6-review-argon-comparison.mdx` (EN / TR)
+* `B.R-bonus-module-review-argon-comparison.mdx` (EN / TR)

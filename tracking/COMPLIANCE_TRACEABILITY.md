@@ -16,3 +16,6 @@ This matrix maps technical architecture requirements to financial regulations an
 | **NIST CSF 2.0** | Protect (PR.AC, PR.DS), Detect (DE.CM), Respond (RS.MA) | Modules 1, 2, 3, 6 | Zero-trust node identity, policy-enforced signing, and automated defense. |
 | **ISO/IEC 27001:2022** | A.8.24 (Cryptography), A.8.20 (Network Security) | Unit 2.2, Unit 3.2 | FIPS 140-3 HSM root-of-trust and secure P2P mesh communication. |
 | **CCSS (CryptoCurrency Security Standard)** | Levels 1, 2, and 3 Key Storage & Quorum Standards | Unit 2.1, Unit 2.4 | Air-gapped key generation ceremonies, n-of-m threshold approvals. |
+| **DORA (Regulation EU 2022/2554)** | Article 8: ICT Risk Identification & Asset Mapping | Unit B.1, Unit B.4, Bonus Lab | Threat Modeling as Code (TMaC) in Python with Git-lineage automated risk dossiers. |
+| **BCBS SCO60 (Basel Committee)** | Prudential Operational Capital Reserves (99% VaR) | Unit B.3, Bonus Lab | FAIR-CAM 10,000-run Monte Carlo modeling computing currency-denominated capital requirements. |
+| **CPMI-IOSCO Principles** | Principle 1 (Legal Basis) & Principle 17 (Operational Risk) | Unit B.1, Unit B.2, Unit B.3 | PRIMA choice-of-law token metadata embedding and economic adversary payoff inversion. |

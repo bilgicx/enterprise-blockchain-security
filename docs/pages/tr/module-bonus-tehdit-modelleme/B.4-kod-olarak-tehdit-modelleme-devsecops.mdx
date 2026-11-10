@@ -1,0 +1,267 @@
+---
+title: "Ünite B.4: Kod Olarak Tehdit Modelleme (TMaC) ve Kesintisiz DevSecOps Entegrasyonu"
+description: "Tehdit modellerinin Python (pytm / YAML) ile kodlanması, otomatik CI/CD mimari doğrulama kapıları, DORA Madde 8 uyumluluk dosyaları, SLSA Seviye 3 SBOM tedarik zinciri taraması ve SIEM geri besleme döngüsü."
+module: "bonus"
+unit: "B.4"
+language: "tr"
+---
+
+# Ünite B.4: Kod Olarak Tehdit Modelleme (TMaC) ve Kesintisiz DevSecOps Entegrasyonu
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Geleneksel finansal kuruluşlarda tehdit modelleme genellikle yıllık bir tatbikat olarak yürütülür: Kıdemli bir güvenlik mimarı bir çalıştay düzenler, Visio veya draw.io üzerinde statik şemalar çizer ve 60 sayfalık bir PDF raporu yayınlar.
+
+Modern sürekli dağıtım (CI/CD) ve kurumsal blokzincir operasyonlarında, **statik PDF tehdit modelleri anında mimari sapmaya (architectural drift) uğrar**:
+- Bir PDF yayınlandıktan birkaç gün sonra yazılım mühendisleri kod commit'leri gönderir: API uç noktalarını değiştirir, sözleşme arayüzlerini günceller veya deneysel RPC düğümleri ayağa kaldırır.
+- Statik belge hızla eskir; haritalanmamış güven sınırı geçişlerini denetimsiz bırakırken sahte bir güvenlik hissi yaratır.
+- **DORA (Madde 8 - Risk Tanımlama)** ve **Madde 9** uyarınca finansal kuruluşlar; **güncel, kapsamlı ve sürekli belgelenen bir BİT risk tanımlama dosyası** tutmak zorundadır. Bir ECB veya BaFin denetiminde eski bir tehdit modeli sunmak resmi denetim cezalarını tetikler.
+
+Mimari sapmayı ortadan kaldırmak için kurumlar **Kod Olarak Tehdit Modelleme (TMaC - Threat Modeling as Code)** yaklaşımını benimser: Sistem topolojisi, güven sınırları, veri akışları ve protokol korumaları sürüm kontrollü kod olarak (Python `pytm` / YAML) tanımlanır. Tehdit modeli CI/CD boru hattında otomatik bir kapı olarak çalışır; haritalanmamış herhangi bir sınır geçişi veya güvensiz protokol tespit edildiğinde derlemeyi kırar.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 Paradigma Değişimi: Statik PDF'ler vs. Kod Olarak Tehdit Modelleme
+
+```text
+Tehdit Modelleme Paradigmalarının Karşılaştırması:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Özellik                       │ Geleneksel Tehdit Modellemesi │ Kod Olarak Tehdit Modeli(TMaC)│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Format ve Depolama            │ Statik PDF / Word / Confluence│ Sürüm kontrollü Python/YAML   │
+│                               │ (Kod tabanından kopuk)        │ (Uygulamayla yan yana)        │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Yürütme Zamanlaması           │ Yıllık çalıştay               │ Her Git commit ve Pull Request│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Mimari Sapma                  │ ÇOK YÜKSEK: Günler içinde     │ SIFIR: Kod tehdit modelinden  │
+│                               │ güncelliğini yitirir          │ saparsa derleme başarısız olur│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Denetim İcra Mekanizması      │ Tavsiye niteliğinde insan onay│ Otomatik CI/CD kontrol kapısı │
+│                               │ (Baskı anında kolayca atlanır)│ (Deterministik geçme/kalma)   │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Düzenleyici Denetim Dosyası   │ Eski manuel derleme           │ Commit SHA şeceresi içeren    │
+│                               │ (DORA Madde 8'e uyumsuz)      │ imzalı otomatik Git çıktısı   │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+---
+
+### 2.2 Python (`pytm`) ile Programatik Mimari Tanımı
+
+Programatik tehdit modelleme kütüphaneleri (ör. `pytm`) kullanılarak kurumsal DLT topolojisi çalıştırılabilir yazılım nesneleri olarak tanımlanır:
+
+```python
+#!/usr/bin/env python3
+"""
+Kurumsal DLT Kod Olarak Tehdit Modeli (pytm uygulaması)
+Mikro-segmentasyon sınırlarını, düğümleri ve kriptografik veri akışlarını tanımlar.
+"""
+
+from pytm import TM, Server, Datastore, Dataflow, Boundary, Actor, Classification
+
+tm = TM("Kurumsal DLT Mutabakat Agi")
+tm.description = "DORA Madde 8 Uyumlu Kod Olarak Tehdit Modeli"
+
+# ==============================================================================
+# GÜVEN SINIRLARI
+# ==============================================================================
+internet = Boundary("Guvenilmeyen Internet WAN")
+dmz = Boundary("DMZ Cevresi")
+internal_subnet = Boundary("Hava Bosluklu Dogrulayici VPC")
+hsm_enclave = Boundary("Donanim Silikon Anklavi")
+
+# ==============================================================================
+# BİLEŞENLER VE AKTÖRLER
+# ==============================================================================
+consortium_peer = Actor("Harici Konsorsiyum Esi")
+consortium_peer.inBoundary = internet
+
+sentry = Server("Cift Bacakli Sentry Vekili")
+sentry.inBoundary = dmz
+
+validator = Server("Dahili Besu Dogrulayici Onericisi")
+validator.inBoundary = internal_subnet
+
+signer = Server("Web3Signer Harici Servisi")
+signer.inBoundary = internal_subnet
+
+hsm = Datastore("FIPS 140-3 HSM Monotonik Cekirdegi")
+hsm.inBoundary = hsm_enclave
+hsm.isHardened = True
+
+# ==============================================================================
+# VERİ AKIŞLARI
+# ==============================================================================
+flow_p2p = Dataflow(consortium_peer, sentry, "mTLS P2P Konsorsiyum Dedikodusu")
+flow_p2p.protocol = "mTLS 1.3"
+flow_p2p.dstPort = 30303
+
+flow_tunnel = Dataflow(validator, sentry, "Disa Acilan Ozel P2P Tuneli")
+flow_tunnel.protocol = "WireGuard / mTLS"
+flow_tunnel.isOutboundOnly = True
+
+flow_sign = Dataflow(validator, signer, "Onerilen Blok Basligi Imzalama Talebi")
+flow_sign.protocol = "mTLS gRPC"
+flow_sign.dstPort = 9000
+
+flow_hsm = Dataflow(signer, hsm, "Donanimsal Monotonik Imza Veri Yolu")
+flow_hsm.protocol = "PKCS#11 / Vsock"
+
+if __name__ == "__main__":
+    tm.check()
+    tm.resolve()
+```
+
+---
+
+### 2.3 Otomasyonlu CI/CD Doğrulama Kapıları
+
+Programatik tehdit modeli makine tarafından okunabilir bir rapor (`threat_model_report.json`) üretir. CI/CD boru hattında otomatik test çalıştırıcı güvenlik değişmezlerini doğrular:
+
+```python
+import json
+import sys
+
+def verify_threat_model_assertions(report_file: str):
+    with open(report_file, "r") as f:
+        data = json.load(f)
+
+    # 1. Kural: DMZ sınırını geçen tüm veri akışları mTLS 1.3 kullanmalıdır
+    for flow in data.get("flows", []):
+        if flow["crosses_boundary"] == "DMZ Perimeter":
+            if flow["protocol"] != "mTLS 1.3":
+                print(f"CI/CD KAPISI İHLALİ: {flow['name']} akışı mTLS 1.3 olmadan DMZ'yi aşıyor!")
+                sys.exit(1)
+
+    # 2. Kural: Dahili Doğrulayıcı WAN'dan doğrudan gelen bağlantı alamaz
+    for server in data.get("servers", []):
+        if server["name"] == "Dahili Besu Doğrulayıcı Önericisi":
+            for conn in server.get("inbound_connections", []):
+                if conn["source_boundary"] == "Güvensiz İnternet WAN":
+                    print(f"CI/CD KAPISI İHLALİ: Dahili Doğrulayıcı doğrudan internete açılmış!")
+                    sys.exit(1)
+
+    print("Tüm Kod Olarak Tehdit Modeli kuralları BAŞARIYLA geçti.")
+
+if __name__ == "__main__":
+    verify_threat_model_assertions("threat_model_report.json")
+```
+
+---
+
+#### TMaC İçine SLSA Seviye 3 SBOM Taraması Entegrasyonu:
+Açık kaynaklı bağımlılık zehirlenmesine (npm/cargo/pip tedarik zinciri istismarları) karşı savunmak için:
+* TMaC CI/CD hattı **Yazılım Malzeme Listesi (SBOM) ve SLSA Seviye 3 Kaynak Doğrulaması (Provenance Verification)** zorunlu kılar.
+* Her harici yazılım bileşeni, düğüm istemcisi bağımlılığı ve temel konteyner imajı kriptografik kaynak kanıtları taşımalıdır; denetlenmemiş herhangi bir bağımlılık tehdit modeli derleme kapısını otomatik olarak başarısızlığa uğratır.
+
+---
+
+### 2.4 Kesintisiz DORA Madde 8 Uyumu ve Denetim Dosyası Üretimi
+
+**DORA Madde 8(1)** ve **Madde 9** uyarınca finansal kuruluşlar, denetleyici otoriteler (ECB, BaFin, BDDK) talep ettiğinde eksiksiz ve güncel BİT risk dosyaları sunmak zorundadır.
+
+TMaC ile bu risk dosyası **doğrudan Git deposundan programatik olarak üretilir**:
+1. **Doğrulanabilir Denetim Şeceresi:** Her tehdit modeli çıktısı kesin Git commit SHA'sını, yazar kimliğini, zaman damgasını ve test sonuçlarını içeren imzalı bir rapor üretir.
+2. **Otomatik Markdown/PDF Derlemesi:** TMaC motoru aktif DFD'leri, STRIDE-LM bulgularını ve uygulanan savunma kontrollerini doğrudan kurumun Docs-as-Code deposuna (`docs/compliance/`) işler.
+3. **Kesintisiz Denetim Hazırlığı:** Düzenleyici denetçiler geldiğinde banka, canlıdaki her değişikliğin canlıya geçmeden önce resmi tehdit modellerine karşı sınandığını gösteren reddedilemez bir denetim zinciri sunar.
+
+---
+
+### 2.5 Geri Besleme Döngüsü: SIEM Olaylarının TMaC'e Aktarılması
+
+Tehdit modellemesi tek yönlü bir süreç değildir; canlı SecOps operasyonlarıyla **kapalı bir geri besleme döngüsü** oluşturmalıdır:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Dev as Mühendislik Ekibi (Pull Request)
+    participant TMaC as TMaC CI/CD Motoru
+    participant Repo as Tehdit Modeli Deposu
+    participant Prod as Canlı DLT Altyapısı
+    participant SIEM as Kurumsal SOC ve Olay Müdahalesi
+
+    Dev->>TMaC: 1. Akıllı Sözleşme / Altyapı Değişikliği Öner
+    TMaC->>Repo: 2. Yaşayan Tehdit Kurallarına Karşı Doğrula
+    Repo-->>TMaC: Doğrulama Başarılı
+    TMaC->>Prod: 3. Yamalanmış Kodu Canlıya Dağıt
+    
+    Note over Prod,SIEM: Canlı Çalışma Zamanı Operasyonları
+    Prod->>SIEM: 4. 4 Katmanlı Güvenlik Telemetrisini İlet
+    SIEM->>SIEM: Yeni Tehdit Örüntüsü Keşfet (ör. Yeni Reentrancy Türü)
+    
+    Note over SIEM,Repo: Kapalı Döngü Tehdit Aktarımı
+    SIEM->>Repo: 5. Otomatik PR: Yeni Tehdit Kuralını Koda Ekle
+    Repo->>Repo: Tehdit Modeli Kod Tabanını Güncelle!
+```
+
+---
+
+## 3. Referans Mimari: DevSecOps TMaC Boru Hattı
+
+```mermaid
+graph TB
+    subgraph Geliştirici Git Akışı [Kaynak Kontrolü]
+        PR[Geliştirici Pull Request<br/>Terraform / Besu Yapılandırması / Solidity]
+        Codeowners[CODEOWNERS Politikası<br/>Zorunlu Güvenlik Mimarı Onayı]
+    end
+
+    subgraph CI/CD Derleme Hattı [GitHub Actions / GitLab CI]
+        TMaC_Script[TMaC Motoru<br/>threat_model_dlt.py]
+        PyTM_Run[DFD ve Tehdit Grafı Üretimi]
+        AssertionGate[Mimari Doğrulama Kapıları<br/>Doğrulayıcıya Sıfır Gelen Erişim / mTLS]
+        FoundryGen[Değişmez Şartnamelerini İhraç Et<br/>Foundry / Halmos Özellik Testleri]
+    end
+
+    subgraph Canlı Üretim ve Denetim [Operasyonel Durum]
+        AuditDossier[DORA Madde 8 Risk Dosyası<br/>Kriptografik İmzalı Git Hash'i]
+        DLT_Cluster[Canlı DLT Kümesi]
+        SOC_SIEM[Kurumsal SOC SIEM]
+    end
+
+    PR --> Codeowners
+    Codeowners --> TMaC_Script
+    TMaC_Script --> PyTM_Run
+    PyTM_Run --> AssertionGate
+    AssertionGate -->|Tüm Kurallar Geçti| FoundryGen
+    AssertionGate -->|Kural İhlali| PR
+
+    FoundryGen --> DLT_Cluster
+    PyTM_Run --> AuditDossier
+
+    SOC_SIEM -.->|Keşfedilen Anomali Geri Beslemesi| TMaC_Script
+
+    classDef pass fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class AssertionGate,AuditDossier pass;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-B4.1** | **Mimari Sapma ile Güvenlik Açığı** | Belgelenmemiş bir API ucu mTLS olmadan güven sınırını aşarak saldırgana sızma imkânı verir. | Kod Olarak Tehdit Modellemesi (TMaC) uygulamak; haritalanmamış veri akışında CI/CD derlemesini kırmak. | DORA Madde 8 & 9; NIST CSF GV.OC-01 |
+| **TH-B4.2** | **Eski Düzenleyici Risk Dosyası** | Kurum ECB denetiminde eski tehdit modeli sunarak düzenleyici para cezasına çarptırılır. | Kriptografik Git commit hash'lerinden doğrudan üretilen DORA Madde 8 risk dosyalarını otomatikleştirmek. | DORA Madde 8(1); EBA BİT Rehberi |
+| **TH-B4.3** | **Uygulanmayan Savunma Kuralları** | Tehdit modeli yeniden giriş riskini belirler ancak geliştirici koda yeniden giriş kilidini eklemeyi unutur. | Tehdit modeli kurallarını doğrudan otomatik Foundry fuzzing ve Halmos sembolik testlerine ihraç etmek. | ISO/IEC 27001 A.8.28; NIST PR.PS-01 |
+| **TH-B4.4** | **Denetimsiz Güven Sınırı Genişlemesi** | Geliştirici performans testi sırasında dahili doğrulayıcı üzerine genel RPC geçidi kurar. | Doğrulayıcının dış ağa açılmasını matematiksel olarak yasaklayan CI/CD sınır kontrol betikleri çalıştırmak. | DORA Madde 9; CCSS Seviye 3 |
+| **TH-B4.5** | **Kopuk Olay Geri Besleme Döngüsü** | Kurum bir sıfır gün saldırısına uğrar ancak tehdit modelini güncellemediği için kardeş platformda aynı saldırı tekrarlanır. | SIEM-TMaC geri besleme hattı kurmak: Olay sonrası incelemelerde tehdit kuralı güncellemeyi zorunlu kılmak. | NIST SP 800-61 Bölüm 3.4; ISO 27035 |
+| **TH-B4.6** | **Tehdit Modeli Kodunun Değiştirilmesi** | Kötü niyetli çalışan uyarıları bastırmak için TMaC Python betiğindeki kuralları gevşetir. | Tehdit modeli dosyalarını en az 2 güvenlik mimarının onayını zorunlu kılan Git CODEOWNERS kurallarıyla korumak. | ISO/IEC 27001 A.8.32; CCSS 1.03 |
+| **TH-B4.7** | **Yazılım Tedarik Zinciri Bağımlılık Zehirlenmesi** | Düğüm istemcisine enjekte edilen kötü amaçlı yukarı yönlü bağımlılık doğrulayıcı anahtar paylarını çalar. | TMaC CI/CD hatlarında doğrudan SLSA Seviye 3 derleme kaynağı ve otomatik SBOM güvenlik açığı kapıları uygulamak. | NIST SP 800-161; ISO 27001 A.8.30 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+DevSecOps boru hattı denetimlerinde bu kontrolleri doğrulayın:
+
+- [ ] **Programatik TMaC Benimsenmesi:** Kurumsal tehdit modeli ana Git deposunda çalıştırılabilir kod (Python `pytm` / YAML) olarak tutuluyor mu?
+- [ ] **Otomasyonlu CI/CD Değişmez Kapıları:** Sürekli entegrasyon hattı, her pull request'te güven sınırlarını ve protokol kurallarını doğrulayan otomatik testler çalıştırıyor mu?
+- [ ] **Otomatik DORA Madde 8 Dokümantasyonu:** TMaC hattı, doğrulanabilir Git commit SHA'ları içeren güncel risk değerlendirme dosyalarını otomatik derliyor mu?
+- [ ] **Güven Sınırı Geçiş Doğrulaması:** DMZ'den iç alt ağlara geçen veri akışlarının yalnızca dışa açılan tüneller ve mTLS 1.3 kullandığı doğrulanıyor mu?
+- [ ] **Formal Doğrulama ile Entegrasyon:** Tehdit modeli matematiksel kuralları Certora CVL şartnamelerine ve Foundry invariant test paketlerine programatik olarak aktarılıyor mu?
+- [ ] **Git CODEOWNERS Erişim Koruması:** Tehdit modeli betikleri ve kuralları bağımsız güvenlik mimarı onayını şart koşan katı dal koruma kurallarıyla korunuyor mu?
+- [ ] **Kesintisiz SIEM Geri Besleme Entegrasyonu:** Gerçek dünya olay incelemelerinin TMaC deposunda güncellenmiş kodlanmış kurallara dönüştüğü resmi bir süreç devrede mi?
+- [ ] **WORM Denetim Arşivlemesi:** Derlenen tehdit modeli raporları ve şemaları SHA-256 ile hash'lenip değiştirilemez WORM kasalarında saklanıyor mu?
+- [ ] **SLSA Seviye 3 Tedarik Zinciri Güvenliği:** Tüm harici yazılım bağımlılıkları, derleyiciler ve temel konteyner imajları TMaC hattındaki otomatik SBOM taramaları ve kaynak doğrulamalarıyla onaylanıyor mu?

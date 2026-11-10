@@ -1,0 +1,209 @@
+---
+title: "Unit B.1: Foundations of DLT Threat Modeling: STRIDE-LM & Banking Attack Surfaces"
+description: "Foundations of threat modeling for financial distributed ledger architectures, extending STRIDE with Legal/Regulatory (L) and Market/Economic (M) manipulation, and deconstructing 8 institutional banking attack surfaces."
+module: "bonus"
+unit: "B.1"
+language: "en"
+---
+
+# Unit B.1: Foundations of DLT Threat Modeling: STRIDE-LM & Banking Attack Surfaces
+
+## 1. Executive Summary & Business Context
+
+In conventional enterprise software engineering, threat modeling is typically conducted using Microsoft's classic **STRIDE** methodology (Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, and Elevation of Privilege).
+
+When applied to enterprise blockchain and digital asset architectures in banking, **traditional STRIDE fails catastrophically**:
+- Standard STRIDE assumes closed network perimeters, trusted administrators, and reversible database states. It fails to capture irreversible on-chain finality, adversarial game-theoretic incentives, and flash-loan attack mechanics.
+- A DeFi or tokenized bond architecture can be 100% immune to traditional software bugs (zero buffer overflows, zero SQL injections, zero memory corruptions) while being completely drained through **economic and market manipulation** (e.g., oracle latency arbitrage or sandwich attacks).
+- Furthermore, an architecture can execute perfectly on-chain while triggering existential institutional destruction through **legal and regulatory non-compliance** (e.g., violating OFAC sanctions, GDPR Article 17, or MiCA reserve segregation rules).
+
+To equip financial security architects with an institutional framework, this curriculum extends STRIDE into **STRIDE-LM**: adding **Legal & Regulatory Non-Compliance (L)** and **Market & Economic Manipulation (M)**.
+
+This unit establishes the foundations of STRIDE-LM, maps the 8 core banking attack surfaces, and details the Multi-Jurisdictional Conflict-of-Laws Defense Matrix under DORA and CPMI-IOSCO principles.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 The STRIDE-LM Extension for Institutional Finance
+
+```text
+The Extended STRIDE-LM Threat Taxonomy:
+┌───────────┬───────────────────────────────────┬───────────────────────────────────────────────┐
+│ Threat    │ Traditional Software Meaning      │ Institutional DLT & Financial Meaning         │
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ S - Spoof │ Impersonating a user or process   │ Validator identity spoofing, unauthorized     │
+│           │                                   │ claim issuer forgery, fake BGP peer routing   │
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ T - Tamper│ Modifying data in transit or disk │ Payload manipulation prior to MPC signing,    │
+│           │                                   │ mempool transaction frontrunning, storage slot│
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ R - Repud │ Denying having performed an action│ Denying settlement intent, contesting signed  │
+│           │                                   │ DvP transactions, off-chain signature repudiat│
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ I - Info  │ Information disclosure / data leak│ Leaking confidential trading order book depth,│
+│           │                                   │ GDPR PII pseudonymous leakage on public chain │
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ D - DoS   │ Denial of Service                 │ Sentry node volumetric DDoS, notary contention│
+│           │                                   │ locking UTXO states, gas griefing on transfers│
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ E - Elev  │ Elevation of Privilege            │ Bypassing ERC-3643 agent role, unauthorized   │
+│           │                                   │ forcedTransfer execution, proxy admin takeover│
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ L - Legal │ [NEW] Regulatory Non-Compliance   │ Settling with OFAC/EU sanctioned counterparties│
+│           │                                   │ breaching EU TFR Travel Rule, GDPR violations │
+├───────────┼───────────────────────────────────┼───────────────────────────────────────────────┤
+│ M - Market│ [NEW] Economic Manipulation       │ Oracle price skewing via flash loans, MEV     │
+│           │                                   │ sandwiching, liquidity drain, basis de-pegging│
+└───────────┴───────────────────────────────────┴───────────────────────────────────────────────┘
+```
+
+---
+
+### 2.2 Deconstructing the 8 Institutional Banking Attack Surfaces
+
+When an enterprise bank integrates digital assets, threat modelers must evaluate 8 distinct attack surfaces:
+
+```mermaid
+graph TB
+    subgraph Layer 1: Core Banking Infrastructure
+        AS1[AS-1: Core Banking API & Outbox]
+        AS2[AS-2: Treasury Officer WebAuthn Gate]
+    end
+
+    subgraph Layer 2: Institutional Key Custody
+        AS3[AS-3: Tier 0 MPC / HSM Signing Cluster]
+        AS4[AS-4: Node to Signer Vsock / mTLS Bus]
+    end
+
+    subgraph Layer 3: Consensus Node Mesh
+        AS5[AS-5: DMZ Sentry & P2P Wire Mesh]
+        AS6[AS-6: Air-Gapped Consensus Validator Core]
+    end
+
+    subgraph Layer 4: Smart Contract & Market Interop
+        AS7[AS-7: On-Chain Settlement Vault & Tokens]
+        AS8[AS-8: Oracle Aggregators & Cross-Chain Bridges]
+    end
+
+    AS1 --> AS3
+    AS2 --> AS3
+    AS3 <--> AS4
+    AS4 <--> AS6
+    AS5 <--> AS6
+    AS6 <--> AS7
+    AS7 <--> AS8
+
+    classDef surface fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class AS1,AS2,AS3,AS4,AS5,AS6,AS7,AS8 surface;
+```
+
+```text
+The 8 Banking Attack Surface Definitions:
+1. AS-1 (Core Banking API & Outbox): Interface where traditional payment engines queue DLT transfers. Risks: Dual-write balance drift, message replay, unauthorized payload tampering.
+2. AS-2 (Treasury Officer Workstation): Human-machine interface where operations officers authorize payouts. Risks: Malware session hijacking, physical duress, browser DOM injection.
+3. AS-3 (Institutional Custody Engine): The cryptographic heart (MPC nodes, FIPS 140-3 HSMs). Risks: Share extraction, presignature nonce collision, rogue dealer attacks.
+4. AS-4 (Signer-to-Validator Communication Bus): Internal transit channel between consensus node and external signing daemon. Risks: Man-in-the-middle, replay of proposed headers, vsock snooping.
+5. AS-5 (Consortium P2P & Sentry Perimeter): Public transit layer where nodes peer across the internet. Risks: BGP prefix hijacking, volumetric DDoS, memory corruption in devp2p RLP parsers.
+6. AS-6 (Consensus Validator Core): Isolated host executing QBFT consensus. Risks: Equivocation (double-signing), hypervisor memory dump, slashing attacks.
+7. AS-7 (Smart Contracts & Settlement Vaults): On-chain business logic managing real-world assets. Risks: Reentrancy, storage slot collision, forcedTransfer unauthorized seizure.
+8. AS-8 (Oracles & Cross-Chain Bridges): Data feeds and interoperability routers. Risks: Flash-loan oracle skew, bridge validator key compromise, stale heartbeat exploits.
+```
+
+---
+
+### 2.3 Multi-Jurisdictional Conflict-of-Laws Defense Matrix
+
+A catastrophic institutional blindspot in distributed ledgers is **Conflict-of-Laws (PRIMA - Place of the Relevant Intermediary Approach)**:
+- In a multi-jurisdictional consortium (e.g., nodes in Frankfurt, London, New York, Singapore), *which country's laws govern asset ownership and insolvency?*
+- If a German court orders a token freeze under BaFin rules, but a US counterparty asserts rights under UCC Article 8, which jurisdiction prevails?
+
+```mermaid
+graph TD
+    subgraph Multi-Jurisdictional Conflict Nodes
+        NodeDE[Node Frankfurt: German Law / BaFin / MiCA]
+        NodeUS[Node New York: US Law / UCC Art. 8 & 12]
+        NodeUK[Node London: English Common Law / FMI Sandbox]
+    end
+
+    subgraph Legal Conflict Mitigation
+        PRIMA[PRIMA Statutory Rule<br/>Place of Relevant Intermediary]
+        Arbitration[Consortium Master Service Agreement<br/>Exclusive Arbitration Clause: LCIA / SIAC]
+        OnChainWrapper[Smart Contract Legal Jurisdiction Wrapper<br/>Governing Law Embedded in Token Metadata]
+    end
+
+    NodeDE & NodeUS & NodeUK --> PRIMA
+    PRIMA --> Arbitration
+    Arbitration --> OnChainWrapper
+```
+
+#### The Institutional Defense:
+To satisfy **CPMI-IOSCO Principle 1 (Legal Basis)** and **DORA Article 8**, the consortium charter must mandate an **Exclusive Governing Law and Arbitration Clause** (e.g., English Law or Luxembourg Commercial Code) embedded directly within the token smart contract metadata and signed by all participating financial institutions.
+
+---
+
+## 3. Reference Architecture: STRIDE-LM Threat Modeling Canvas
+
+```mermaid
+graph TB
+    subgraph External Adversaries [Untrusted Zone]
+        Hacker[External Cybercrime Cartel]
+        RoguePeer[Malicious Consortium Node]
+        FlashAttacker[MEV / Flash-Loan Searcher]
+    end
+
+    subgraph Perimeter Trust Boundary [DMZ Layer]
+        Sentry[Dual-Homed Sentry Proxy<br/>Threats: DoS, Spoofing]
+        APIWAF[API Gateway & Rate Limiter<br/>Threats: Tampering, DoS]
+    end
+
+    subgraph Internal Subnet Trust Boundary [Enterprise VPC]
+        Validator[QBFT Validator Node<br/>Threats: Equivocation, Slashing]
+        CoreApp[Core Banking Middleware<br/>Threats: Repudiation, Tampering]
+    end
+
+    subgraph Cryptographic Core Trust Boundary [Silicon Isolation]
+        Signer[Web3Signer + FIPS HSM<br/>Threats: Key Extraction, Duress]
+    end
+
+    Hacker -.->|DDoS / RLP Attack| Sentry
+    RoguePeer -.->|Equivocation Proposal| Sentry
+    FlashAttacker -.->|Price Skew| APIWAF
+
+    Sentry --> Validator
+    APIWAF --> CoreApp
+    Validator <--> Signer
+    CoreApp <--> Signer
+
+    classDef threat fill:#ffebee,stroke:#c62828,stroke-width:2px;
+    class Hacker,RoguePeer,FlashAttacker threat;
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-B1.1** | **Validator Identity Spoofing (S)** | Malicious node impersonates bank validator, broadcasting unauthorized blocks. | Enforce static Enode whitelisting with mTLS 1.3 peer authentication on sentry proxies. | DORA Art. 9; NIST CSF PR.AA-01 |
+| **TH-B1.2** | **Transaction Payload Tampering (T)** | Compromised middleware alters payment recipient before MPC signing. | Mandate End-to-End Cryptographic Intent Binding (FIDO2 tokens signing EIP-712 payloads). | CCSS Level 3; ISO/IEC 27001 A.8.24 |
+| **TH-B1.3** | **Contested Settlement Repudiation (R)** | Counterparty denies executing cross-border payment after market moves adversely. | Require on-chain cryptographic nonces and dual-signed ISO 20022 clearing receipts. | CPMI-IOSCO Principle 1; UCC Art. 12 |
+| **TH-B1.4** | **Confidential Trade Size Disclosure (I)** | Proprietary trading sizes leaked via on-chain transaction monitoring. | Deploy Zero-Knowledge commitments (Poseidon hash) or DAML sub-transaction privacy filters. | GDPR Art. 25; ISO 27701 |
+| **TH-B1.5** | **Consensus Layer Volumetric DoS (D)** | Attacker floods validator IP, forcing node offline and causing missed proposal rounds. | Isolate validators in air-gapped subnets (`internal: true`) behind dual-homed DMZ sentries. | DORA Art. 11; NIST CSF PR.PT-04 |
+| **TH-B1.6** | **Privilege Escalation via Agent Key (E)** | Rogue insider compromises token Agent key to execute unauthorized `forcedTransfer`. | Lock privileged smart contract functions behind M-of-N multi-sig with 72-hour timelocks. | CCSS 1.04; ISO 27001 A.8.2 |
+| **TH-B1.7** | **Sanctioned Settlement Regulatory Breach (L)** | Bank executes transfer to OFAC/EU designated wallet, incurring criminal penalties. | Gate all transactions behind pre-transaction KYT APIs and smart contract compliance escrows. | OFAC Regulations; EU TFR 2023/1113 |
+| **TH-B1.8** | **Flash-Loan Oracle Price Skew (M)** | Attacker manipulates single AMM spot price, draining collateral vault. | Enforce Tri-Source Medianizer with TWAP filters and automated 5% volatility circuit breakers. | CPMI-IOSCO Principle 17; ISO 27001 A.8.28 |
+| **TH-B1.9** | **Multi-Jurisdictional Legal Contradiction (L)** | Conflicting court orders across jurisdictions freeze assets indefinitely. | Embed explicit choice-of-law and arbitration clauses directly within token smart contract metadata. | CPMI-IOSCO Principle 1; DORA Art. 8 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Verify these foundational threat modeling controls during architectural reviews:
+
+- [ ] **STRIDE-LM Methodology Adoption:** Does the threat modeling framework explicitly evaluate Legal/Regulatory (L) and Market/Economic (M) attack vectors alongside traditional software threats?
+- [ ] **Eight-Surface Deconstruction:** Are all eight institutional banking attack surfaces formally documented with mapped data flows and trust boundaries?
+- [ ] **Economic Game-Theoretic Modeling:** Has the architecture modeled adversarial economic payoffs to ensure the cost of attack exceeds expected financial reward ($C_{\text{attack}} > E[\text{Profit}]$)?
+- [ ] **Pre-Transaction Sanctions Gating:** Are transactions programmatically prevented from signing if recipient addresses match global sanctions watchlists?
+- [ ] **Choice-of-Law Governance Incorporation:** Is the governing legal jurisdiction and arbitration protocol explicitly stipulated in the consortium charter and token metadata?
+- [ ] **Annual Threat Model Refresh:** Is the threat model scheduled for formal re-evaluation upon any major protocol upgrade, hard fork, or every 12 months?

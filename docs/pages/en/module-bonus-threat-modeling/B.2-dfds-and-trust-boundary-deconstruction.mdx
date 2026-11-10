@@ -1,0 +1,216 @@
+---
+title: "Unit B.2: Data Flow Diagrams (DFDs) & Trust Boundary Deconstruction"
+description: "Deconstructing institutional DLT data flows and establishing 8 formal trust boundaries across perimeter DMZs, air-gapped validator subnets, hardware signers, core banking, and cross-chain bridges."
+module: "bonus"
+unit: "B.2"
+language: "en"
+---
+
+# Unit B.2: Data Flow Diagrams (DFDs) & Trust Boundary Deconstruction
+
+## 1. Executive Summary & Business Context
+
+In software architecture, a system is only as secure as the boundaries between its trusted and untrusted components. In traditional enterprise IT, trust boundaries are typically simple: external internet vs. corporate DMZ vs. internal database intranet.
+
+In institutional blockchain and digital asset architectures, **trust boundaries are complex, multi-dimensional, and counter-intuitive**:
+- An internal consensus validator node operates inside the corporate data center, yet it communicates continuously over P2P gossip protocols with external, potentially adversarial competitor banks.
+- An off-chain Core Banking server is fully trusted for traditional fiat ledger mutations, yet it must be treated as **untrusted** by the institutional crypto custody engine to prevent compromised internal APIs from draining digital asset reserves.
+- A smart contract executing on a public or consortium ledger cannot trust its own runtime environment, relying on external oracles and cryptographic attestations across distinct execution boundaries.
+
+To eliminate blind spots and satisfy **DORA (Article 9 - Network Security and Microsegmentation)**, security architects must construct rigorous **Data Flow Diagrams (DFDs)** that deconstruct the enterprise DLT topology into **8 Formal Trust Boundaries**.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 The 8 Institutional Trust Boundaries Defined
+
+An institutional digital asset deployment enforces 8 non-negotiable trust boundaries:
+
+```text
+The 8 Institutional DLT Trust Boundaries:
+┌───────────────┬───────────────────────────────┬───────────────────────────────────────────────┐
+│ Trust Boundary│ Separation Scope              │ Security Invariant & Enforcement Mechanism    │
+├───────────────┼───────────────────────────────┼───────────────────────────────────────────────┤
+│ TB-1: DMZ     │ External Internet / WAN vs.   │ mTLS 1.3 peer whitelisting; non-validating    │
+│       Edge    │ Institutional Sentry DMZ      │ sentry proxies; volumetric DDoS absorption    │
+├───────────────┼───────────────────────────────┼───────────────────────────────┤
+│ TB-2: Internal│ Sentry DMZ Perimeter vs.      │ Outbound-only P2P tunnels from validator;     │
+│       Subnet  │ Air-Gapped Validator VPC      │ ZERO inbound traffic allowed from DMZ         │
+├───────────────┼───────────────────────────────┼───────────────────────────────┤
+│ TB-3: Node-to-│ Consensus Client (Besu) vs.   │ Isolated internal gRPC bus; mutual TLS;       │
+│       Signer  │ External Signer (Web3Signer)  │ unauthenticated raw calls strictly rejected   │
+├───────────────┼───────────────────────────────┼───────────────────────────────┤
+│ TB-4: Signer- │ Signing Daemon Host vs.       │ PKCS#11 / AF_VSOCK; silicon hardware memory   │
+│       to-HSM  │ FIPS 140-3 HSM / Nitro Enclave│ isolation; physical monotonic counter locking │
+├───────────────┼───────────────────────────────┼───────────────────────────────┤
+│ TB-5: Core-to-│ Core Banking Engine vs.       │ Transactional Outbox pattern; cryptographic   │
+│       Outbox  │ Settlement Middleware Relayer │ idempotency hashing; prevents dual-write drift│
+├───────────────┼───────────────────────────────┼───────────────────────────────┤
+│ TB-6: Contract│ On-Chain Settlement Core vs.  │ Tri-Source Medianizer; TWAP filters; 5%       │
+│       to-Oracle│ External Oracle Feeds         │ volatility circuit breaker flash-freeze       │
+├───────────────┼───────────────────────────────┼───────────────────────────────┤
+│ TB-7: Operator│ Human Treasury Officer vs.    │ FIDO2 / WebAuthn hardware token attestation;  │
+│       Gate    │ Custody Policy Engine         │ EIP-712 cryptographic intent binding          │
+├───────────────┼───────────────────────────────┼───────────────────────────────┤
+│ TB-8: Cross-  │ Native Settlement Ledger vs.  │ Chainlink CCIP dual-network defense;          │
+│       Chain   │ Interoperability Bridge Bus   │ Independent Risk Management Network (RMN)     │
+└───────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+---
+
+### 2.2 Formal Data Flow Diagram (DFD Level 1)
+
+The following diagram maps the comprehensive data flows and trust boundaries across an institutional digital asset architecture:
+
+```mermaid
+graph TB
+    subgraph TB1 [TB-1: Perimeter DMZ Edge]
+        WAN[Public Internet / Consortium WAN]
+        Sentry[Dual-Homed Sentry Node]
+    end
+
+    subgraph TB2 [TB-2: Private Validator Subnet]
+        Validator[QBFT Validator Node<br/>Private IP / internal: true]
+    end
+
+    subgraph TB3_4 [TB-3 & TB-4: Cryptographic Key Core]
+        Signer[Web3Signer Daemon]
+        HSM[FIPS 140-3 Level 3 HSM / Nitro TEE]
+    end
+
+    subgraph TB5_7 [TB-5 & TB-7: Core Banking & Operator Ingress]
+        Treasury[Treasury Officer Workstation]
+        CoreBank[Core Banking Engine]
+        Outbox[(Transactional Outbox)]
+        Relayer[Settlement Relayer]
+    end
+
+    subgraph TB6_8 [TB-6 & TB-8: Smart Contract & Market Interop]
+        Token[ERC-3643 Settlement Token]
+        Oracle[Tri-Source Oracle Aggregator]
+        Bridge[CCIP Cross-Chain Bridge Router]
+    end
+
+    WAN <==>|Flow 1: devp2p mTLS| Sentry
+    Sentry <==>|Flow 2: Outbound Private Tunnel| Validator
+    Validator <-->|Flow 3: mTLS gRPC| Signer
+    Signer <-->|Flow 4: PKCS#11 / Vsock| HSM
+
+    Treasury -->|Flow 5: FIDO2 Intent Auth| CoreBank
+    CoreBank -->|Flow 6: ACID Dual-Write| Outbox
+    Outbox -->|Flow 7: CDC Tail| Relayer
+    Relayer -->|Flow 8: Idempotent Tx| Token
+
+    Oracle -->|Flow 9: Filtered Feed| Token
+    Bridge <-->|Flow 10: RMN Blessed Msg| Token
+
+    classDef boundary fill:#fff3e0,stroke:#e65100,stroke-width:2px;
+    class Sentry,Validator,Signer,HSM,Outbox,Token boundary;
+```
+
+---
+
+### 2.3 Deconstructing Boundary Traversal Invariants
+
+Whenever a data flow traverses a trust boundary, the receiving entity must treat the payload as **untrusted** and validate specific cryptographic invariants:
+
+#### 1. Traversal TB-1 to TB-2 (Sentry to Validator):
+* **Firewall Invariant:** The firewall must strictly block all inbound connection attempts initiated from the Sentry subnet into the validator subnet. Only outbound connections initiated by the validator are permitted.
+* **Payload Invariant:** The validator parses only pre-sanitized RLP frames.
+
+#### 2. Traversal TB-5 to Ledger (Core Banking to Outbox to Smart Contract):
+* **Idempotency Invariant:** Every settlement payload must carry a unique, deterministic `IdempotencyKey`. The smart contract checks its internal hash registry; if already executed, it returns the cached receipt without re-executing balances.
+
+#### 3. Traversal TB-7 to Custody (Treasury Officer to Policy Engine):
+* **Intent Binding Invariant:** The Policy Engine refuses to process any API request unless accompanied by an authentic EIP-712 payload signed by the officer's hardware FIDO2 key. A compromised Core Banking server cannot forge this signature.
+
+---
+
+### 2.4 Trust Boundary 8: Cross-Chain Interoperability Bus
+
+Cross-chain message relays traverse sovereign ledger security models. The receiving chain cannot trust the consensus of the sending chain blindly:
+
+```text
+Cross-Chain Trust Boundary Invariants:
+1. Double-Attestation Requirement: Messages require two independent proofs:
+   a) The execution commit from the Primary Oracle Network (DON).
+   b) A cryptographic "blessing" signature from the Independent Risk Management Network (RMN).
+2. Rolling Rate-Limiting: Even with valid signatures, total cross-chain outflow is strictly throttled by smart contract rate limiters (e.g., max $50M per 1-hour window).
+3. Timed Reversion: Cross-chain escrow locks enforce automated timeouts ($T <= 2h$) to return capital if the destination ledger stalls.
+```
+
+---
+
+## 3. Reference Architecture: Institutional Boundary Enforcement Matrix
+
+The following diagram details the network microsegmentation enforcing the 8 trust boundaries:
+
+```mermaid
+graph TB
+    subgraph Zone 0: Public WAN [Untrusted External]
+        ConsortiumWAN[Consortium WAN Peers]
+    end
+
+    subgraph Zone 1: Perimeter DMZ [TB-1 Edge]
+        SentryDMZ[Sentry Node 1 & 2<br/>IP Whitelist / Rate Limiting]
+        API_WAF[API Gateway / WAF]
+    end
+
+    subgraph Zone 2: Enterprise Intranet [TB-5 & TB-7]
+        CoreBankingServer[Core Banking System]
+        OutboxTable[(Transactional Outbox Table)]
+        FIDO2Gate[WebAuthn Validation Gate]
+    end
+
+    subgraph Zone 3: Air-Gapped Consensus VPC [TB-2 Internal]
+        QBFTValidator[QBFT Validator Node<br/>Zero Public IP / internal: true]
+    end
+
+    subgraph Zone 4: Cryptographic Silicon Enclave [TB-3 & TB-4]
+        Web3SignerHost[Web3Signer Daemon]
+        FIPS_HSM[FIPS 140-3 Level 3 HSM / Nitro TEE]
+    end
+
+    ConsortiumWAN <==> SentryDMZ
+    SentryDMZ <==>|Outbound-Only Tunnel| QBFTValidator
+    QBFTValidator <--> Web3SignerHost
+    Web3SignerHost <--> FIPS_HSM
+
+    API_WAF --> CoreBankingServer
+    CoreBankingServer --> OutboxTable
+    FIDO2Gate --> CoreBankingServer
+    OutboxTable -->|Idempotent Relayer| SentryDMZ
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class QBFTValidator,Web3SignerHost,FIPS_HSM secure;
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-B2.1** | **Lateral Movement via Compromised DMZ Sentry (TB-1/2)** | Attacker pivots from breached sentry to internal validator host. | Enforce outbound-only connections from validator; deny all inbound traffic from DMZ. | DORA Art. 9; PCI-DSS Req 1 |
+| **TH-B2.2** | **Signer Vsock Spoofing / Replay (TB-3)** | Attacker on host submits forged block header to Web3Signer. | Enforce internal mTLS over vsock with ephemeral key generation attested at boot. | DORA Art. 13; NIST SP 800-52 |
+| **TH-B2.3** | **Dual-Write Drift during Network Partition (TB-5)** | Core banking debits fiat account but blockchain tx drops, creating unhedged liability. | Deploy Transactional Outbox pattern with change-data-capture (CDC) relayers. | CPMI-IOSCO Principle 8; ISO 27001 A.8.14 |
+| **TH-B2.4** | **API Compromise Bypassing Treasury Quorum (TB-7)** | Breached payment server issues automated withdrawal API calls to custody engine. | Gate signing behind End-to-End Cryptographic Intent Binding (FIDO2 token signing EIP-712). | CCSS Level 3; ISO/IEC 27001 A.8.24 |
+| **TH-B2.5** | **Oracle Manipulation across Contract Boundary (TB-6)** | Adversary distorts single AMM spot price, borrowing against inflated collateral. | Deploy Tri-Source Medianizer with 5% volatility circuit breaker flash-freezes. | CPMI-IOSCO Principle 17; ISO 27001 A.8.28 |
+| **TH-B2.6** | **Hardware Key Decoupling / Replay (TB-4)** | Attacker intercepts PKCS#11 commands to replay signing requests across height boundaries. | Enforce hardware monotonic counter supremacy inside HSM silicon; refuse height <= counter. | FIPS 140-3 Section 7.9; CCSS 1.02 |
+| **TH-B2.7** | **Memory Snooping on Validator Host (TB-2)** | Malicious cloud operator dumps physical RAM to extract private key material. | Enforce AWS Nitro Enclaves / AMD SEV-SNP hardware memory encryption with zero disk persistence. | DORA Art. 9; NIST SP 800-193 |
+| **TH-B2.8** | **Cross-Chain Bridge Relay Hijacking (TB-8)** | Compromised bridge relayer forges unauthorized cross-chain minting on destination ledger. | Mandate Chainlink CCIP dual-network defense with independent Risk Management Network (RMN) blessing. | DORA Art. 13; CCSS Level 3 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Verify these trust boundary controls during DFD architecture reviews:
+
+- [ ] **Formal DFD Documentation:** Are Level 1 and Level 2 Data Flow Diagrams maintained in version-controlled documentation showing all 8 trust boundaries?
+- [ ] **Outbound-Only Validator Subnet:** Does the network firewall strictly block all inbound connection attempts from the DMZ Sentry subnet into the validator subnet?
+- [ ] **End-to-End Intent Binding:** Is the boundary between Core Banking and the Custody Engine protected by hardware FIDO2 cryptographic signatures?
+- [ ] **Transactional Outbox Implementation:** Is the Core Banking to DLT integration mediated by an atomic transactional outbox to eliminate dual-write hazards?
+- [ ] **Hardware Monotonic Counter Integrity:** Are cryptographic signing operations gated by physical monotonic counters inside HSM silicon?
+- [ ] **Cross-Chain Dual-Network Blessing:** Do cross-chain asset transfers require independent secondary risk management network approval before settlement?

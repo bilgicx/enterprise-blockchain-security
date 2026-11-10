@@ -1,0 +1,189 @@
+---
+title: "Unit B.3: Quantitative Risk Scoring & Attack Trees for Digital Assets"
+description: "Moving beyond qualitative heat maps: Calibrated DREAD, Factor Analysis of Information Risk for Crypto Assets (FAIR-CAM), Monte Carlo simulation of Annualized Loss Expectancy (ALE) and VaR99 under Basel BCBS SCO60, and hierarchical attack trees."
+module: "bonus"
+unit: "B.3"
+language: "en"
+---
+
+# Unit B.3: Quantitative Risk Scoring & Attack Trees for Digital Assets
+
+## 1. Executive Summary & Business Context
+
+In conventional corporate IT risk assessments, organizations rely almost universally on **qualitative 3x3 or 5x5 "Risk Heat Maps"** (plotting subjective "Low / Medium / High" Likelihood against "Low / Medium / High" Impact to assign a green, yellow, or red box).
+
+In institutional digital asset banking and prudential supervision, **qualitative heat maps are mathematically useless and legally hazardous**:
+- Under **Basel Committee on Banking Supervision (BCBS SCO60)** and **DORA (Article 8 & Article 11)**, bank boards and capital allocation committees cannot provision regulatory capital reserves against "Yellow" or "High" labels. They require **calibrated currency-denominated distributions**: *What is our 99% Value-at-Risk ($\text{VaR}_{99\%}$)? What is the Annualized Loss Expectancy (ALE) in Euros?*
+- Attackers in blockchain markets do not operate on subjective "likelihoods"; they operate on **economic rational-actor optimization**: an adversary will attack if and only if the expected financial payoff exceeds the total cost of capital, gas surcharges, and hardware expenditure ($E[\text{Profit}] > C_{\text{attack}}$).
+
+To replace subjective guesswork with rigorous mathematical models, financial institutions deploy **Calibrated DREAD Scoring**, **Hierarchical Attack Trees with Dynamic MEV/Gas Surcharges**, and **FAIR-CAM (Factor Analysis of Information Risk for Crypto Assets)** evaluated via **10,000-run Monte Carlo simulations**.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 The Mathematical Flaw of Qualitative Risk Heat Maps
+
+Qualitative matrices suffer from well-documented mathematical pathologies:
+1. **Range Compression:** A "High" impact label groups together a $100,000 internal disruption and a $500,000,000 total vault drainage into the exact same red box.
+2. **Arbitrary Multiplication:** Multiplying ordinal scale numbers (e.g., $\text{Likelihood}(3) \times \text{Impact}(4) = 12$) has zero mathematical meaning and produces false orderings of actual enterprise risk.
+3. **Zero Capital Allocation Value:** Capital adequacy frameworks (ICAAP under Basel III/IV) require quantitative standard deviations and Value-at-Risk figures.
+
+---
+
+### 2.2 Calibrated DREAD for Institutional DLT
+
+Microsoft DREAD (Damage, Reproducibility, Exploitability, Affected Users, Discoverability) is made rigorous by binding each metric to **calibrated empirical benchmarks**:
+
+$$\text{DREAD}_{\text{Score}} = \frac{D + R + E + A + Di}{5}$$
+
+```text
+Calibrated Institutional DLT DREAD Metric Definitions (Scale 1–10):
+┌───────────────────────────────┬───────────────────────────────────────────────────────────────┐
+│ Metric                        │ Calibration Scale & Institutional Benchmark                   │
+├───────────────────────────────┼───────────────────────────────────────────────────────────────┤
+│ D - Damage Potential          │ 10: >€50M loss / insolvency; 7: €5M–€50M; 4: €100k–€5M; 1: <€10k│
+├───────────────────────────────┼───────────────────────────────────────────────────────────────┤
+│ R - Reproducibility           │ 10: 100% deterministic (reentrancy); 5: Race condition (10%);│
+│                               │ 1: Requires nation-state quantum breakthrough                 │
+├───────────────────────────────┼───────────────────────────────┤
+│ E - Exploitability            │ 10: Public Web3 script / curl; 6: Complex smart contract fork;│
+│                               │ 2: Physical access to air-gapped Faraday cage HSM             │
+├───────────────────────────────┼───────────────────────────────┤
+│ A - Affected Users            │ 10: Entire consortium / all bondholders; 5: Single tenant;    │
+│                               │ 1: Isolated administrative testing account                    │
+├───────────────────────────────┼───────────────────────────────┤
+│ Di - Discoverability          │ 10: Verified public source code; 6: Requires bytecode reverse;│
+│                               │ 1: Air-gapped proprietary microcode                           │
+└───────────────────────────────┴───────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 2.3 The FAIR-CAM Quantitative Framework (Factor Analysis of Information Risk)
+
+The **FAIR-CAM** framework deconstructs risk into formal mathematical probability distributions evaluated via Monte Carlo simulation:
+
+```mermaid
+graph TD
+    subgraph Loss Event Frequency [LEF - Events per Year]
+        TEF[Threat Event Frequency<br/>Beta Distribution]
+        VUL[Vulnerability %<br/>P(Success | Contact)]
+        TEF & VUL --> LEF
+    end
+
+    subgraph Loss Magnitude [LM - Financial Loss in €]
+        PL[Primary Loss<br/>Direct Token Drain / Staking Slashing]
+        SL[Secondary Loss<br/>DORA Fines, Legal, Reputational Run]
+        PL & SL --> LM[Loss Magnitude<br/>Lognormal Distribution]
+    end
+
+    LEF & LM --> RiskEngine[Monte Carlo Risk Engine<br/>10,000 Iterations]
+    RiskEngine --> ALE[Annualized Loss Expectancy - ALE]
+    RiskEngine --> VaR[Value-at-Risk: VaR 99%]
+
+    classDef calc fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class RiskEngine,ALE,VaR calc;
+```
+
+#### Mathematical Formulations:
+1. **Annualized Loss Expectancy (ALE):**
+   $$\text{ALE} = \mathbb{E}[\text{LEF}] \times \mathbb{E}[\text{LM}]$$
+2. **Value-at-Risk ($\text{VaR}_{99\%}$):**
+   The 99th percentile of simulated total annual losses across 10,000 Monte Carlo runs:
+   $$\mathbb{P}(\text{Annual Loss} > \text{VaR}_{99\%}) = 0.01$$
+   Under **Basel BCBS SCO60**, banks must maintain Tier 1 common equity capital exceeding this $\text{VaR}_{99\%}$ figure to cover digital asset operational risk.
+
+---
+
+### 2.4 Hierarchical Attack Trees with Dynamic MEV / Gas Surcharges
+
+Attack trees break a root adversarial objective (e.g., "Drain €100M Bond Escrow") into a logical hierarchy of AND/OR nodes:
+
+```mermaid
+graph TD
+    Root["Goal: Drain €100M Settlement Vault"]
+
+    BranchA["Path A: Oracle Price Skew (OR)"]
+    BranchB["Path B: Private Key Theft (OR)"]
+
+    A1["Flash-Loan AMM Distortion<br/>Cost: €250,000 Gas + Slippage<br/>P = 0.35"]
+    A2["Stale Heartbeat Exploit<br/>Cost: €50,000 Network Congestion<br/>P = 0.15"]
+
+    B1["Compromise Core Banking API (AND)"]
+    B2["Bypass FIDO2 Hardware Gate<br/>Cost: €10,000,000 Exploit Broker<br/>P = 0.001"]
+
+    Root --> BranchA & BranchB
+    BranchA --> A1 & A2
+    BranchB --> B1 & B2
+
+    classDef goal fill:#ffebee,stroke:#c62828,stroke-width:2px;
+    class Root goal;
+```
+
+#### Dynamic Gas & MEV Surcharge Modeling:
+In digital assets, the cost of attack ($C_{\text{attack}}$) is not static:
+$$C_{\text{attack}} = C_{\text{base}} + \Delta_{\text{mempool}} + \Delta_{\text{slippage}} + \text{MEV}_{\text{bribe}}$$
+If the institution deploys mempool surveillance bots that bid against the attacker in priority gas auctions (PGA), the cost of attack surges exponentially, inverting the adversary's expected profit:
+$$E[\text{Profit}] = \mathbb{P}(\text{Success}) \times \text{Yield} - C_{\text{attack}} < 0 \implies \text{Adversary Aborts!}$$
+
+---
+
+## 3. Reference Architecture: Quantitative Risk Engine Implementation
+
+```mermaid
+graph TB
+    subgraph Threat Intelligence Ingress [Risk Model Inputs]
+        AttackerCapabilities[Adversary Capability Matrix<br/>Nation-State vs. Rogue Developer]
+        OnChainVolatility[Historical Volatility Feeds<br/>Chainalysis / Dune Telemetry]
+        AssetExposures[Asset TVL & Escrow Balances]
+    end
+
+    subgraph FAIR-CAM Mathematical Engine [Python Monte Carlo]
+        LEF_Dist[BetaPert Distribution: LEF]
+        LM_Dist[Lognormal Distribution: Loss Magnitude]
+        Simulator[10,000-Iteration Monte Carlo Core]
+    end
+
+    subgraph Capital Reserve Output [Basel BCBS SCO60]
+        ALE_Report[Annualized Loss Expectancy: €5.2M]
+        VaR_Report[99% Value-at-Risk: €56.5M]
+        CapitalAllocation[Pillar 1 Regulatory Reserve Provisioning]
+    end
+
+    AttackerCapabilities & OnChainVolatility --> LEF_Dist
+    AssetExposures --> LM_Dist
+    LEF_Dist & LM_Dist --> Simulator
+    Simulator --> ALE_Report & VaR_Report
+    VaR_Report --> CapitalAllocation
+
+    classDef sim fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class Simulator,ALE_Report,VaR_Report,CapitalAllocation sim;
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-B3.1** | **Qualitative Under-Provisioning of Reserves** | Qualitative 3x3 matrix rates bridge risk "Yellow", leaving bank undercapitalized when hacked. | Deploy FAIR-CAM Monte Carlo modeling computing precise Euro-denominated $\text{VaR}_{99\%}$. | Basel BCBS SCO60; DORA Art. 8 |
+| **TH-B3.2** | **Economically Feasible Flash-Loan Drain** | Low-cost flash-loan manipulation provides $50M profit against a $50k gas cost. | Implement economic circuit breakers and TWAP oracle windows inverting $E[\text{Profit}] < 0$. | CPMI-IOSCO Principle 17; ISO 27001 A.8.28 |
+| **TH-B3.3** | **Unaccounted Secondary Regulatory Losses** | Risk model considers only stolen tokens, ignoring €20M DORA fines and litigation. | Model multi-stage secondary losses (penalties, forensic audit, customer redress) in FAIR-CAM. | DORA Art. 17; ISO 27005 |
+| **TH-B3.4** | **Arbitrary Subjective Scoring Bias** | Engineers bias DREAD scores down to avoid project delay, masking architectural flaws. | Calibrate DREAD against empirical financial metrics (e.g., Damage tied strictly to EUR balance tiers). | NIST SP 800-30; CCSS Level 3 |
+| **TH-B3.5** | **Attack Tree Path Convergence Blindness** | Multiple low-severity bugs chain together to achieve high-impact vault drainage. | Model complete hierarchical Boolean attack trees with leaf probability synthesis. | NIST CSF ID.RA-01; DORA Art. 8 |
+| **TH-B3.6** | **Static Risk Model Obsolescence** | Risk score remains unchanged while collateral vault TVL expands from $10M to $500M. | Feed real-time TVL balance updates into continuous automated risk scoring pipelines. | DORA Art. 9; NIST CSF GV.OC-01 |
+| **TH-B3.7** | **Dynamic Gas Surcharge Blindness** | Static attack cost assumptions fail to model priority gas bidding and MEV bribery dynamics. | Embed mempool auction surcharges ($C_{\text{attack}} = C_{\text{base}} + \Delta_{\text{mempool}}$) into attack tree nodes. | Ethereum EIP-1559; CPMI-IOSCO Principle 17 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Verify these quantitative risk scoring controls during risk committee audits:
+
+- [ ] **Abolition of Qualitative 3x3 Matrices:** Has the institution retired qualitative color-coded heat maps in favor of calibrated quantitative models for digital assets?
+- [ ] **FAIR-CAM Simulation Deployment:** Does the risk team execute at least 10,000-run Monte Carlo simulations computing Annualized Loss Expectancy and $\text{VaR}_{99\%}$?
+- [ ] **Basel BCBS SCO60 Capital Alignment:** Are capital reserves directly provisioned against the 99th percentile loss distribution from the quantitative risk engine?
+- [ ] **Calibrated DREAD Scale Enforcement:** Are DREAD scoring metrics tied to verifiable financial benchmarks rather than subjective surveyor estimates?
+- [ ] **Adversarial Economic Inversion:** Does the smart contract defense architecture mathematically prove that the cost of exploit exceeds expected returns?
+- [ ] **Continuous Real-Time TVL Integration:** Does the risk scoring engine automatically adjust loss magnitude distributions as smart contract asset balances scale?
