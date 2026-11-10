@@ -1,0 +1,187 @@
+---
+title: "Unit 2.3: MPC-TSS Architectures (CGGMP21, FROST)"
+description: "Threshold Signature Schemes and Distributed Key Generation: Modern cryptographic protocols (CGGMP21, FROST), identifiable aborts, HSM vs. MPC comparative evaluation, and hybrid architectures."
+module: 2
+unit: "2.3"
+language: "en"
+---
+
+# Unit 2.3: MPC-TSS Architectures (CGGMP21, FROST)
+
+## 1. Executive Summary & Business Context
+
+For decades, digital asset custody was constrained by a fundamental dilemma: storing private keys in a single physical Hardware Security Module (HSM) creates a **Single Point of Failure (SPOF)**, while using smart contract multi-signatures (e.g., Safe / Gnosis Safe) incurs heavy on-chain gas overhead, lacks cross-chain portability, and leaks sensitive signatory governance structures to public observers.
+
+**Multi-Party Computation and Threshold Signature Schemes (MPC-TSS)** resolve this dilemma. Under MPC-TSS:
+- The private key **never exists in its entirety at any point in time or on any single server**—neither during generation, nor in storage, nor during transaction signing.
+- A threshold ($t$-of-$n$) of independent computational nodes collaborate over a cryptographically secure peer-to-peer network to generate a standard, valid digital signature.
+- To the underlying blockchain, the resulting signature is an ordinary 64-byte ECDSA $(r, s)$ or Schnorr signature indistinguishable from a standard single-key transaction, preserving absolute on-chain quorum privacy and zero gas penalty.
+
+This unit evaluates state-of-the-art threshold cryptographic protocols (**CGGMP21** for ECDSA and **FROST** for Schnorr/Ed25519), analyzes identifiable abort mechanisms, and establishes the **Hybrid HSM-Anchored MPC Architecture** required by Tier-1 regulated financial institutions.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 Distributed Key Generation (DKG): Mathematical Mechanics
+
+Unlike Shamir's Secret Sharing (SSS) where a trusted dealer generates a master private key and distributes shares, **Distributed Key Generation (DKG)** guarantees that no individual party ever learns the private key.
+
+In a $(t, n)$-threshold DKG protocol across $n$ parties ($P_1, \dots, P_n$):
+1. Each party $P_i$ independently samples a random secret polynomial $f_i(x)$ of degree $t - 1$ over prime field $\mathbb{F}_q$:
+   $$f_i(x) = a_{i,0} + a_{i,1} x + a_{i,2} x^2 + \dots + a_{i,t-1} x^{t-1} \pmod q$$
+   Where $a_{i,0} = x_i$ is party $P_i$'s secret share contribution.
+2. Party $P_i$ computes and broadcasts public commitments to its polynomial coefficients:
+   $$A_{i,k} = g^{a_{i,k}} \quad \text{for } k = 0, \dots, t-1$$
+3. Party $P_i$ privately transmits sub-share $s_{i,j} = f_i(j)$ to party $P_j$ over an encrypted and authenticated channel.
+4. Each party $P_j$ verifies the received shares against the public commitments:
+   $$g^{s_{i,j}} \stackrel{?}{=} \prod_{k=0}^{t-1} (A_{i,k})^{j^k}$$
+5. Once all shares are verified, the global public key $Y$ is derived as the product of all zero-index commitments:
+   $$Y = \prod_{i=1}^n A_{i,0} = g^{\sum_{i=1}^n x_i} = g^x$$
+
+The master private key $x = \sum_{i=1}^n x_i$ is completely unknown to every participant, yet each party holds a valid private share $w_i = \sum_{j=1}^n s_{j,i}$.
+
+---
+
+### 2.2 Protocol Evolution: GG20 vs. CGGMP21 vs. FROST
+
+Threshold signature protocols have evolved rapidly over the past decade:
+
+```text
+Threshold Cryptography Protocol Generations:
+├── 1st Generation (Lindell17, Gennaro-Goldfeder GG18/GG20)
+│   ├── Reliance on Paillier additive homomorphic encryption and expensive zero-knowledge proofs.
+│   ├── Critical Vulnerabilities: Alpha-Ray / T-Chest attacks (extracting private shares via malformed Paillier keys).
+│   └── Fatal Flaw: Lack of "Identifiable Aborts" (malicious sabotage halts signing without revealing the rogue party).
+└── 2nd Generation / Modern Institutional Standards
+    ├── CGGMP21 (Canetti-Garg-Gennaro-Mancini-Pujol 2021)
+    │   ├── Standard for ECDSA (secp256k1).
+    │   ├── Active security with Identifiable Aborts (instantly detects and proves rogue participant identity).
+    │   └── Nonce pre-processing: Reduces online signing latency to a single round-trip (< 50ms).
+    └── FROST (Flexible Round-Optimized Schnorr Threshold - Komlo & Goldberg 2020)
+        ├── Gold standard for Schnorr / Ed25519 signatures.
+        ├── Extremely fast: 2-round online signing, or 1-round with pre-generated single-use nonces.
+        └── Immune to abort deadlocks; mathematically elegant and free from Paillier homomorphic overhead.
+```
+
+The comparative matrix below details performance and security properties across these standards:
+
+| Protocol Feature | GG20 (Legacy) | CGGMP21 (Modern ECDSA) | FROST (Schnorr / Ed25519) |
+| :--- | :--- | :--- | :--- |
+| **Target Signature** | ECDSA (secp256k1) | ECDSA (secp256k1) | Schnorr (secp256k1 / Ed25519) |
+| **Underlying Math** | Paillier Homomorphic Encryption + ZK | Paillier Homomorphic Encryption + Non-Malleable ZK | Pure Discrete Logarithm (Fiat-Shamir) |
+| **Identifiable Abort** | **NO** (Saboteur cannot be identified) | **YES** (Cryptographic proof of rogue actor) | **YES** (Rogue participant isolated) |
+| **Online Rounds** | 8 to 9 communication rounds | 3 rounds (1 round with pre-computation) | 2 rounds (1 round with pre-computation) |
+| **Online Latency** | High (500ms – 2,000ms) | Low (< 50ms with presignatures) | Ultra-Low (< 20ms with presignatures) |
+| **Institutional Recommendation** | **DEPRECATE / BANNED** | **MANDATORY for EVM / Bitcoin** | **MANDATORY for Corda / Modern L2s** |
+
+---
+
+### 2.3 HSM vs. Smart Contract Multi-Sig vs. MPC-TSS
+
+Financial institutions choose between three structural custody models:
+
+| Dimension | Physical HSM Cluster | Smart Contract Multi-Sig (e.g., Safe) | MPC-TSS (Threshold Signatures) |
+| :--- | :--- | :--- | :--- |
+| **Key Location** | Centralized inside physical chassis. | Multiple standard external keys. | Fragmented into mathematically independent shares. |
+| **Single Point of Failure** | Physical chassis compromise / insider theft. | Individual key compromises up to threshold $m$. | Adversary must compromise $t$ distinct nodes simultaneously. |
+| **On-Chain Footprint** | 1 Standard Signature (Private). | Publicly visible multi-sig transactions (Exposes quorum rules). | **1 Standard Signature (Completely Private).** |
+| **Cross-Chain Portability** | Native to all chains. | Limited; contract must be re-deployed and audited per chain. | **Universal; works on all chains without smart contracts.** |
+| **Gas Costs** | Standard baseline gas. | High gas (multi-call, signature verifications on-chain). | **Standard baseline gas (Zero overhead).** |
+| **Proactive Share Refresh** | N/A (static keys). | Requires on-chain governance transactions. | **Offline resharing invalidates old shares periodically.** |
+
+---
+
+### 2.4 The Target Architecture: Hybrid HSM-Anchored MPC
+
+Running MPC software on unhardened commodity virtual machines in public cloud environments (e.g., AWS EC2 instances) is a severe vulnerability: an adversary who exploits a hypervisor flaw or steals cloud admin credentials can compromise $t$ software shares.
+
+To satisfy **DORA Article 9 & 28** and **FIPS 140-3**, enterprise banking mandates **Hybrid HSM-Anchored MPC**:
+
+```mermaid
+graph TB
+    subgraph Institution A [Bank Headquarters - Data Center 1]
+        NodeA[MPC Node 1: Coordination Service]
+        HSM_A[Tier 0 FIPS 140-3 HSM<br/>Stores Share w1 in Hardware]
+        NodeA <-->|PKCS#11 Secure Socket| HSM_A
+    end
+
+    subgraph Institution B [Branch / Colocation - Data Center 2]
+        NodeB[MPC Node 2: Coordination Service]
+        HSM_B[Tier 0 FIPS 140-3 HSM<br/>Stores Share w2 in Hardware]
+        NodeB <-->|PKCS#11 Secure Socket| HSM_B
+    end
+
+    subgraph Cloud Isolation [Confidential Enclave VPC - Multi-Cloud]
+        NodeC[MPC Node 3: Coordination Service]
+        Conf_C[Confidential VM: AMD SEV-SNP<br/>Hardware-Encrypted RAM for Share w3]
+        NodeC <--> Conf_C
+    end
+
+    NodeA <===>|mTLS Encrypted P2P (Round 1: Commitment)| NodeB
+    NodeB <===>|mTLS Encrypted P2P (Round 2: Share Exchange)| NodeC
+    NodeC <===>|mTLS Encrypted P2P (Round 3: Signature Assembly)| NodeA
+
+    NodeA -->|Emits Standard 64B ECDSA Signature| Ledger[Consortium Settlement Ledger]
+```
+
+* **Heterogeneous Hosting:** MPC nodes are distributed across distinct legal entities, physical data centers, and cloud providers.
+* **Hardware Containment:** Each MPC share $w_i$ is sealed inside an HSM or Confidential VM (AMD SEV-SNP / Intel TDX). Signature fragment calculations occur strictly within hardware boundaries.
+* **Proactive Share Refreshing (Resharing):** The consortium runs an automated DKG resharing protocol every 24 hours. The underlying public address remains identical, but all existing key shares are mathematically transformed, neutralizing slow-moving APT intrusions.
+
+---
+
+## 3. Reference Architecture: CGGMP21 3-Round Signing with Presignatures
+
+The diagram below illustrates how pre-computed signature nonces eliminate network latency during high-speed atomic DvP clearing:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Core as Core Banking Settlement Engine
+    participant P1 as MPC Node 1 (Bank A)
+    participant P2 as MPC Node 2 (Bank B)
+    participant P3 as MPC Node 3 (Independent Custodian)
+
+    Note over P1, P3: Asynchronous Offline Pre-Processing (Presignature Phase)
+    P1->>P2: Broadcast Nonce Commitments (Round 1)
+    P2->>P3: Broadcast Nonce Commitments (Round 1)
+    P1->>P2: Exchange Ephemeral Secret Shares (Round 2)
+    P2->>P3: Exchange Ephemeral Secret Shares (Round 2)
+    P1, P2, P3->>P1, P2, P3: Generate & Store Pre-Computed Nonce Tuple (R, k) in Secure Queue
+
+    Note over Core, P3: Real-Time Online Signing Phase (< 50ms)
+    Core->>P1: Payment Execution Trigger [Payload Hash H]
+    P1->>P2: Broadcast Partial Signature s1 using Pop-Queue Nonce (Round 3)
+    P2->>P3: Broadcast Partial Signature s2 using Pop-Queue Nonce (Round 3)
+    P3->>P1: Broadcast Partial Signature s3 using Pop-Queue Nonce (Round 3)
+    
+    P1->>P1: Aggregate s = s1 + s2 + s3 mod q
+    P1->>P1: Verify Standard ECDSA Signature (R, s) against Public Key Y
+    P1-->>Core: Return Fully Formed Broadcastable Transaction
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-23.1** | **GG20 Paillier Key Extraction (Alpha-Ray Attack)** | Adversary sends malformed zero-knowledge proofs during signing, slowly extracting the honest party's private share bit-by-bit. | Ban legacy GG18/GG20 protocols; mandate CGGMP21 with strict zero-knowledge proof range checks and non-malleability proofs. | NIST SP 800-56A; DORA Art. 9 |
+| **TH-23.2** | **Denial of Service via Anonymous Abort** | Compromised MPC party sends invalid signature shares, halting interbank DvP settlement without revealing their identity. | Enforce CGGMP21 / FROST identifiable aborts: the protocol outputs a mathematical proof identifying the specific rogue participant for immediate ejection. | DORA Art. 11 (Business Continuity); CPMI-IOSCO Principle 8 |
+| **TH-23.3** | **Slow-Moving APT Share Theft (Multi-Year Intrusion)** | Attacker breaches Node 1 in Year 1 and Node 2 in Year 2, eventually accumulating $t$ shares to reconstruct the master key. | Implement automated Proactive Secret Sharing (DKG Resharing) every 24 hours; old shares become completely incompatible with new ones. | CCSS Level 3 (Proactive Key Refresh); ISO/IEC 27001 A.8.24 |
+| **TH-23.4** | **Replay / Nonce Reuse in FROST / CGGMP21** | Flawed pre-computation queue reuses an ephemeral nonce $(R)$ across two different transactions, instantly exposing the private share $w_i$. | Enforce hardware-enforced monotonic state flags: ephemeral nonces are permanently zeroized in memory immediately upon consumption. | FIPS 140-3 Section 7.9; RFC 6979 |
+| **TH-23.5** | **Inter-MPC Man-in-the-Middle (MitM) Tampering** | Adversary injects manipulated share exchange packets over the P2P network, corrupting the aggregated signature. | Enforce mutual TLS (mTLS) with static certificate pinning and wire-level packet signing between all MPC nodes. | NIST CSF PR.PT-4; DORA Art. 9 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Review this checklist when evaluating MPC-TSS custody architectures:
+
+- [ ] **Modern Protocol Mandate:** Is the MPC platform utilizing modern state-of-the-art protocols with Identifiable Aborts (CGGMP21 for ECDSA, FROST for Schnorr), and have legacy GG18/GG20 libraries been strictly deprecated?
+- [ ] **Hardware-Anchored MPC Nodes:** Are MPC key shares stored and processed within FIPS 140-3 Level 3 HSMs or Confidential Computing enclaves (AMD SEV-SNP / AWS Nitro Enclaves) rather than raw cloud VM memory?
+- [ ] **Proactive Share Refreshing (Resharing):** Is an automated resharing ceremony executed periodically (e.g., daily or weekly) to render stolen historical key shares useless?
+- [ ] **Identifiable Abort Telemetry:** Is the MPC coordination service integrated with the SOC to automatically flag, alert on, and isolate any node that triggers an identifiable abort during signing?
+- [ ] **Nonce Destruction Verification:** Does the presignature queue enforce strict single-use zeroization of ephemeral nonces to prevent private key exposure via nonce reuse?
+- [ ] **Heterogeneous Multi-Cloud Distribution:** Are MPC node instances distributed across at least two independent cloud providers or on-premise data centers to prevent single-provider compromise?

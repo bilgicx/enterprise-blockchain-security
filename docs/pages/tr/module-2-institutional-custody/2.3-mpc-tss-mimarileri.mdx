@@ -1,0 +1,187 @@
+---
+title: "Ünite 2.3: MPC-TSS Mimarileri (CGGMP21, FROST)"
+description: "Çok Taraflı Hesaplama ve Eşik İmza Şemaları (MPC-TSS): Dağıtık Anahtar Üretimi (DKG), modern protokoller (CGGMP21, FROST), tanımlanabilir iptaller (identifiable aborts), HSM vs. MPC karşılaştırması ve hibrit mimariler."
+module: 2
+unit: "2.3"
+language: "tr"
+---
+
+# Ünite 2.3: MPC-TSS Mimarileri (CGGMP21, FROST)
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+On yıllardır dijital varlık saklamacılığı temel bir açmazla karşı karşıyaydı: Özel anahtarları tek bir fiziksel Donanımsal Güvenlik Modülü (HSM) içinde tutmak **Tek Hata Noktası (SPOF)** yaratırken; akıllı kontrat çoklu imzaları (örneğin Safe / Gnosis Safe) yüksek zincir üstü gas maliyetlerine yol açmakta, zincirler arası taşınabilirliği engellemekte ve bankanın imzacılarının yönetim yapısını kamuya sızdırmaktadır.
+
+**Çok Taraflı Hesaplama ve Eşik İmza Şemaları (MPC-TSS)** bu açmazı kökünden çözer. MPC-TSS mimarisinde:
+- Özel anahtar **hiçbir zaman, hiçbir sunucuda veya bellekte tek parça halinde var olmaz**; ne üretim anında, ne depolamada, ne de imzalama sırasında bir araya getirilir.
+- Belirli bir eşikteki ($t$-of-$n$) bağımsız hesaplama düğümü, kriptografik olarak güvenli bir eşler arası ağ üzerinden etkileşime girerek standart ve geçerli bir dijital imza üretir.
+- Blokzincir açısından bakıldığında üretilen imza, tek bir anahtarla atılmış sıradan bir 64 baytlık ECDSA $(r, s)$ veya Schnorr imzasıdır; zincir üzerinde sıfır ek gas maliyeti yaratır ve imza onay eşiğini (quorum) dış gözlemcilere karşı tamamen gizler.
+
+Bu ünite; modern eşik kriptografi protokollerini (**ECDSA için CGGMP21 ve Schnorr/Ed25519 için FROST**), tanımlanabilir iptal (identifiable abort) mekanizmalarını ve regüle kurumların zorunlu kıldığı **Hibrit HSM Destekli MPC Mimarilerini** inceler.
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 Dağıtık Anahtar Üretimi (DKG): Matematiksel Mekanizma
+
+Güvenilir bir dağıtıcının anahtarı üretip parçaladığı Shamir Gizli Paylaşımının (SSS) aksine, **Dağıtık Anahtar Üretimi (DKG)** protokolünde hiçbir taraf özel anahtarın tamamını asla öğrenemez.
+
+$n$ katılımcı ($P_1, \dots, P_n$) arasındaki bir $(t, n)$-eşik DKG protokolünde:
+1. Her bir $P_i$ tarafı, asal alan $\mathbb{F}_q$ üzerinde $t - 1$ dereceli rastgele bir gizli polinom $f_i(x)$ seçer:
+   $$f_i(x) = a_{i,0} + a_{i,1} x + a_{i,2} x^2 + \dots + a_{i,t-1} x^{t-1} \pmod q$$
+   Burada $a_{i,0} = x_i$, $P_i$ tarafının gizli anahtar katkısıdır.
+2. $P_i$, polinom katsayılarının açık taahhütlerini hesaplar ve ağa yayınlar:
+   $$A_{i,k} = g^{a_{i,k}} \quad (k = 0, \dots, t-1 \text{ için})$$
+3. $P_i$, şifreli ve kimlik doğrulamalı kanal üzerinden $P_j$ tarafına $s_{i,j} = f_i(j)$ alt payını gizlice iletir.
+4. Her $P_j$ tarafı, aldığı payları açık taahhütler üzerinden matematiksel olarak doğrular:
+   $$g^{s_{i,j}} \stackrel{?}{=} \prod_{k=0}^{t-1} (A_{i,k})^{j^k}$$
+5. Tüm paylar doğrulandıktan sonra, küresel açık anahtar $Y$ sıfırıncı indeks taahhütlerinin çarpımı olarak türetilir:
+   $$Y = \prod_{i=1}^n A_{i,0} = g^{\sum_{i=1}^n x_i} = g^x$$
+
+Ana özel anahtar $x = \sum_{i=1}^n x_i$ evrende hiç kimse tarafından bilinmez, ancak her katılımcı $w_i = \sum_{j=1}^n s_{j,i}$ şeklinde geçerli bir özel paya sahip olur.
+
+---
+
+### 2.2 Protokol Evrimi: GG20 vs. CGGMP21 vs. FROST
+
+Eşik kriptografi protokolleri son on yılda köklü bir evrim geçirmiştir:
+
+```text
+Esik Kriptografi Protokol Nesilleri:
+├── 1. Nesil (Lindell17, Gennaro-Goldfeder GG18/GG20)
+│   ├── Paillier toplamalı homomorfik şifreleme ve karmaşık sıfır bilgi ispatlarına dayanır.
+│   ├── Kritik Zafiyetler: Alpha-Ray / T-Chest saldırıları (hatalı Paillier anahtarlarıyla pay çalma).
+│   └── Ölümcül Kusur: "Tanımlanabilir İptal" (Identifiable Abort) eksikliği (sabotajcıyı tespit edememe).
+└── 2. Nesil / Modern Kurumsal Standartlar
+    ├── CGGMP21 (Canetti-Garg-Gennaro-Mancini-Pujol 2021)
+    │   ├── ECDSA (secp256k1) için endüstri standardı.
+    │   ├── Tanımlanabilir İptal (Identifiable Abort): Kötü niyetli tarafı anında ispatlayıp ihraç eder.
+    │   └── Nonce ön işleme: Çevrimiçi imzalama süresini tek bir tura (< 50ms) indirir.
+    └── FROST (Flexible Round-Optimized Schnorr Threshold - Komlo & Goldberg 2020)
+        ├── Schnorr / Ed25519 imzaları için altın standart.
+        ├── Olağanüstü hızlı: 2 turlu çevrimiçi imzalama (veya tek kullanımlık ön işlemeyle 1 tur).
+        └── Paillier yükünden tamamen arınmış, iptal kilitlenmelerine karşı bağışık matematiksel yapı.
+```
+
+Aşağıdaki karşılaştırma matrisi bu standartların güvenlik ve performans farklarını özetlemektedir:
+
+| Protokol Özelliği | GG20 (Eski Nesil) | CGGMP21 (Modern ECDSA) | FROST (Schnorr / Ed25519) |
+| :--- | :--- | :--- | :--- |
+| **Hedef İmza Tipi** | ECDSA (secp256k1) | ECDSA (secp256k1) | Schnorr (secp256k1 / Ed25519) |
+| **Temel Matematik** | Paillier Homomorfik Şifreleme + ZK | Paillier Homomorfik + Şekillendirilemez ZK | Saf Ayrık Logaritma (Fiat-Shamir) |
+| **Tanımlanabilir İptal** | **YOK** (Sabotajcı tespit edilemez) | **VAR** (Kriptografik suçlu ispatı) | **VAR** (Kötü niyetli düğüm izole edilir) |
+| **Çevrimiçi Tur Sayısı** | 8 ila 9 iletişim turu | 3 tur (Ön işleme ile 1 tur) | 2 tur (Ön işleme ile 1 tur) |
+| **Çevrimiçi Gecikme** | Yüksek (500ms – 2.000ms) | Düşük (Ön imza ile < 50ms) | Ultra Düşük (Ön imza ile < 20ms) |
+| **Kurumsal Tavsiye** | **KULLANIMI YASAKLANDI** | **EVM / Bitcoin İçin ZORUNLU** | **Corda / Modern L2 İçin ZORUNLU** |
+
+---
+
+### 2.3 HSM vs. Akıllı Kontrat Multi-Sig vs. MPC-TSS
+
+Finans kurumları dijital varlık yönetiminde üç temel mimari modeli karşılaştırır:
+
+| Karşılaştırma Boyutu | Fiziksel HSM Kümesi | Akıllı Kontrat Çoklu İmza (Safe) | MPC-TSS (Eşik İmzalar) |
+| :--- | :--- | :--- | :--- |
+| **Anahtarın Konumu** | Fiziksel şasi içinde merkezi olarak durur. | Çok sayıda bağımsız harici anahtar. | Matematiksel olarak bağımsız paylara bölünmüştür. |
+| **Tek Hata Noktası (SPOF)**| Şasi ihlali veya yetkili çalışan hırsızlığı.| $m$ eşiğine kadar anahtar sızıntısı riski. | Saldırganın aynı anda $t$ farklı düğümü ele geçirmesi gerekir. |
+| **Zincir Üstü Ayak İzi** | 1 Standart İmza (Gizli). | Kamuya açık multi-sig işlemleri (Yönetişim kurallarını sızdırır). | **1 Standart İmza (Kesinlikle Gizli).** |
+| **Zincirler Arası Taşınabilirlik**| Tüm blokzincirlerde yerel çalışır. | Sınırlı; her zincire kontrat dağıtımı ve denetimi gerekir. | **Evrensel; akıllı kontratsız tüm zincirlerde çalışır.** |
+| **Gas Maliyetleri** | Standart taban gas. | Yüksek gas (zincir üstü imza doğrulamaları ve çağrılar). | **Standart taban gas (Sıfır ek maliyet).** |
+| **Dinamik Pay Yenileme** | Uygulanamaz (statik anahtarlar). | Zincir üstü yönetişim işlemleri gerektirir. | **Çevrimdışı yeniden paylaşım eski payları geçersiz kılar.** |
+
+---
+
+### 2.4 Hedef Mimari: Hibrit HSM Destekli MPC
+
+MPC yazılımlarını genel bulut ortamlarında (AWS EC2 vb.) korumasız standart sanal makinelerde çalıştırmak ağır bir güvenlik zafiyetidir: Bir hipervizör sıfır gün açığı veya bulut yönetici yetkisinin çalınması, saldırganın $t$ sayıda yazılımsal payı ele geçirmesine yol açabilir.
+
+**DORA Madde 9 & 28** ve **FIPS 140-3** standartlarını karşılamak için bankacılık altyapısı **Hibrit HSM Destekli MPC** mimarisini zorunlu kılar:
+
+```mermaid
+graph TB
+    subgraph Kurum A [Banka Genel Mudurlugu - Veri Merkezi 1]
+        NodeA[MPC Dugumu 1: Koordinasyon Servisi]
+        HSM_A[Tier 0 FIPS 140-3 HSM<br/>w1 Payini Donanimda Saklar]
+        NodeA <-->|PKCS#11 Guvenli Soket| HSM_A
+    end
+
+    subgraph Kurum B [Sube / Kolokasyon - Veri Merkezi 2]
+        NodeB[MPC Dugumu 2: Koordinasyon Servisi]
+        HSM_B[Tier 0 FIPS 140-3 HSM<br/>w2 Payini Donanimda Saklar]
+        NodeB <-->|PKCS#11 Guvenli Soket| HSM_B
+    end
+
+    subgraph Bulut Yalitim [Gizli Bilisim VPC - Coklu Bulut]
+        NodeC[MPC Dugumu 3: Koordinasyon Servisi]
+        Conf_C[Gizli VM: AMD SEV-SNP<br/>w3 Payi Donanim Sifreli RAM'de]
+        NodeC <--> Conf_C
+    end
+
+    NodeA <===>|mTLS Sifreli P2P (Tur 1: Taahhut)| NodeB
+    NodeB <===>|mTLS Sifreli P2P (Tur 2: Pay Degisimi)| NodeC
+    NodeC <===>|mTLS Sifreli P2P (Tur 3: Imza Birlestirme)| NodeA
+
+    NodeA -->|Standart 64B ECDSA Imzasini Yayinlar| Ledger[Konsorsiyum Mutabakat Defteri]
+```
+
+* **Heterojen Dağıtım:** MPC düğümleri farklı tüzel kişiliklere, bağımsız veri merkezlerine ve farklı bulut sağlayıcılarına dağıtılır.
+* **Donanımsal Koruma:** Her bir MPC payı $w_i$, bir HSM veya Gizli Sanal Makine (AMD SEV-SNP / Intel TDX) içinde mühürlenir. İmza parçası hesaplamaları donanım güvenlik sınırının içinde gerçekleşir.
+* **Dinamik Pay Yenileme (Resharing):** Konsorsiyum her 24 saatte bir otomatik DKG yeniden paylaşım protokolü çalıştırır. Defterdeki açık adres değişmez; ancak tüm mevcut paylar matematiksel olarak dönüştürülerek önceki çalınmış olabilecek paylar tamamen geçersiz kılınır.
+
+---
+
+## 3. Referans Mimari: Ön İmzalı CGGMP21 3 Turlu İmzalama Akışı
+
+Aşağıdaki şema, önceden hesaplanmış tek kullanımlık imza değerleri (presignatures) ile yüksek hızlı atomik DvP takaslarında ağ gecikmesinin nasıl sıfırlandığını göstermektedir:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Core as Core Banking Mutabakat Motoru
+    participant P1 as MPC Dugumu 1 (Banka A)
+    participant P2 as MPC Dugumu 2 (Banka B)
+    participant P3 as MPC Dugumu 3 (Bagimsiz Saklamaci)
+
+    Note over P1, P3: Asenkron Cevrimdisi On Isleme (On Imza Fazi)
+    P1->>P2: Nonce Taahhutlerini Yayinla (Tur 1)
+    P2->>P3: Nonce Taahhutlerini Yayinla (Tur 1)
+    P1->>P2: Gecici Gizli Paylari Takas Et (Tur 2)
+    P2->>P3: Gecici Gizli Paylari Takas Et (Tur 2)
+    P1, P2, P3->>P1, P2, P3: Onceden Hesaplanmis Nonce Ikilisini (R, k) Guvenli Kuyrukta Sakla
+
+    Note over Core, P3: Gercek Zamanli Cevrimici Imzalama Fazi (< 50ms)
+    Core->>P1: Odeme Yurume Talimati [Islem Ozeti H]
+    P1->>P2: Kuyruktaki Nonce ile Kismi Imzayi (s1) Yayinla (Tur 3)
+    P2->>P3: Kuyruktaki Nonce ile Kismi Imzayi (s2) Yayinla (Tur 3)
+    P3->>P1: Kuyruktaki Nonce ile Kismi Imzayi (s3) Yayinla (Tur 3)
+    
+    P1->>P1: s = s1 + s2 + s3 mod q Imzasini Birlestir
+    P1->>P1: Standart ECDSA Imzasini (R, s) Acik Anahtar Y ile Dogrula
+    P1-->>Core: Yayina Hazir Imzali Islemi Geri Dondur
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-23.1** | **GG20 Paillier Anahtar Çıkarımı (Alpha-Ray Saldırısı)** | Saldırgan imzalama sırasında bozuk sıfır bilgi ispatları göndererek dürüst tarafın özel payını bit bit sızdırır. | Eski GG18/GG20 kütüphanelerinin yasaklanması; aralık denetimli ve şekillendirilemez ispatlara sahip CGGMP21 zorunluluğu. | NIST SP 800-56A; DORA Madde 9 |
+| **TH-23.2** | **Anonim İptal ile Servis Dışı Bırakma (DoS)** | Ele geçirilmiş bir MPC düğümü geçersiz imza parçaları göndererek kimliğini belli etmeden bankalararası takası kilitler. | CGGMP21 / FROST tanımlanabilir iptal (identifiable abort) mekanizması ile sabotajcının anında tespit edilip ihraç edilmesi. | DORA Madde 11 (İş Sürekliliği); CPMI-IOSCO İlke 8 |
+| **TH-23.3** | **Yavaş İlerleyen APT Pay Hırsızlığı (Çok Yıllı Saldırı)** | Saldırgan 1. yılda Düğüm 1'i, 2. yılda Düğüm 2'yi ele geçirerek zamanla $t$ sayıda payı bir araya getirir. | Her 24 saatte bir otomatik Dinamik Pay Yenileme (DKG Resharing) protokolü çalıştırarak eski payların geçersiz kılınması. | CCSS Seviye 3 (Dinamik Anahtar Yenileme); ISO/IEC 27001 A.8.24 |
+| **TH-23.4** | **FROST / CGGMP21'de Nonce Yeniden Kullanımı** | Hatalı çalışan ön hesaplama kuyruğu aynı geçici $R$ değerini iki farklı işlemde kullanarak özel payı anında deşifre eder. | Donanımsal durum kilitleri ve tüketilen her geçici noncenin bellekte anında tek kullanımlık olarak sıfırlanması (zeroization). | FIPS 140-3 Bölüm 7.9; RFC 6979 |
+| **TH-23.5** | **MPC Düğümleri Arası Ortadaki Adam (MitM) Saldırısı** | Saldırgan P2P ağına sızarak pay değişim paketlerini manipüle eder ve geçersiz imza üretilmesine yol açar. | Tüm MPC düğümleri arasında karşılıklı mTLS sertifika sabitlemesi ve paket seviyesinde imza doğrulaması. | NIST CSF PR.PT-4; DORA Madde 9 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+MPC-TSS saklama tasarımlarını denetlerken bu kontrol listesini uygulayın:
+
+- [ ] **Modern Protokol Zorunluluğu:** Platform tanımlanabilir iptal (identifiable abort) özelliğine sahip modern protokolleri (ECDSA için CGGMP21, Schnorr için FROST) mi kullanıyor? (Eski GG18/GG20 kütüphanelerinin yasaklandığı teyit edildi mi?)
+- [ ] **Donanım Destekli MPC Düğümleri:** MPC anahtar payları, korumasız bulut RAM'i yerine FIPS 140-3 Seviye 3 HSM'lerde veya Gizli Bilişim (AMD SEV-SNP / Nitro) enklavlarında mı işleniyor?
+- [ ] **Otomatik Pay Yenileme (Resharing):** Geçmişte çalınmış olabilecek payları hükümsüz kılmak için periyodik (günlük/haftalık) dinamik yeniden paylaşım çalıştırılıyor mu?
+- [ ] **Tanımlanabilir İptal Telemetrisi:** MPC servisleri, imzalama sırasında protokolü bozan kötü niyetli düğümleri anında tespit edip SOC'a ihraç alarmı gönderecek şekilde entegre edildi mi?
+- [ ] **Tek Kullanımlık Nonce Güvencesi:** Ön imza (presignature) kuyruğu, özel anahtar ifşasını önlemek için tüketilen her noncenin bellekte anında sıfırlanmasını garanti ediyor mu?
+- [ ] **Heterojen Çoklu Bulut Dağıtımı:** MPC düğümleri, tek bir bulut sağlayıcısının kesintisinden veya idari ihlalinden etkilenmemek için en az iki farklı bağımsız sağlayıcıya dağıtıldı mı?

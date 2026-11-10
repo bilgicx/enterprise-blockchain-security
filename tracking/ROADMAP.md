@@ -42,7 +42,7 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | **Unit 2.1** | Key Lifecycle Management & Ceremonies / Kurumsal Anahtar Yaşam Döngüsü | 🟢 | 🟢 | 🟢 | Sprint 3 |
 | **Unit 2.2** | HSM Architectures (FIPS 140-3 L3/L4 & PKCS#11) / HSM Mimarileri ve Eğriler | 🟢 | 🟢 | 🟢 | Sprint 3 |
-| **Unit 2.3** | MPC-TSS Architectures (CGGMP21, FROST) / MPC-TSS ve Dağıtık Anahtar Üretimi | ⚪ | ⚪ | ⚪ | Sprint 3 |
+| **Unit 2.3** | MPC-TSS Architectures (CGGMP21, FROST) / MPC-TSS ve Dağıtık Anahtar Üretimi | 🟢 | 🟢 | 🟢 | Sprint 3 |
 | **Unit 2.4** | Wallet Tiering & Cryptographic Intent Binding / Cüzdan Katmanlaması ve Niyet Doğrulama | ⚪ | ⚪ | ⚪ | Sprint 3 |
 
 ---
