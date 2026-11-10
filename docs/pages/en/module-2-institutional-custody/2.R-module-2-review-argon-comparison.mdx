@@ -1,0 +1,93 @@
+---
+title: "Module 2 Review & Argon Gap Analysis"
+description: "Comparative audit of Module 2 against Argon's original curriculum baseline, detailing architectural enhancements, resolved blind spots, and advanced institutional custody extensions."
+module: 2
+unit: "2.R"
+language: "en"
+---
+
+# Module 2 Review: Argon Gap Analysis & Board Enhancements
+
+## 1. Executive Summary
+
+This review module audits the completed **Module 2 (Institutional Custody & Cryptographic Key Management)** against Argon's baseline curriculum specification. Convening the **`blockchain-security-board`** across Units 2.1–2.4 revealed that while Argon's outline correctly identified fundamental building blocks (Key Ceremonies, HSMs, MPC-TSS, and Wallet Tiering), it treated custody primarily as an IT infrastructure setup rather than an **adversarial cryptographic problem**.
+
+Below is the audit of **what we already changed** during authoring (including our companion runnable Lab 2 implementation), followed by **what the Board recommends doing differently** to harden institutional custody against insider coercion, API manipulation, and cryptographic share extraction.
+
+---
+
+## 2. Delta Matrix: Argon Baseline vs. Implemented Board Architecture
+
+| Unit | Argon Original Scope | Identified Blindspot in Argon Baseline | What We Did Differently (Implemented Changes) |
+| :--- | :--- | :--- | :--- |
+| **Unit 2.1: Key Lifecycle & Ceremonies** | TRNG, Key Ceremony, Shamir's Secret Sharing (SSS), and key destruction. | Overlooked that standard SSS is unverifiable (rogue dealer or corrupted share is discovered only during a disaster, permanently destroying assets); lacked physical TEMPEST shielding. | Replaced basic SSS with **Feldman's Verifiable Secret Sharing (VSS)** with public verification commitments; integrated **NIST SP 800-90B/C TRNG pipelines**; mandated **CCSS Level 3 Faraday clean room protocols**. |
+| **Unit 2.2: HSM Architectures** | On-Premise vs. Cloud HSM (FIPS 140-3 L3/L4), PKCS#11 / KMIP, and secp256k1/Ed25519 support. | Ignored the fatal **Blind Hash Signing** flaw in standard PKCS#11 `C_Sign` (where compromised apps pass arbitrary 32-byte hashes for signature); omitted EVM recovery byte ($v$) and low-$s$ normalizers. | Strictly prohibited blind signing by implementing **What-You-See-Is-What-You-Sign (WYSIWYS) On-Board RLP/EIP-712 Parsing** inside the HSM; established **Hybrid On-Premise + Cloud HSM architecture** under DORA Art. 28. |
+| **Unit 2.3: MPC-TSS Architectures** | Distributed Key Generation (DKG) and threshold signing vs. HSMs. | Did not specify modern protocols; left open the risk of using legacy GG20 (vulnerable to Alpha-Ray key extraction and anonymous abort DoS); overlooked cloud VM RAM sniffing. | Strictly deprecated GG18/GG20; mandated **CGGMP21 (with Identifiable Aborts)** and **FROST**; formalized **Hybrid HSM-Anchored MPC** with automated 24-hour proactive resharing and offline presignature queues. |
+| **Unit 2.4: Wallet Tiering & Policy** | Hot, Warm, Cold, Air-Gapped wallets, quorums, time-locks, and whitelists. | Assumed API requests from Core Banking are trustworthy; if an internal server is breached, attackers modify payment destinations before calling custody APIs. | Invented **End-to-End Cryptographic Intent Binding (FIDO2/WebAuthn hardware tokens signing EIP-712 payloads)**; added 72h timelocked whitelists; built and verified runnable **Lab 2 Test Harness**. |
+
+---
+
+## 3. Board Critique: What Else Should We Do Differently?
+
+Upon evaluating Module 2 against advanced threat intelligence (such as nation-state attacks on crypto custodians and insider coercion scenarios), the Advisory Board identified **four structural extensions** to further harden institutional custody:
+
+```mermaid
+graph TD
+    subgraph Gap 1: Duress Mechanisms
+        DUR[Physical / Coercion Threat<br/>Missing Duress PIN & Silent Asset Freezing]
+    end
+    subgraph Gap 2: Nonce Queue Race
+        NONCE[Presignature Nonce Clashing<br/>Private Key Extraction via Concurrency Race]
+    end
+    subgraph Gap 3: PQC Master Seeds
+        PQC[Post-Quantum Derivation Gap<br/>Missing Hierarchical Deterministic Path for ML-DSA]
+    end
+    subgraph Gap 4: Cross-Border Insolvency
+        INS[Third-Party Share Bail-In<br/>Custodial Insolvency under UCC Art. 12 & MiCA]
+    end
+
+    DUR & NONCE & PQC & INS --> Hardened[Module 2.R Advanced Custody Hardening]
+```
+
+### 3.1 Duress Signatures & Silent Honey-Freezes (Anti-Coercion Protocol)
+* **Why Argon's Baseline Falls Short:** Unit 2.4 assumes human officers act freely. If a rogue actor or armed assailant coerces a treasury officer into physically touching their FIDO2 key, the transaction is authorized.
+* **What We Do Differently:**
+  - Implement a **Duress Credential Pattern**: Officers possess a secondary "Duress Fingerprint / PIN". If entered, the UI appears to execute normally, but the Policy Engine silently flags the transaction as compromised, delays execution by 4 hours, and broadcasts a silent covert distress signal to the SOC and executive security.
+
+### 3.2 High-Concurrency Presignature Race Conditions & Nonce Clashing
+* **Why Argon's Baseline Falls Short:** Unit 2.3 integrates presignature queues $(R, k)$ to achieve sub-50ms signing. However, in high-throughput distributed clusters, if a network race condition causes two worker threads to pop the exact same ephemeral nonce tuple $(R, k)$ for two different payment transactions, **the private key share $w_i$ is instantly exposed through basic linear algebra**:
+  $$s_1 - s_2 = k^{-1} (H_1 - H_2) \implies k = \frac{H_1 - H_2}{s_1 - s_2} \implies w_i = \text{Recovered!}$$
+* **What We Do Differently:**
+  - Mandate **Hardware-Enforced Atomic Monotonic Nonce Deletion**: Presignature queues must utilize single-writer hardware-locked registers where fetching a nonce irrevocably zeroizes it in memory before the signature calculation begins.
+
+### 3.3 Post-Quantum Hierarchical Deterministic (HD) Seed Derivation
+* **Why Argon's Baseline Falls Short:** Units 2.1 and 2.2 rely on BIP-32/BIP-44 elliptic curve key derivation. However, NIST post-quantum algorithms (ML-DSA / FIPS 204) are lattice-based and do not support standard BIP-32 homomorphic child key derivation ($K_{\text{child}} = K_{\text{parent}} + cG$).
+* **What We Do Differently:**
+  - Architect a **Post-Quantum Derivation Tree** using SHAKE-256 / KMAC-based key expansion trees (such as the SLIP-0010 standard for non-secp curves), ensuring institutional cold seeds can deterministically generate both classical and quantum-resistant key pairs from a single root ceremony.
+
+### 3.4 Legal Segregation of Key Shares in Multi-Party Custody (UCC Art. 12 & MiCA)
+* **Why Argon's Baseline Falls Short:** When an institution participates in a multi-bank MPC cluster where third-party trust companies hold shares, *what happens if one of the trust companies declares bankruptcy?* Liquidators might attempt to freeze or claim the key shares as corporate assets.
+* **What We Do Differently:**
+  - Mandate statutory **Bailment and Non-Fungible Custody Agreements** under **MiCA Article 54** and **Uniform Commercial Code (UCC) Article 12 (Controllable Electronic Records)**, legally certifying that MPC shares constitute purely administrative mathematical fragments that never enter the custodian's insolvency estate.
+
+---
+
+## 4. Supplemental Threat & Control Additions (Module 2.R)
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-2R.1** | **Physical Coercion of Treasury Officer** | Assailant forces officer to touch FIDO2 key to authorize an emergency transfer. | Implement Duress PINs/Fingerprints that appear to succeed while silently triggering emergency timelocks and SOC dispatch. | DORA Art. 9; CCSS Level 3 (Physical Security) |
+| **TH-2R.2** | **Presignature Nonce Race Extraction** | Concurrency bug reuses ephemeral nonce tuple $(R, k)$ across two parallel settlement threads, exposing private key. | Deploy atomic single-reader Redis/hardware queues with hardware-enforced memory zeroization upon read. | RFC 6979; FIPS 140-3 Section 7.9 |
+| **TH-2R.3** | **Post-Quantum Derivation Incompatibility** | Migration to NIST FIPS 204 breaks existing BIP-32 wallet recovery trees, leaving quantum assets fragmented. | Implement SLIP-0010 / KMAC-256 tree derivation standard, deriving post-quantum seeds from root ceremony entropy. | NIST FIPS 204; NIST SP 800-108 |
+| **TH-2R.4** | **Third-Party MPC Custodian Insolvency** | Liquidator of an MPC node provider freezes cryptographic shares, locking interbank settlement quorums. | Require statutory UCC Article 12 bailment declarations and maintain automated $t$-of-$n$ recovery without the bankrupt node. | MiCA Art. 54; UCC Art. 12 |
+
+---
+
+## 5. Updated Module 2 Master Sign-Off Checklist
+
+In addition to the checklists in Units 2.1–2.4, verify these four advanced controls before approving institutional custody architectures:
+
+- [ ] **Duress Signaling Protocol:** Does the FIDO2/WebAuthn intent gate support a silent duress trigger that delays payout and alerts the executive security team?
+- [ ] **Atomic Nonce Zeroization:** Is the presignature queue architected with single-use atomic popping to guarantee an ephemeral nonce can never be reused across concurrent threads?
+- [ ] **Post-Quantum Seed Agility:** Does the key generation and recovery architecture support SLIP-0010 / KMAC-based derivation for future NIST FIPS 204 (ML-DSA) signers?
+- [ ] **UCC Article 12 / MiCA Legal Bailment:** Have all third-party MPC share providers executed legally binding agreements certifying that key shares are bankruptcy-remote administrative fragments?

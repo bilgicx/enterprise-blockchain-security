@@ -1,0 +1,93 @@
+---
+title: "Modül 2 İncelemesi ve Argon Fark Analizi"
+description: "Modül 2'nin Argon başlangıç müfredatına karşı denetimi: Uygulanan mimari iyileştirmeler, kapatılan saklama kör noktaları ve ileri seviye kriptografik genişletmeler."
+module: 2
+unit: "2.R"
+language: "tr"
+---
+
+# Modül 2 İncelemesi: Argon Fark Analizi ve Kurul İyileştirmeleri
+
+## 1. Yönetici Özeti (Executive Summary)
+
+Bu inceleme modülü, tamamlanan **Modül 2 (Kurumsal Kriptografi ve Saklama Mimarisi)** içeriğini Argon'un başlangıç müfredat önerisiyle karşılaştırır. Ünite 2.1–2.4 boyunca **`blockchain-security-board`** uzman kurulunun çalıştırılması; Argon'un temel yapı taşlarını (Anahtar Törenleri, HSM'ler, MPC-TSS ve Cüzdan Kademeleri) doğru tespit ettiğini, ancak saklama konusunu hasmane (adversarial) bir siber güvenlik probleminden ziyade standart bir BT altyapı kurulumu gibi ele aldığını ortaya koymuştur.
+
+Aşağıda önce yazım sürecinde ve eşlik eden **Lab 2** kod geliştirmesinde **halihazırda uyguladığımız mimari farklar**, ardından içeriden şantaj/baskı tehditlerine, API manipülasyonuna ve kriptografik pay çıkarımına karşı **Kurulun ek olarak farklı yapılmasını önerdiği 4 ileri seviye kontrol** yer almaktadır.
+
+---
+
+## 2. Fark Matrisi (Delta Matrix): Argon Başlangıç Planı vs. Uygulanan Kurul Mimarisi
+
+| Ünite | Argon Orijinal Kapsamı | Argon Planındaki Kör Noktalar | Ne Farklı Yaptık? (Uygulanan Değişiklikler) |
+| :--- | :--- | :--- | :--- |
+| **Ünite 2.1: Anahtar Yaşam Döngüsü & Törenler** | TRNG, Anahtar Töreni, Shamir Gizli Paylaşımı (SSS) ve anahtar imhası. | Standart SSS'in doğrulanamaz olduğunu atladı (hatalı pay veya bozuk akıllı kart ancak kriz anında fark edilir ve varlıkları kalıcı kilitler); fiziksel TEMPEST yalıtımını unuttu. | Temel SSS yerine açık taahhütlü **Feldman Doğrulanabilir Gizli Paylaşımı (VSS)** zorunlu kılındı; **NIST SP 800-90B/C TRNG entropi hattı** kuruldu; **CCSS Seviye 3 Faraday kafesi protokolleri** tanımlandı. |
+| **Ünite 2.2: HSM Mimarileri** | On-Premise vs. Cloud HSM (FIPS 140-3 L3/L4), PKCS#11 / KMIP ve eğri desteği. | Standart PKCS#11 `C_Sign` arayüzündeki ölümcül **Kör Özet İmzalama (Blind Hash Signing)** zafiyetini atladı (ele geçirilen sunucuların sahte 32 baytlık özet imzalatabilmesi); EVM kurtarma baytı ($v$) ve düşük-$s$ normalizasyonunu unuttu. | Donanım içinde **Ne Görüyorsan Onu İmzala (WYSIWYS) RLP/EIP-712 Ayrıştırması** zorunlu tutularak kör imzalama yasaklandı; DORA Madde 28 uyumlu **Hibrit Kurum İçi + Bulut HSM mimarisi** kuruldu. |
+| **Ünite 2.3: MPC-TSS Mimarileri** | Dağıtık Anahtar Üretimi (DKG) ve eşik imzalama vs. HSM karşılaştırması. | Modern protokolleri belirtmedi; Alpha-Ray saldırısına ve anonim DoS sabotajına açık eski GG20 kullanım riskini açıkta bıraktı; bulut VM bellek sızıntısını göz ardı etti. | GG18/GG20 yasaklandı; **CGGMP21 (Tanımlanabilir İptal - Identifiable Aborts ile)** ve **FROST** zorunlu kılındı; 24 saatlik dinamik pay yenileme (resharing) ve ön imza kuyruklarına sahip **Hibrit HSM Destekli MPC** tanımlandı. |
+| **Ünite 2.4: Cüzdan Katmanlama & Politika** | Sıcak, Ilık, Soğuk, Hava Boşluklu cüzdanlar, onay eşikleri, zaman kilitleri ve beyaz listeler. | Core Banking'den gelen API çağrılarının güvenilir olduğunu varsaydı; iç sunucu ele geçirilirse saldırganın ödeme hedefini saklama API'sine göndermeden önce değiştirebileceğini atladı. | **Uçtan Uca Kriptografik Niyet Bağlama (FIDO2/WebAuthn donanım tokenı ile EIP-712 imzası)** geliştirildi; 72 saat timelocklu beyaz liste eklendi; çalıştırılabilir **Lab 2 Doğrulama Paketi** inşa edildi. |
+
+---
+
+## 3. Kurul Eleştirisi: Başka Neyi Farklı Yapmalıyız?
+
+Modül 2'yi kurumsal kripto saklamacılarına yönelik gelişmiş tehdit istihbaratıyla (devlet destekli APT gruplarının taktikleri ve fiziksel şantaj/baskı senaryoları) yeniden değerlendiren Danışma Kurulu, kurumsal saklama mimarisini daha da güçlendirecek **dört yapısal ekleme** belirlemiştir:
+
+```mermaid
+graph TD
+    subgraph Bosluk 1: Fiziki Baski Mekanizmasi
+        DUR[Fiziki Tehdit ve Santaj<br/>Duress PIN ve Sessiz Varlik Dondurma Eksikligi]
+    end
+    subgraph Bosluk 2: Nonce Yaris Durumu
+        NONCE[On Imza Nonce Cakismasi<br/>Es Zamanlilik Yarisinda Ozel Anahtar Cikarimi]
+    end
+    subgraph Bosluk 3: Kuantum Sonrasi Tohum
+        PQC[Kuantum Sonrasi Turetme Boslugu<br/>ML-DSA Icin Hiyerarsik Deterministik Yol Eksikligi]
+    end
+    subgraph Bosluk 4: Sinir Otesi Iflas
+        INS[Ucuncu Taraf Paylarina El Koyma<br/>UCC Madde 12 ve MiCA Kapsaminda Saklama Iflasi]
+    end
+
+    DUR & NONCE & PQC & INS --> Hardened[Modül 2.R Ileri Seviye Saklama Guclendirmesi]
+```
+
+### 3.1 Şantaj/Baskı İmzaları ve Sessiz Varlık Dondurma (Duress / Anti-Coercion Protokolü)
+* **Argon Planı Neden Yetersiz Kaldı:** Ünite 2.4, hazine görevlilerinin her zaman özgür iradeleriyle işlem yaptığını varsayar. Bir tehdit aktörü veya silahlı saldırgan görevliyi FIDO2 anahtarına dokunmaya zorlarsa (fiziki baskı/şantaj), işlem onaylanır.
+* **Neyi Farklı Yapıyoruz:**
+  - **Şantaj/Baskı Kimlik Bilgisi (Duress Credential) Deseni** uygulanmalıdır: Görevlilerin ikinci bir "Baskı Parmak İzi / PIN'i" bulunur. Bu girildiğinde ekran normal onaylanmış gibi davranır ancak Politika Motoru işlemi arka planda sessizce "şüpheli" işaretler, yürütmeyi 4 saat geciktirir ve SOC'a ile fiziksel güvenlik ekiplerine gizli acil durum çağrısı iletir.
+
+### 3.2 Yüksek Eşzamanlılıkta Ön İmza Yarış Durumu (Nonce Clashing)
+* **Argon Planı Neden Yetersiz Kaldı:** Ünite 2.3, milisaniyelik imzalama için ön imza kuyrukları $(R, k)$ kullanır. Ancak yüksek işlem hacimli dağıtık kümelerde, eşzamanlı iki iş parçacığı bir ağ yarış durumu nedeniyle aynı tek kullanımlık nonce ikilisini $(R, k)$ iki farklı transfer için çekerse, **özel anahtar payı $w_i$ basit doğrusal cebirle anında deşifre olur**:
+  $$s_1 - s_2 = k^{-1} (H_1 - H_2) \implies k = \frac{H_1 - H_2}{s_1 - s_2} \implies w_i = \text{Çalındı!}$$
+* **Neyi Farklı Yapıyoruz:**
+  - **Donanım Destekli Atomik Tek Kullanımlık Nonce Silme**: Ön imza kuyrukları, tek yazıcılı ve donanımsal kilitli kayıtlar kullanmalı; bir nonce okunduğu anda imza hesabı başlamadan önce bellekte atomik olarak geri dönülemez biçimde sıfırlanmalıdır (zeroize edilmelidir).
+
+### 3.3 Kuantum Sonrası Hiyerarşik Deterministik (HD) Tohum Türetimi
+* **Argon Planı Neden Yetersiz Kaldı:** Ünite 2.1 ve 2.2, BIP-32/BIP-44 eliptik eğri türetimine dayanır. Ancak NIST kuantum sonrası standartları (ML-DSA / FIPS 204) kafes tabanlıdır (lattice-based) ve standart homomorfik çocuk anahtar türetimini ($K_{\text{çocuk}} = K_{\text{ebeveyn}} + cG$) desteklemez.
+* **Neyi Farklı Yapıyoruz:**
+  - SHAKE-256 / KMAC tabanlı anahtar genişletme ağaçları (secp dışı eğriler için SLIP-0010 standardı gibi) kullanılarak **Kuantum Sonrası Türetim Ağacı** tasarlanmalı; böylece tek bir kök tören tohumundan hem klasik hem kuantum dayanıklı anahtarlar türetilebilmelidir.
+
+### 3.4 Çok Taraflı Saklamada Payların Hukuki İflas Yalıtımı (UCC Madde 12 ve MiCA)
+* **Argon Planı Neden Yetersiz Kaldı:** Bankanın üçüncü taraf saklama şirketleriyle ortak MPC kümesi işlettiği senaryoda, *saklamacılardan biri iflas ederse ne olur?* İflas masası tasfiye memurları bu anahtar paylarını saklamacının kurumsal mülkiyeti sayarak dondurmaya çalışabilir.
+* **Neyi Farklı Yapıyoruz:**
+  - **MiCA Madde 54** ve **ABD Tekdüze Ticaret Kanunu (UCC) Madde 12 (Kontrol Edilebilir Elektronik Kayıtlar)** kapsamında yasal **Yedieminlik (Bailment) Sözleşmeleri** imzalanmalı; MPC paylarının saklamacının iflas masasına giremeyecek idari matematiksel parçalar olduğu yasal olarak tescillenmelidir.
+
+---
+
+## 4. Ek Tehdit ve Kontrol Matrisi (Modül 2.R)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-2R.1** | **Hazine Görevlisine Fiziki Şantaj / Zorlama** | Saldırgan görevliyi FIDO2 anahtarına basmaya zorlayarak yüklü miktarda acil transfer yaptırır. | Başarılı gibi görünen ancak işlemi 4 saat geciktirip SOC'a gizli acil durum sinyali yollayan Şantaj PIN/Parmak İzi kullanımı. | DORA Madde 9; CCSS Seviye 3 (Fiziki Güvenlik) |
+| **TH-2R.2** | **Ön İmza Nonce Çakışması ile Anahtar Çıkarımı** | Eşzamanlılık böceği geçici $(R, k)$ ikilisini iki paralel takas işleminde kullanarak özel anahtarı açığa çıkarır. | Okunduğu anda bellekte tek kullanımlık donanımsal sıfırlama (zeroize) yapan atomik tek okuyuculu kuyruk mimarisi. | RFC 6979; FIPS 140-3 Bölüm 7.9 |
+| **TH-2R.3** | **Kuantum Sonrası Türetim Uyumsuzluğu** | NIST FIPS 204'e geçiş mevcut BIP-32 cüzdan kurtarma ağaçlarını bozar; kuantum varlıkları parçalanır. | Kök tören entropisinden kuantum sonrası tohumlar türeten SLIP-0010 / KMAC-256 ağaç türetim standartlarının uygulanması. | NIST FIPS 204; NIST SP 800-108 |
+| **TH-2R.4** | **Üçüncü Taraf MPC Saklamacısının İflası** | MPC düğüm sağlayıcısının iflas memuru kriptografik payları dondurarak bankalararası takas onay eşiğini kilitler. | UCC Madde 12 yedieminlik beyanları imzalamak ve iflas eden düğüm olmaksızın otomatik $t$-of-$n$ yeniden yapılandırma sağlamak. | MiCA Madde 54; UCC Madde 12 |
+
+---
+
+## 5. Güncellenmiş Modül 2 Baş Mimar Onay Kontrol Listesi
+
+Ünite 2.1–2.4'teki kontrol listelerine ek olarak, güvenlik mimarları Modül 2 saklama onayını kapatmadan önce şu dört kontrolü doğrulamalıdır:
+
+- [ ] **Şantaj/Baskı Sinyal Protokolü:** FIDO2/WebAuthn niyet geçidi, transferi geciktirip fiziksel güvenlik ve SOC ekiplerine sessiz alarm gönderen bir baskı (duress) tetikleyicisine sahip mi?
+- [ ] **Atomik Nonce Sıfırlama Garantisi:** Ön imza (presignature) kuyruğu, tek kullanımlık geçici nonceların eşzamanlı iş parçacıklarında mükerrer kullanımını donanımsal olarak engelliyor mu?
+- [ ] **Kuantum Sonrası Tohum Çevikliği:** Anahtar üretim ve kurtarma mimarisi, gelecekteki NIST FIPS 204 (ML-DSA) imzalayıcıları için SLIP-0010 / KMAC tabanlı türetimi destekliyor mu?
+- [ ] **UCC Madde 12 / MiCA Hukuki Yalıtımı:** Tüm üçüncü taraf MPC pay sağlayıcıları, anahtar paylarının iflas masasına takılmayacak idari parçalar olduğunu tescilleyen bağlayıcı sözleşmeleri imzaladı mı?
