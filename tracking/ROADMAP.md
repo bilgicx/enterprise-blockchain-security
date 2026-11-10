@@ -43,7 +43,7 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | **Unit 2.1** | Key Lifecycle Management & Ceremonies / Kurumsal Anahtar Yaşam Döngüsü | 🟢 | 🟢 | 🟢 | Sprint 3 |
 | **Unit 2.2** | HSM Architectures (FIPS 140-3 L3/L4 & PKCS#11) / HSM Mimarileri ve Eğriler | 🟢 | 🟢 | 🟢 | Sprint 3 |
 | **Unit 2.3** | MPC-TSS Architectures (CGGMP21, FROST) / MPC-TSS ve Dağıtık Anahtar Üretimi | 🟢 | 🟢 | 🟢 | Sprint 3 |
-| **Unit 2.4** | Wallet Tiering & Cryptographic Intent Binding / Cüzdan Katmanlaması ve Niyet Doğrulama | ⚪ | ⚪ | ⚪ | Sprint 3 |
+| **Unit 2.4** | Wallet Tiering & Cryptographic Intent Binding / Cüzdan Katmanlaması ve Niyet Doğrulama | 🟢 | 🟢 | 🟢 | Sprint 3 |
 
 ---
 
@@ -95,7 +95,7 @@ This document tracks delivery progress for all curriculum units (dual-language E
 
 | Lab ID | Name | Focus | Stack | Status |
 | :--- | :--- | :--- | :--- | :---: |
-| **Lab 2** | `lab-02-mpc-intent-binding` | Cryptographic Intent Binding & MPC Signing Policy | Python / WebAuthn / MPC Mock | ⚪ |
+| **Lab 2** | `lab-02-mpc-intent-binding` | Cryptographic Intent Binding & MPC Signing Policy | Python / WebAuthn / MPC Mock | 🟢 |
 | **Lab 3** | `lab-03-besu-sentry-cluster` | 4-Node Besu Cluster with Sentry Node & mTLS | Docker Compose / Hyperledger Besu | ⚪ |
 | **Lab 4** | `lab-04-erc3643-verification` | ERC-3643 Compliance Token Invariant Testing & Halmos | Foundry / Solidity / Halmos | ⚪ |
 | **Lab 6** | `lab-06-siem-circuit-breaker` | Mempool Anomaly Ingestion & Automated Circuit Breaker | Python / OpenSearch / Web3.py | ⚪ |

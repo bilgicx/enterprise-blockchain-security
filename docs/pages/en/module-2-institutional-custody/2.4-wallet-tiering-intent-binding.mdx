@@ -1,0 +1,226 @@
+---
+title: "Unit 2.4: Wallet Tiering & Cryptographic Intent Binding"
+description: "Architecting multi-tier institutional wallets (Cold, Warm, Hot), declarative cryptographic policy engines, and eliminating API compromise via End-to-End Cryptographic Intent Binding."
+module: 2
+unit: "2.4"
+language: "en"
+---
+
+# Unit 2.4: Wallet Tiering & Cryptographic Intent Binding
+
+## 1. Executive Summary & Business Context
+
+In wholesale digital asset banking, treasury operations must balance two competing objectives: **instant operational liquidity** for continuous interbank clearing versus **absolute defense against catastrophic key compromise**. 
+
+Exposing an institution's entire digital asset reserve to programmatic, automated signing systems creates an unacceptable vulnerability. Conversely, locking 100% of liquidity behind multi-day physical vault ceremonies paralyzes settlement operations.
+
+To resolve this trade-off, institutional custody architectures implement two foundational structural controls:
+1. **The 3-Tier Wallet Allocation Model:** Stratifying reserves across **Cold (Vault/Air-Gapped)**, **Warm (Treasury/MPC Quorum)**, and **Hot (Automated Micro-Liquidity)** pools governed by automated rebalancing rules.
+2. **End-to-End Cryptographic Intent Binding:** Defeating the primary attack vector against institutional signers: Core Banking API hijacking. By requiring client-side hardware tokens (FIDO2/WebAuthn) to sign canonical transaction payloads *before* they enter the signing pipeline, the institution guarantees that an attacker who compromises intermediate servers cannot trick the HSM or MPC cluster into signing fraudulent transfers.
+
+This unit deconstructs wallet tiering mechanics, declarative policy engines, and the technical specification for cryptographic intent binding.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 The 3-Tier Institutional Wallet Model
+
+Financial institutions distribute digital asset liquidity across three operational tiers to minimize the blast radius of any single breach:
+
+```text
+Institutional Wallet Tier Allocation:
+┌────────────────────────────────────────────────────────────────────────┐
+│ Cold Vault Tier (85% – 95% of Total Balance)                           │
+│ Multi-jurisdiction air-gapped HSMs / Offline VSS shares.               │
+│ Purpose: Long-term strategic reserves, balance sheet capital.          │
+│ Governance: Executive multi-signature, physical vault access, 24-48h. │
+└────────────────────────────────────┬───────────────────────────────────┘
+                                     │ Periodic Rebalancing / Sweeps
+┌────────────────────────────────────▼───────────────────────────────────┐
+│ Warm Treasury Tier (5% – 14% of Total Balance)                         │
+│ Multi-institution MPC-TSS cluster (CGGMP21) + Hardware Enclaves.       │
+│ Purpose: Scheduled interbank clearing, DvP settlement, bulk payments.  │
+│ Governance: 4-eyes Maker-Checker + FIDO2 Intent Binding, 15-60m delay. │
+└────────────────────────────────────┬───────────────────────────────────┘
+                                     │ Automated Refill / Overflow Sweep
+┌────────────────────────────────────▼───────────────────────────────────┐
+│ Hot Operational Tier (< 1% – 2% of Total Balance)                      │
+│ Automated machine-signed HSM / ephemeral cloud keys.                   │
+│ Purpose: Instant retail withdrawals, gas fee refuels, micro-transfers. │
+│ Governance: Hard velocity caps, strict address whitelists, zero delay. │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Rebalancing and Liquidity Sweep Mechanics:
+* **High-Water Mark (Drain Protection):** If the Hot wallet balance exceeds 2% of total reserves (e.g., due to incoming client deposits), an automated cron daemon triggers an immediate, unpermissioned sweep transaction sending excess funds down to the Warm treasury address.
+* **Low-Water Mark (Refill Protocol):** When the Hot wallet balance drops below operational minimums, a refill request is queued. Refills from Warm to Hot require human treasury authorization with cryptographic intent validation.
+
+---
+
+### 2.2 The Cryptographic Policy Engine Architecture
+
+The **Cryptographic Policy Engine** is an independent, tamper-resistant gatekeeper positioned directly in front of the HSM or MPC signing core. It evaluates every proposed transaction against deterministic institutional rules:
+
+```text
+Policy Engine Verification Pipeline:
+1. Whitelist Verification: Is destination address in the pre-approved counterparty registry?
+   └── Rule: Newly added whitelist addresses enforce a mandatory 72-hour timelock delay.
+2. Velocity Limits: Does this transfer exceed the hourly or 24-hour cumulative rolling cap?
+   └── Example: Max 5,000,000 EUR per rolling 60-minute window for Warm tier.
+3. Amount Threshold & Quorum Escalation:
+   ├── Tier A (< 100k EUR): 2-of-3 Treasury Operations Signatures.
+   ├── Tier B (100k – 1M EUR): 3-of-5 Signatures including Risk Officer.
+   └── Tier C (> 1M EUR): 4-of-6 Signatures including Chief Risk Officer + 2-hour timelock.
+4. Sanctions & AML Screening: Real-time query to on-chain compliance oracle (TRM / Chainalysis).
+```
+
+If any policy rule fails, the Policy Engine drops the request and dispatches a high-priority alert to the SOC. **The payload never reaches the HSM or MPC cluster.**
+
+---
+
+### 2.3 The Core Banking API Compromise Problem
+
+In conventional architectures, an application server inside the Core Banking network constructs the transaction and calls the custody signing API:
+
+$$\text{Core Banking Server} \xrightarrow{\text{JSON-RPC}} \text{Custody Engine} \xrightarrow{\text{PKCS\#11}} \text{HSM} \to \text{Signed Transaction}$$
+
+#### The Attack Vector:
+If an attacker compromises the Core Banking server (via credential theft, remote code execution, or insider sabotage), the attacker can modify the recipient address in the API payload from `Bank_B` to `Attacker_Wallet`. Because the API request originates from a trusted internal IP address with valid server-to-server TLS certificates, the custody engine executes the policy checks, passes the payload to the HSM, and broadcasts the fraudulent payment.
+
+---
+
+### 2.4 End-to-End Cryptographic Intent Binding (FIDO2 / WebAuthn)
+
+To neutralize intermediate server compromise, the architecture enforces **End-to-End Cryptographic Intent Binding**. The approval authority is bound directly to a physical hardware token (YubiKey / smart card) possessed by the human treasury officer.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Officer as Treasury Officer (Maker / Checker)
+    participant UI as Treasury Workstation (Clean Client)
+    participant Core as Core Banking Application Server (Untrusted Intermediate)
+    participant Gate as Policy Engine & Intent Gate
+    participant MPC as Tier 0 MPC / HSM Signing Cluster
+
+    Note over Officer, UI: Phase 1: Cryptographic Intent Generation
+    Officer->>UI: Review Settlement Order (Bank B, 5,000,000 EUR)
+    UI->>UI: Construct Canonical EIP-712 Intent Struct (To, Amount, Nonce, Expiry)
+    UI->>Officer: Prompt Hardware FIDO2 Touch
+    Officer->>UI: Physical Touch on Hardware Security Key
+    UI->>UI: Generate Intent Signature: Sig_Intent = Sign_FIDO2(Hash(IntentStruct))
+
+    Note over UI, Gate: Phase 2: Traversal across Untrusted Servers
+    UI->>Core: Submit Payment Payload + Sig_Intent + Signer Certificate
+    Core->>Core: [Compromised Server Attempts to Modify Recipient to Attacker]
+    Core->>Gate: Forward Manipulated Payload to Policy Engine
+
+    Note over Gate, MPC: Phase 3: Cryptographic Intent Verification
+    Gate->>Gate: Verify Sig_Intent against Registered Officer Public Key
+    alt Payload was altered by Core Banking Server
+        Gate--xGate: Signature Verification FAILS! Hash Mismatch!
+        Gate-->>Gate: Emit High-Priority SOC Tamper Alarm & Drop Request
+    else Payload matches original human intent
+        Gate->>Gate: Evaluate Velocity Limits & Whitelists
+        Gate->>MPC: Release Payload to MPC Cluster for Final On-Chain Signing
+        MPC-->>Gate: Return Standard Broadcastable Blockchain Transaction
+    end
+```
+
+#### Canonical Intent Structure (EIP-712 Standard):
+```json
+{
+  "types": {
+    "EIP712Domain": [
+      {"name": "name", "type": "string"},
+      {"name": "version", "type": "string"},
+      {"name": "chainId", "type": "uint256"},
+      {"name": "verifyingContract", "type": "address"}
+    ],
+    "SettlementIntent": [
+      {"name": "operatorId", "type": "string"},
+      {"name": "destination", "type": "address"},
+      {"name": "amount", "type": "uint256"},
+      {"name": "assetId", "type": "string"},
+      {"name": "nonce", "type": "uint256"},
+      {"name": "expirationTimestamp", "type": "uint64"}
+    ]
+  },
+  "primaryType": "SettlementIntent",
+  "domain": {
+    "name": "Institutional Settlement Gateway",
+    "version": "1.0",
+    "chainId": 1,
+    "verifyingContract": "0x1234567890123456789012345678901234567890"
+  },
+  "message": {
+    "operatorId": "TREASURY_OFFICER_04",
+    "destination": "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+    "amount": "5000000000000000000",
+    "assetId": "EUR-TOKEN",
+    "nonce": 1042,
+    "expirationTimestamp": 1731283200
+  }
+}
+```
+
+Because the hardware key signs the hash of the exact parameters viewed by the human officer, **any modification of the recipient address, amount, or chain ID by an intermediate server breaks the signature**, rendering automated payload manipulation impossible.
+
+---
+
+## 3. Reference Architecture: Institutional Custody Flow
+
+The following diagram illustrates the complete, integrated custody architecture connecting treasury workstations to the on-chain settlement network:
+
+```mermaid
+graph TB
+    subgraph Corporate Banking Perimeter
+        Officer[Treasury Signatory] -->|FIDO2 USB Touch| WS[Hardened Workstation]
+        WS -->|Signed Intent Envelope| ESB[Core Banking ESB / API]
+    end
+
+    subgraph Security Enclave: Policy Gate [Tier 3 Boundary]
+        ESB -->|API Instruction| Gate[Intent Verification Gate]
+        Gate -->|Verify FIDO2 Cert| Registry[(Authorized Signer PKI)]
+        Gate -->|Evaluate Rules| Policy[Declarative Policy Engine]
+        Policy --> LimitDB[(Velocity & Whitelist State)]
+    end
+
+    subgraph Tier 0: HSM / MPC Cluster [Ultra-Secure Zone]
+        Policy -->|Approved Payload + Authorization Ticket| MPC[CGGMP21 MPC Signing Nodes]
+        MPC --> HSM[FIPS 140-3 Hardware Key Shares]
+    end
+
+    subgraph Tier 2: DMZ Relay
+        MPC -->|Assembled Signed Tx| Relayer[P2P Transaction Relayer]
+        Relayer --> Ledger[Consortium Settlement Ledger]
+    end
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class Gate,Policy,MPC,HSM secure;
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-24.1** | **Core Banking API Payload Tampering** | Attacker compromises the intermediate payment server, rewriting the destination address before calling custody APIs. | Enforce End-to-End Cryptographic Intent Binding (FIDO2/WebAuthn); verify client-side EIP-712 intent signature at Policy Engine. | DORA Art. 9; NIST CSF PR.AC-6 |
+| **TH-24.2** | **Hot Wallet Liquidity Drainage** | Vulnerability in automated withdrawal service allows rapid drain of operational hot wallet. | Enforce strict rolling velocity limits (e.g., max 50k EUR/hr); automated sweep-down to cold vaults when balance exceeds threshold. | CCSS Level 3 (Hot Wallet Controls); ISO 27001 A.8.24 |
+| **TH-24.3** | **Unapproved Counterparty Transfer** | Rogue employee attempts to send institutional funds to an unvetted secondary exchange or personal account. | Enforce mandatory address whitelisting with a non-bypassable 72-hour timelock and dual-executive approval for address additions. | MiCA Art. 54; FATF Recommendation 16 |
+| **TH-24.4** | **Replay of Expired Intent Signatures** | Attacker intercepts a valid FIDO2 intent signature and resubmits it repeatedly to execute duplicate payments. | Enforce strictly incrementing nonces and short expiration timestamps ($\le 15$ minutes) inside the signed intent struct. | ISO/IEC 27001 A.8.15; NIST SP 800-63B |
+| **TH-24.5** | **Emergency Threshold Escalation Bypass** | Adversary splits a 10M EUR transfer into twenty 500k EUR transfers to avoid Tier C executive quorum rules. | Implement cumulative rolling-window aggregation in the Policy Engine that calculates velocity across all child accounts. | DORA Art. 10 (Detection of Anomalies); BCBS Operational Risk |
+
+---
+
+## 5. Security Architect's Checklist
+
+Use this checklist during architecture sign-offs for institutional custody and wallet operations:
+
+- [ ] **3-Tier Allocation Enforcement:** Are digital asset reserves strictly partitioned across Cold (85–95%), Warm (5–14%), and Hot (< 1–2%) pools with automated sweep rules?
+- [ ] **Cryptographic Intent Binding Gate:** Does every transaction passing through Warm and Cold tiers require a client-side FIDO2/WebAuthn hardware signature over an EIP-712 structured data payload?
+- [ ] **Declarative Policy Engine Isolation:** Is the Policy Engine deployed in a dedicated security enclave physically separated from both the Core Banking application and the HSM/MPC cluster?
+- [ ] **72-Hour Whitelist Timelock:** Does the counterparty address registry enforce an un-bypassable 72-hour delay and dual-executive approval before newly registered destination addresses become active?
+- [ ] **Rolling Velocity Limit Automation:** Are velocity thresholds calculated dynamically over rolling 1-hour and 24-hour windows with automated transaction-halting circuit breakers?
+- [ ] **Independent Intent Verification:** Does the Policy Engine independently verify the operator's public key certificate against an internal PKI directory, rather than trusting claims sent by the application server?

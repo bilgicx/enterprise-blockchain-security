@@ -1,0 +1,226 @@
+---
+title: "Ünite 2.4: Cüzdan Katmanlaması ve Kriptografik Niyet Doğrulama"
+description: "Kurumsal çok katmanlı cüzdan mimarileri (Soğuk, Ilık, Sıcak), bildirime dayalı kriptografik politika motorları ve Uçtan Uca Kriptografik Niyet Bağlama (FIDO2/WebAuthn) ile API manipülasyonunun engellenmesi."
+module: 2
+unit: "2.4"
+language: "tr"
+---
+
+# Ünite 2.4: Cüzdan Katmanlaması ve Kriptografik Niyet Doğrulama
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+Toptan dijital varlık bankacılığında hazine operasyonları iki çelişen hedefi dengelemek zorundadır: Kesintisiz bankalararası takas için **anlık operasyonel likidite** ve anahtar sızıntılarına karşı **mutlak ve geri dönülemez güvenlik**.
+
+Bir kurumun tüm dijital varlık rezervlerini otomatik ve programatik imzalama sistemlerine açık bırakmak felakete davetiye çıkarır. Buna karşılık, likiditenin %100'ünü çok günlük fiziksel kasa törenlerine kilitlemek bankacılık takas operasyonlarını tamamen felç eder.
+
+Bu açmazı çözmek için kurumsal saklama mimarileri iki temel yapısal kontrol uygular:
+1. **3 Katmanlı Cüzdan Tahsis Modeli:** Rezervlerin otomatik süpürme (sweep) ve tamamlama kurallarıyla yönetilen **Soğuk (Kasa / Hava Boşluklu)**, **Ilık (Hazine / MPC Eşik Kümesi)** ve **Sıcak (Otomatik Mikro Likidite)** havuzlarına bölünmesi.
+2. **Uçtan Uca Kriptografik Niyet Bağlama (Cryptographic Intent Binding):** Kurumsal imzalayıcılara yönelik bir numaralı saldırı vektörü olan Çekirdek Bankacılık (Core Banking) API manipülasyonunu etkisizleştirmek. Hazine görevlisinin fiziksel donanım tokenı (FIDO2/WebAuthn) ile kanonik işlem yükünü *daha imzalama hattına girmeden önce* imzalaması zorunlu kılınarak, aradaki sunucuları ele geçiren bir saldırganın HSM veya MPC kümesine sahte transferler imzalatması matematiksel olarak imkânsız hale getirilir.
+
+Bu ünite; cüzdan katmanlaması mekaniğini, bildirime dayalı politika motorlarını ve kriptografik niyet bağlamanın teknik şartnamesini inceler.
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 3 Katmanlı Kurumsal Cüzdan Modeli
+
+Finansal kurumlar, herhangi bir ihlalin etki alanını (blast radius) sınırlandırmak için dijital varlık likiditesini üç operasyonel katmana dağıtır:
+
+```text
+Kurumsal Cüzdan Katmanlama Mimarisi:
+┌────────────────────────────────────────────────────────────────────────┐
+│ Soğuk Kasa Katmanı (Cold Vault - Toplam Rezervin %85 - %95'i)          │
+│ Çok yargılı hava boşluklu HSM'ler / Çevrimdışı VSS anahtar payları.    │
+│ Amaç: Uzun vadeli stratejik rezervler, bilanço çekirdek sermayesi.     │
+│ Yönetişim: Üst düzey yönetim çoklu imzası, fiziksel kasa, 24-48 saat.  │
+└────────────────────────────────────┬───────────────────────────────────┘
+                                     │ Periyodik Dengeleme / Fazlalık Aktarımı
+┌────────────────────────────────────▼───────────────────────────────────┐
+│ Ilık Hazine Katmanı (Warm Treasury - Toplam Rezervin %5 - %14'ü)       │
+│ Çok kurumlu MPC-TSS kümesi (CGGMP21) + Donanım Güvenlik Enklavları.    │
+│ Amaç: Planlı bankalararası takas, DvP mutabakatı, toplu ödemeler.      │
+│ Yönetişim: 4-göz Maker-Checker + FIDO2 Niyet Bağlama, 15-60 dk gecikme.│
+└────────────────────────────────────┬───────────────────────────────────┘
+                                     │ Otomatik Dolum / Güvenlik Süpürmesi
+┌────────────────────────────────────▼───────────────────────────────────┐
+│ Sıcak Operasyon Katmanı (Hot Operational - Toplam Rezervin < %1 - %2'si│
+│ Otomatik makine imzalı HSM / geçici bulut imzalama anahtarları.       │
+│ Amaç: Anlık perakende çekimleri, gaz ücreti dolumları, mikro transfer. │
+│ Yönetişim: Katı hız limitleri, katı adres beyaz listeleri, anlık onay. │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Likidite Dengeleme ve Süpürme (Sweep) Kuralları:
+* **Yüksek Su Seviyesi (High-Water Mark - Boşaltma Koruması):** Sıcak cüzdan bakiyesi (örneğin müşteri mevduat akışıyla) toplam rezervin %2'sini aşarsa, otomatik bir sistem görevi tetiklenerek fazla fonlar anında Ilık hazine adresine süpürülür.
+* **Düşük Su Seviyesi (Low-Water Mark - Dolum Protokolü):** Sıcak cüzdan asgari likidite limitinin altına düştüğünde dolum talebi kuyruğa alınır. Ilık cüzdandan Sıcak cüzdana fon aktarımı, yetkili hazine yöneticilerinin kriptografik niyet imzalarını gerektirir.
+
+---
+
+### 2.2 Kriptografik Politika Motoru (Policy Engine) Mimarisi
+
+**Kriptografik Politika Motoru**, HSM veya MPC imzalama çekirdeğinin hemen önünde konuşlandırılmış bağımsız ve kurcalamaya dayanıklı bir kapı bekçisidir. Gelen her işlem talebini matematiksel ve kural tabanlı olarak denetler:
+
+```text
+Politika Motoru Denetim Hattı:
+1. Beyaz Liste Denetimi: Hedef adres onaylı karşı taraf fihristinde yer alıyor mu?
+   └── Kural: Yeni eklenen beyaz liste adresleri zorunlu 72 saatlik timelock bekler.
+2. Hız Limitleri (Velocity Limits): Bu transfer saatlik veya 24 saatlik limitleri aşıyor mu?
+   └── Örnek: Ilık cüzdan için 60 dakikalık kayan pencerede azami 5.000.000 EUR.
+3. Tutar Eşiği ve Onay Kademelendirmesi:
+   ├── Kademe A (< 100k EUR): 2/3 Hazine Operatörü İmzası.
+   ├── Kademe B (100k – 1M EUR): Risk Görevlisi dahil 3/5 Yönetici İmzası.
+   └── Kademe C (> 1M EUR): Baş Risk Yöneticisi dahil 4/6 İmza + 2 saatlik timelock.
+4. Yaptırım ve AML Taraması: Gerçek zamanlı zincir içi uyum kahini (TRM / Chainalysis) sorgusu.
+```
+
+Politika kurallarından herhangi biri ihlal edilirse, Politika Motoru talebi anında düşürür ve SOC'a yüksek öncelikli alarm iletir. **İşlem yükü HSM veya MPC kümesine asla ulaşamaz.**
+
+---
+
+### 2.3 Çekirdek Bankacılık API İhlali Problemi
+
+Geleneksel mimarilerde, Çekirdek Bankacılık (Core Banking) ağındaki bir uygulama sunucusu işlemi hazırlar ve saklama API'sini çağırır:
+
+$$\text{Core Banking Sunucusu} \xrightarrow{\text{JSON-RPC}} \text{Saklama Motoru} \xrightarrow{\text{PKCS\#11}} \text{HSM} \to \text{İmzalı İşlem}$$
+
+#### Saldırı Senaryosu:
+Saldırgan Core Banking sunucusunu ele geçirirse (kimlik bilgisi hırsızlığı veya sunucu içi kod yürütme ile), API yükündeki alıcı adresini `Banka_B` yerine `Saldirgan_Cuzdani` olarak değiştirir. İstek güvenilir bir iç IP adresinden ve geçerli sunucu TLS sertifikasıyla geldiği için, saklama motoru sahte işlemi onaylar ve HSM parayı saldırgana transfer eder.
+
+---
+
+### 2.4 Uçtan Uca Kriptografik Niyet Bağlama (FIDO2 / WebAuthn)
+
+Aradaki sunucuların ele geçirilmesini etkisizleştirmek için mimari **Uçtan Uca Kriptografik Niyet Bağlama** kuralını zorunlu kılar. Onay yetkisi, insan hazine görevlisinin taşıdığı fiziksel donanım tokenına (YubiKey / akıllı kart) bağlanır.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Officer as Hazine Yoneticisi (Maker / Checker)
+    participant UI as Hazine Guvenli Terminali (Istemci)
+    participant Core as Core Banking Uygulama Sunucusu (Guvensiz Ara Katman)
+    participant Gate as Politika Motoru ve Niyet Gecidi
+    participant MPC as Tier 0 MPC / HSM Imzalama Kumesi
+
+    Note over Officer, UI: Faz 1: Kriptografik Niyetin Uretilmesi
+    Officer->>UI: Takas Emrini Ekranda Incele (Banka B, 5.000.000 EUR)
+    UI->>UI: Kanonik EIP-712 Niyet Yapisini Kur (Alici, Tutar, Nonce, Zaman)
+    UI->>Officer: Donanim Guvenlik Anahtarina Dokunma Cagrisi Yap
+    Officer->>UI: Donanim Tokenina Fiziki Olarak Dokun (FIDO2)
+    UI->>UI: Niyet Imzasini Uret: Sig_Niyet = Sign_FIDO2(Hash(NiyetYapisi))
+
+    Note over UI, Gate: Faz 2: Guvensiz Sunuculardan Gecis
+    UI->>Core: Odeme Yuku + Sig_Niyet + Imzaci Sertifikasini Gonder
+    Core->>Core: [Ele Gecirilmis Sunucu Aliciyi Saldirgana Cevirmeye Calisir]
+    Core->>Gate: Manipule Edilmis Yuku Politika Motoruna Ilet
+
+    Note over Gate, MPC: Faz 3: Kriptografik Niyet Dogrulamasi
+    Gate->>Gate: Sig_Niyet Imzasini Kayitli Operator Acik Anahtariyla Dogrula
+    alt Sunucu aliciyi veya tutari degistirmisse
+        Gate--xGate: Imza Dogrulamasi BASARISIZ! Hash Uyusmazligi!
+        Gate-->>Gate: SOC Tahrifat Alarmi Uret ve Talebi DERHAL DUSUR
+    else Yuk insan niyetine birebir uyuyorsa
+        Gate->>Gate: Hiz Limitlerini ve Beyaz Listeleri Denetle
+        Gate->>MPC: Yuku Nihai Zincir Ustu Imza Icin MPC Kumesine Ver
+        MPC-->>Gate: Yayina Hazir Standart Blokzincir Islemini Don
+    end
+```
+
+#### Kanonik Niyet Yapısı (EIP-712 Standardı):
+```json
+{
+  "types": {
+    "EIP712Domain": [
+      {"name": "name", "type": "string"},
+      {"name": "version", "type": "string"},
+      {"name": "chainId", "type": "uint256"},
+      {"name": "verifyingContract", "type": "address"}
+    ],
+    "SettlementIntent": [
+      {"name": "operatorId", "type": "string"},
+      {"name": "destination", "type": "address"},
+      {"name": "amount", "type": "uint256"},
+      {"name": "assetId", "type": "string"},
+      {"name": "nonce", "type": "uint256"},
+      {"name": "expirationTimestamp", "type": "uint64"}
+    ]
+  },
+  "primaryType": "SettlementIntent",
+  "domain": {
+    "name": "Institutional Settlement Gateway",
+    "version": "1.0",
+    "chainId": 1,
+    "verifyingContract": "0x1234567890123456789012345678901234567890"
+  },
+  "message": {
+    "operatorId": "TREASURY_OFFICER_04",
+    "destination": "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+    "amount": "5000000000000000000",
+    "assetId": "EUR-TOKEN",
+    "nonce": 1042,
+    "expirationTimestamp": 1731283200
+  }
+}
+```
+
+Donanım anahtarı insan yöneticinin ekranda gördüğü parametrelerin özetini imzaladığından, **aradaki herhangi bir sunucunun alıcı adresini, tutarı veya zincir kimliğini değiştirmesi imzayı geçersiz kılar**; böylece otomatik API dolandırıcılığı kesin olarak engellenir.
+
+---
+
+## 3. Hedef Referans Mimari: Kurumsal Saklama Veri Akışı
+
+Aşağıdaki şema, hazine terminallerinden blokzincir takas ağına uzanan uçtan uca saklama mimarisini göstermektedir:
+
+```mermaid
+graph TB
+    subgraph Kurumsal Bankacilik Cevresi
+        Officer[Hazine Imzacisi] -->|FIDO2 USB Dokunusu| WS[Sikilastirilmis Terminal]
+        WS -->|Imzali Niyet Zarfi| ESB[Core Banking ESB / API]
+    end
+
+    subgraph Guvenlik Enklavi: Politika Gecidi [Tier 3 Siniri]
+        ESB -->|API Talimati| Gate[Niyet Dogrulama Gecidi]
+        Gate -->|FIDO2 Sertifikasini Teyit Et| Registry[(Yetkili Imzaci PKI)]
+        Gate -->|Kurallari Calistir| Policy[Bildirime Dayali Politika Motoru]
+        Policy --> LimitDB[(Hiz ve Beyaz Liste Durumu)]
+    end
+
+    subgraph Tier 0: HSM / MPC Kumesi [Ultra Guvenli Bolge]
+        Policy -->|Onayli Yuk + Yetki Bileti| MPC[CGGMP21 MPC Imzalama Dugumleri]
+        MPC --> HSM[FIPS 140-3 Donanim Anahtar Paylari]
+    end
+
+    subgraph Tier 2: DMZ Relayer
+        MPC -->|Birlestirilmis Imzali Islem| Relayer[P2P Islem Relayer Servisi]
+        Relayer --> Ledger[Konsorsiyum Mutabakat Defteri]
+    end
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class Gate,Policy,MPC,HSM secure;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-24.1** | **Çekirdek Bankacılık API Yükü Tahrifatı** | Saldırgan ara ödeme sunucusunu ele geçirip saklama API'sini çağırmadan önce alıcı adresini değiştirir. | Uçtan Uca Kriptografik Niyet Bağlama (FIDO2/WebAuthn); Politika Motorunda istemci EIP-712 imza doğrulaması. | DORA Madde 9; NIST CSF PR.AC-6 |
+| **TH-24.2** | **Sıcak Cüzdan Likidite Boşaltması** | Otomatik çekim servisindeki bir mantık hatası veya açık sıcak cüzdanın hızla soyulmasına yol açar. | Katı kayan pencere hız limitleri (örn. maks 50k EUR/saat); bakiye limiti aşıldığında soğuk kasaya otomatik süpürme. | CCSS Seviye 3 (Sıcak Cüzdan Kontrolleri); ISO 27001 A.8.24 |
+| **TH-24.3** | **Onaysız Karşı Tarafa Varlık Transferi** | Kötü niyetli çalışan banka fonlarını onaylanmamış bir kripto borsasına veya şahsi cüzdana aktarmaya çalışır. | Baypas edilemeyen 72 saatlik bekleme süresi (timelock) ve çift yönetici onayı gerektiren zorunlu adres beyaz listesi. | MiCA Madde 54; FATF Tavsiye 16 |
+| **TH-24.4** | **Süresi Dolmuş Niyet İmzalarının Yeniden Oynatılması** | Saldırgan geçerli bir FIDO2 imzasını ağdan yakalayıp mükerrer ödemeler tetiklemek için arka arkaya gönderir. | İmzalanan niyet yapısı içine kesin artan işlem sıra numarası (nonce) ve kısa geçerlilik süresi ($\le 15$ dakika) eklenmesi. | ISO/IEC 27001 A.8.15; NIST SP 800-63B |
+| **TH-24.5** | **Acil Durum Onay Eşiğini Bölerek Aşma** | Saldırgan 10M EUR'luk transferi yirmi adet 500k EUR'luk parçaya bölerek üst düzey yönetim onay eşiğini atlatmaya çalışır. | Politika Motorunda tüm alt hesapların toplam hacmini kümülatif kayan pencerelerde toplayan hız takip motoru kullanımı. | DORA Madde 10 (Anomali Tespiti); BCBS Operasyonel Risk |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Kurumsal saklama ve cüzdan operasyonu tasarımlarını denetlerken bu kontrol listesini uygulayın:
+
+- [ ] **3 Katmanlı Tahsis Zorunluluğu:** Dijital varlık rezervleri Soğuk (%85–95), Ilık (%5–14) ve Sıcak (< %1–2) havuzlara bölünerek otomatik süpürme kurallarıyla bağlandı mı?
+- [ ] **Kriptografik Niyet Doğrulama Geçidi:** Ilık ve Soğuk katmanlardan geçen her işlem, EIP-712 yapılandırılmış veri yükü üzerinde istemci taraflı FIDO2 donanım imzası gerektiriyor mu?
+- [ ] **Politika Motorunun İzolasyonu:** Politika Motoru, hem Core Banking uygulamasından hem de HSM/MPC kümesinden fiziksel olarak ayrılmış bağımsız bir güvenlik enklavında mı çalışıyor?
+- [ ] **72 Saatlik Beyaz Liste Bekleme Süresi:** Karşı taraf adres kaydı, yeni eklenen adreslerin aktifleşmesi için çift yönetici onayı ve zorunlu 72 saatlik gecikme uyguluyor mu?
+- [ ] **Kayan Pencere Hız Limitleri:** Hız sınırları, 1 saatlik ve 24 saatlik kayan pencereler üzerinde otomatik işlem durdurma devre kesicileriyle dinamik olarak hesaplanıyor mu?
+- [ ] **Bağımsız Niyet Doğrulaması:** Politika Motoru, uygulama sunucusunun beyanına güvenmek yerine operatörün açık anahtar sertifikasını doğrudan bankanın dahili PKI dizininden mi doğruluyor?
