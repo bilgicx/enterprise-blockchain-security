@@ -1,0 +1,168 @@
+---
+title: "Ünite 1.1: TradFi vs. Kurumsal DLT Tehdit Modeli"
+description: "Çevre güvenlikli ilişkisel veritabanlarından 5 katmanlı kurumsal DLT saldırı yığınına geçiş: Kriptografik hamiline varlıkların doğası, konsorsiyum riskleri ve SOC kör noktaları."
+module: 1
+unit: "1.1"
+language: "tr"
+---
+
+# Ünite 1.1: TradFi vs. Kurumsal DLT Tehdit Modeli
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+Geleneksel finans kurumları (TradFi), siber savunma stratejilerini **çevre güvenliği modeli (perimeter defense) ve ilişkisel veritabanı bütünlüğü** üzerine inşa etmiştir. Tipik bir Çekirdek Bankacılık (Core Banking) ortamında:
+- Veriler; iç ağ segmentasyonu, Web Uygulama Güvenlik Duvarları (WAF) ve Kimlik ve Erişim Yönetimi (IAM) kontrolleriyle korunan merkezi ilişkisel veritabanlarında (Oracle, IBM Db2, PostgreSQL) saklanır.
+- Para, soyut muhasebe kayıtları (borç/alacak ilişkisi) olarak temsil edilir. Kötü niyetli bir kurum içi çalışan veya saldırgan yetkisiz bir veritabanı güncellemesi gerçekleştirirse (`UPDATE accounts SET balance = balance + 1000000;`), bankanın veritabanı yöneticileri (DBA) ve iç denetçileri gün sonu mutabakatında anomaliyi tespit edip tek bir `ROLLBACK` veya düzeltme kaydıyla durumu kolayca eski haline getirebilir.
+- Bankalararası iletişim (örneğin SWIFT pacs.008) asenkrondur. Sahte veya hatalı bir transfer talimatı gönderildiğinde, bankaların oluşturduğu geri çağırma mekanizmaları (ör. SWIFT gpi Stop and Recall) devreye girerek parayı karşı muhabir bankada dondurabilir.
+
+Kurumsal Dağıtık Defter Teknolojisi (DLT), bu temel varsayımları tamamen ortadan kaldırır:
+1. **Hamiline Yazılı Varlık ve Geri Dönülemez Kesinlik:** Blokzincirdeki dijital varlıklar soyut bir veritabanı kaydı değil, **kriptografik olarak güvenceye alınmış hamiline yazılı enstrümanlardır (bearer instruments)**. Bir işlem imzalanıp deterministik Bizans konsensüs bloğuna girdiğinde, transfer hukuken ve teknik olarak geri dönülemez hale gelir. **Merkezi bir "geri al" (undo) düğmesi veya veritabanı rollback imkânı yoktur.**
+2. **Kurumsal Güvenlik Çevresinin Dağılması:** Defterin durum makinesi, dış kurumların işlettiği düğümler üzerinde ortaklaşa çalışır. Şirket içi güvenlik duvarı artık güvenlik sınırını belirleyemez; tehdit yüzeyi konsorsiyum ağının tamamına yayılır.
+3. **SOC Görünürlük Kör Noktası:** Geleneksel Güvenlik Operasyon Merkezleri (SOC); işletim sistemi günlüklerini (syslog), EDR alarmlarını (CrowdStrike, Microsoft Defender), NetFlow ve IAM kayıtlarını izlemek üzere yapılandırılmıştır. Ancak SOC ekipleri; P2P dedikodu (gossip) trafiğine, bekleyen mempool işlemlerine, onaylayıcı tur değişimlerine ve akıllı kontrat olay loglarına karşı tamamen kördür.
+
+Bu ünite, geleneksel bankacılık tehdit modellerinden **5 Katmanlı Kurumsal DLT Saldırı Yığınına** geçişin anatomisini ortaya koyar.
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 Paradigma Değişimi: TradFi vs. Kurumsal DLT
+
+| Güvenlik Boyutu | Geleneksel Finans (TradFi) | Kurumsal DLT Ortamı |
+| :--- | :--- | :--- |
+| **Güven Çıpası** | Merkezi otorite, Sertifika Otoriteleri (CA) ve veritabanı ACID işlem kilitleri. | Merkeziyetsiz kriptografik ispatlar, konsensüs çoğunlukları ve durum kök hash'leri. |
+| **Varlığın Niteliği** | Soyut hesap bakiyeleri (defter alacak/borç kayıtları). | Özel anahtarlar veya MPC payları tarafından kontrol edilen kriptografik hamiline enstrümanlar. |
+| **Hata Kurtarma** | Yönetici veritabanı geri alması (`ROLLBACK`), manuel muhasebe düzeltmesi, SWIFT geri çağırma. | Konsensüs kesinliği sağlandığında durum geçişi geri alınamaz; kurtarma ancak akıllı kontrat durdurma veya konsorsiyum müdahalesiyle mümkündür. |
+| **Saldırı Etki Alanı** | Genellikle saldırıya uğrayan kurumun iç ağı veya belirli bir hesap silosu ile sınırlıdır. | Tüm konsorsiyuma yayılır; onaylayıcı düğümlerin kilitlenmesi tüm katılımcı bankaların mutabakatını durdurur. |
+| **Üçüncü Taraf Riski** | İkili tedarikçi sözleşmeleri, SLA'ler ve periyodik SOC 2 Tip II denetimleriyle yönetilir. | Konsorsiyumdaki ortak onaylayıcı düğümlere doğrudan teknolojik bağımlılık; Banka B'deki bir ihlal Banka A'nın takasını durdurabilir. |
+| **Savunma Odağı** | Çevre güvenliği, uç nokta tespiti (EDR) ve ayrıcalıklı erişim yönetimi (PAM). | Anahtar yaşam döngüsü (HSM/MPC), akıllı kontrat değişmezlik (invariant) testleri ve P2P konsensüs telemetrisi. |
+
+---
+
+### 2.2 5 Katmanlı Kurumsal DLT Saldırı Yığını
+
+Kurumsal bir DLT sistemine saldıran bir tehdit aktörü, birbirine bağlı beş yapısal katmanı hedefler. Derinlemesine savunma (Defense-in-Depth), her katmanda özel kontroller gerektirir:
+
+```text
+5 Katmanlı DLT Saldırı Yığını:
+┌────────────────────────────────────────────────────────┐
+│ Katman 5: Middleware ve Core Banking Entegrasyonu     │ <-- API Geçitleri, Relayerlar, SWIFT ISO 20022 Köprüleri
+├────────────────────────────────────────────────────────┤
+│ Katman 4: Uygulama ve Akıllı Kontratlar               │ <-- ERC-3643, Token Mantığı, Fiyat Kahinleri, Timelocklar
+├────────────────────────────────────────────────────────┤
+│ Katman 3: Saklama ve Kriptografik Anahtar Altyapısı   │ <-- HSM'ler, MPC-TSS Düğümleri, Politika Motorları, Törenler
+├────────────────────────────────────────────────────────┤
+│ Katman 2: Konsensüs ve Onaylayıcı Ağı                 │ <-- QBFT / IBFT 2.0 Motorları, Oylama Ağı, Slashing Mantığı
+├────────────────────────────────────────────────────────┤
+│ Katman 1: Altyapı, Sunucu ve P2P İletişim Ağı         │ <-- Bulut/On-Prem Sunucu, Linux OS, Docker, P2P Gossip, mTLS
+└────────────────────────────────────────────────────────┘
+```
+
+#### Katman 1: Altyapı, Sunucu ve P2P İletişim Ağı
+* **Tehditler:** BGP ele geçirme (hijacking), Eclipse saldırıları (düğümün dürüst eşlerden izole edilmesi), Sybil düğüm akını, P2P dedikodu zehirlemesi ve hipervizör/işletim sistemi yetki yükseltme.
+* **Mekanizma:** Saldırgan bir düğümün TCP eş bağlantılarını ele geçirirse, düğüme eski blok başlıkları besleyebilir, düğümü ağdan koparabilir veya kritik mutabakat mesajlarını geciktirebilir.
+
+#### Katman 2: Konsensüs ve Onaylayıcı Ağı
+* **Tehditler:** Bizans işbirlikleri ($> \%33$ erişilebilirlik durdurma, $> \%66$ durum manipülasyonu), onaylayıcı çift imzalaması (equivocation) ve lider açlığı.
+* **Mekanizma:** Kurumsal bir QBFT ağında $f+1$ sayıda onaylayıcının ele geçirilmesi veya erişilemez hale getirilmesi, tüm finansal altyapıda blok üretimini durdurarak takas krizine yol açar.
+
+#### Katman 3: Saklama ve Kriptografik Anahtar Altyapısı
+* **Tehditler:** Özel anahtar sızıntısı, MPC eşik payı ihlali, imzalama orkestrasyonuna sahte API yükü enjeksiyonu ve anahtar töreni işbirlikleri.
+* **Mekanizma:** Saldırganlar doğrudan eliptik eğri matematiğini kırmak yerine, HSM veya MPC kümesini çevreleyen kurumsal yazılım katmanlarını hedefler (örneğin imzalama motoruna talimat gönderen orkestrasyon API sunucusunun ele geçirilmesi).
+
+#### Katman 4: Uygulama ve Akıllı Kontratlar
+* **Tehditler:** Reentrancy, mantık hataları, tamsayı taşması, hatalı erişim kontrolleri, güvensiz proxy güncellemeleri ve fiyat kahini manipülasyonları.
+* **Mekanizma:** Akıllı kontratlar otonom ve deterministik çalışır. Bir takas kontratındaki tek bir zafiyet, tek bir işlem içinde sömürülebilir ve standart veritabanı müdahaleleriyle telafi edilemez.
+
+#### Katman 5: Middleware ve Core Banking Entegrasyonu
+* **Tehditler:** İşlemsel outbox senkronizasyon kopması, SWIFT/Core Banking ile DLT relayerları arasına mesaj enjeksiyonu ve yeniden oynatma (replay) saldırıları.
+* **Mekanizma:** Senkron ve atomik DLT dünyası ile asenkron ve mesajlaşma tabanlı Core Banking dünyası arasındaki geçiş sınırı, durum senkronizasyon dolandırıcılıklarının bir numaralı hedefidir.
+
+---
+
+### 2.3 Kurumsal SOC Görünürlük Kör Noktası
+
+Geleneksel SIEM platformları (Splunk, Microsoft Sentinel, IBM QRadar) kurumsal BT ve web uygulamaları için tasarlanmıştır. Banka bir DLT platformunu canlıya aldığında, SOC operasyonel bir körlük yaşar:
+
+```mermaid
+graph TD
+    subgraph Geleneksel SOC Izleme Akisi
+        A[Windows / Linux OS Loglari] --> SIEM[Kurumsal SIEM: Splunk / Sentinel]
+        B[Guvenlik Duvari / WAF Loglari] --> SIEM
+        C[EDR Ajan Alarmlari] --> SIEM
+        D[Bulut IAM / Okta Loglari] --> SIEM
+    end
+
+    subgraph DLT Gorunurluk Kor Noktasi [GELENEKSEL SOC TARAFINDAN GORULMEZ]
+        E[P2P Eş Kesfi & Gossip Anomalisi] -.-> Blind[SOC Kor Noktasi: Sifir Gorunurluk]
+        F[Validator Tur Degisimi Round-Change Artisi] -.-> Blind
+        G[Bekleyen Mempool Islem Sismesi] -.-> Blind
+        H[Akilli Kontrat Olay Loglari Telemetrisi] -.-> Blind
+        I[MPC Esik Imza Basarisizliklari] -.-> Blind
+    end
+
+    SIEM -->|Geleneksel Alarmlar| SOC[SOC Analistleri: Zincir Ustu Saldirilara Karsi Kor]
+```
+
+Bu açığı kapatmak için kurumsal DLT güvenliği; düğüm RPC metriklerini, mempool derinliğini ve kontrat olay loglarını doğrudan SIEM ayrıştırma hatlarına aktaran **Birleşik Zincir Üstü ve Zincir Dışı SIEM Korelasyonu** gerektirir.
+
+---
+
+## 3. Hedef Referans Mimari: TradFi vs. Kurumsal DLT Tehdit Çevresi
+
+Aşağıdaki şema, güven sınırının izole bir iç bankacılık çevresinden çok ortaklı bir konsorsiyum altyapısına nasıl genişlediğini göstermektedir:
+
+```mermaid
+graph TB
+    subgraph TradFi Guvenlik Duvarli Cevre
+        direction TB
+        ExtClient[Harici Musteri] -->|HTTPS / TLS| ExtFW[Cevre Guvenlik Duvari]
+        ExtFW --> WAF[WAF / API Gateway]
+        WAF --> CoreApp[Core Banking Uygulama Sunucusu]
+        CoreApp --> PrivDB[(Merkezi Iliskisel Veritabani)]
+        PrivDB -.->|Rollback Yapilabilir| CoreApp
+    end
+
+    subgraph Kurumsal DLT Konsorsiyum Cevresi [Ortak Altyapi]
+        direction TB
+        BankANode[Banka A Dogrulayici Dugumu]
+        BankBNode[Banka B Dogrulayici Dugumu]
+        BankCNode[Banka C Dogrulayici Dugumu]
+        RegNode[Regulator Gozlemci Dugumu]
+        
+        BankANode <===>|BFT P2P Konsensus Agi| BankBNode
+        BankBNode <===>|BFT P2P Konsensus Agi| BankCNode
+        BankCNode <===>|BFT P2P Konsensus Agi| BankANode
+        BankANode -.->|Denetim Beslemesi| RegNode
+    end
+    
+    WAF -.->|API Koprusu| BankANode
+    
+    classDef boundary fill:#f9f9f9,stroke:#333,stroke-width:2px;
+    class TradFi Guvenlik Duvarli Cevre,Kurumsal DLT Konsorsiyum Cevresi boundary;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Kontrol Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-11.1** | **Anahtar/MPC İhlali ile Geri Alınamaz Varlık Çalınması** | Saldırgan özel anahtarı çalar veya MPC imza eşiğini ele geçirir; varlıkları anlık kesinlikle transfer eder. Geri alma imkânsızdır. | FIPS 140-3 Seviye 3/4 HSM kullanımı, uçtan uca kriptografik niyet bağlama (intent binding), hız sınırları ve çoklu onay eşikleri. | DORA Madde 9 (Koruma ve Önleme); CCSS Seviye 3 |
+| **TH-11.2** | **Ele Geçirilen Ortak Doğrulayıcı ile Konsorsiyum Bulaşması** | Saldırgan daha zayıf bir ortak bankanın doğrulayıcısını ele geçirerek çelişkili konsensüs oyları basar veya P2P ağını zehirler. | Sıkı P2P ağ segmentasyonu, statik sertifika beyaz listeli mTLS ve BFT çift imza cezalandırma (slashing) mekanizmaları. | DORA Madde 28-30 (Üçüncü Taraf Riski); ISO 27001 A.8.20 |
+| **TH-11.3** | **Akıllı Kontrat Saldırısında SOC Körlüğü** | Saldırgan akıllı kontrattaki aritmetik veya erişim kontrolü açığını istismar eder; geleneksel SIEM saatlerce alarm üretmez. | Kontrat olaylarını (`Transfer`, `Approval`, `Paused`) milisaniyelik gecikmeyle SIEM'e aktaran gerçek zamanlı zincir üstü telemetri ayrıştırıcıları. | DORA Madde 10 (Anomali Tespiti); NIST CSF DE.CM-1 |
+| **TH-11.4** | **Çekirdek Bankacılık Ara Katman Mesaj Yeniden Oynatma** | Saldırgan DLT relayerı ile Core Banking arasındaki mutabakat bildirimini yakalayıp yeniden göndererek müşteri hesabını mükerrer alacaklandırır. | Kriptografik tek kullanımlık değerler (nonce), benzersiz işlem özeti bağlama ve Core Banking üzerinde idempotent yazma kilitleri. | ISO/IEC 27001 A.8.15; NIST CSF PR.AC-4 |
+| **TH-11.5** | **P2P Kuşatma (Eclipse) ve Bilgi Geciktirme Saldırısı** | Saldırgan doğrulayıcının eş tablosunu sahte düğümlerle doldurarak kritik takas bloklarının gecikmesine ve yasal sürelerin aşılmasına yol açar. | Statik önyükleme (bootstrap) düğümleri, IP/alt ağ başına azami eş sınırlaması ve sadece güvenilir Sentry düğümlerine dışa doğru bağlantı. | DORA Madde 11 (İş Sürekliliği); CPMI-IOSCO PFMI İlke 17 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Kurumsal DLT mimari tasarımlarını ve SOC tehdit modelini denetlerken bu kontrol listesini uygulayın:
+
+- [ ] **Hamiline Varlık Savunma Zihniyeti:** Mimari ekip, yönetimsel veritabanı geri alması (rollback) veya işlem sonrası tek taraflı iptal varsayımlarını tamamen terk etti mi?
+- [ ] **Konsorsiyum Üçüncü Taraf Risk Değerlendirmesi:** Konsensüs kümesine katılan tüm konsorsiyum ortaklarının doğrulayıcı düğümleri için DORA uyumlu BİT üçüncü taraf risk denetimi yapıldı mı?
+- [ ] **5 Katmanlı Tehdit Modeli Kapsamı:** Güvenlik mimarisi spesifikasyonu 5 katmanın tamamı (Altyapı/P2P, Konsensüs, Saklama, Akıllı Kontrat, Middleware) için somut teknik kontroller tanımlıyor mu?
+- [ ] **Birleşik SOC Telemetri Entegrasyonu:** Kurumsal SIEM, geleneksel sunucu loglarının yanında zincir üstü olayları (kaçırılan turlar, mempool anomalileri, kontrat logları) ayrıştırıp alarm üretecek şekilde yapılandırıldı mı?
+- [ ] **Uçtan Uca Kriptografik Niyet Doğrulama:** İşlem orkestrasyon katmanı, işlem yüklerini MPC/HSM imzalama kümesine göndermeden önce insan operatörün niyetini kriptografik olarak doğruluyor mu?
+- [ ] **İdempotent Mutabakat Köprüsü:** DLT platformunu Core Banking'e bağlayan ara katman, mükerrer alacaklandırmayı önleyen idempotent veritabanı yazma kalıplarına ve işlem özeti tekilleştirmesine sahip mi?
