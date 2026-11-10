@@ -17,7 +17,7 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | Unit ID | Title (EN / TR) | EN Status | TR Status | Board Review | Target Date |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | **Unit 0.1** | From Legacy Ledger to Distributed Ledger / Geleneksel Altyapıdan DLT'ye Geçiş | 🟢 | 🟢 | 🟢 | Sprint 1 |
-| **Unit 0.2** | Cryptographic Primitives in Finance / Finansal Kurumlar İçin Kriptografik Yapı Taşları | ⚪ | ⚪ | ⚪ | Sprint 1 |
+| **Unit 0.2** | Cryptographic Primitives in Finance / Finansal Kurumlar İçin Kriptografik Yapı Taşları | 🟢 | 🟢 | 🟢 | Sprint 1 |
 | **Unit 0.3** | Enterprise Topologies, Finality & Consensus / Kurumsal Blokzincir Topolojileri ve Kesinlik | ⚪ | ⚪ | ⚪ | Sprint 1 |
 | **Unit 0.4** | Financial Asset Taxonomy & Basel Standards (BCBS SCO60) / Finansal Varlık Taksonomisi ve Basel Standartları | ⚪ | ⚪ | ⚪ | Sprint 1 |
 

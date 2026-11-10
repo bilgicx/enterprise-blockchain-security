@@ -1,0 +1,193 @@
+---
+title: "Ünite 0.2: Finansal Kurumlar İçin Kriptografik Yapı Taşları"
+description: "Kurumsal DLT için kriptografik temeller: Hash fonksiyonları, Merkle/Verkle ağaçları, dijital imzalar (ECDSA, EdDSA, Schnorr), Sıfır Bilgi İspatları (ZKP) ve Kuantum Sonrası Kriptografi geçiş stratejileri."
+module: 0
+unit: "0.2"
+language: "tr"
+---
+
+# Ünite 0.2: Finansal Kurumlar İçin Kriptografik Yapı Taşları
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+Kurumsal finansal mimarilerde kriptografi, sadece gizliliği koruyan bir araç değil; **mülkiyetin, bütünlüğün, yetkilendirmenin ve inkâr edilemezliğin (non-repudiation)** matematiksel icra motorudur.
+
+Geleneksel bankacılık ağırlıklı olarak merkezi Sertifika Otoritelerine (CA), ilişkisel veritabanı kilitlerine (ACID locks) ve asimetrik TLS oturumlarına dayanır. Buna karşılık Dağıtık Defter Teknolojisi (DLT), aracı güvenini matematiksel kanıtlarla ikame eder:
+- **Kriptografik Özet (Hash) Fonksiyonları ve Durum Ağaçları:** Defterin değiştirilemez işlem geçmişini garanti eder; regülatörler ve denetçiler için anlık kriptografik dahil olma ispatları (proof-of-inclusion) sunar.
+- **Asimetrik Dijital İmzalar:** Merkezi veritabanı izinlerinin yerine geçerek işlem yetkilendirmesini ve çok taraflı onay eşiklerini (quorums) yönetir.
+- **Sıfır Bilgi İspatları (Zero-Knowledge Proofs - ZKP):** Kurumsal finansın en kritik paradoksunu çözer: Ticari işlem detaylarını gizli tutarken regülasyona (AML, yaptırımlar, sermaye yeterliliği) tam uyumu matematiksel olarak kanıtlar.
+
+Finansal kurumların **DORA** ve **NIST Kuantum Sonrası Kriptografi (PQC)** standartlarıyla karşı karşıya olduğu günümüzde, bu kriptografik yapı taşlarının seçimi; doğrulama gecikmesi, HSM uyumluluğu, devre karmaşıklığı ve kuantuma geçiş yolları dengelenerek yapılmalıdır.
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 Kriptografik Hash Fonksiyonları ve Kimlik Doğrulamalı Veri Yapıları
+
+Kriptografik özet fonksiyonları, defterin değiştirilemezliğinin ve durum (state) temsilinin omurgasını oluşturur.
+
+#### Çarpışma Direnci ve Güvenlik Sınırları
+Güvenli bir $H: \{0,1\}^* \to \{0,1\}^n$ fonksiyonu için:
+1. **İlk Çözüm Direnci (Preimage Resistance):** Verilen $h = H(m)$ değerinden $m$ mesajını bulmanın hesaplama açısından imkânsız olması ($2^n$ işlem).
+2. **İkinci Çözüm Direnci (Second Preimage Resistance):** Verilen bir $m_1$ için $H(m_1) = H(m_2)$ olacak şekilde $m_2 \neq m_1$ bulmanın imkânsız olması ($2^n$ işlem).
+3. **Çarpışma Direnci (Collision Resistance):** $H(m_1) = H(m_2)$ eşitliğini sağlayan herhangi bir $m_1 \neq m_2$ ikilisini bulmanın imkânsız olması (doğum günü paradoksu gereği $2^{n/2}$ işlem).
+
+Finansal DLT'lerde hash fonksiyonları iki ana grupta toplanır:
+* **Donanım Destekli Standart Fonksiyonlar:** SHA-256 (NIST standardı, doğrudan CPU hızlandırmalı) ve Keccak-256 (EVM'de kullanılan SHA-3 öncülü). Yüksek verimli P2P düğüm iletişimi, işlem özetleme ve geleneksel bankacılık entegrasyonu için idealdir.
+* **Cebirsel / SNARK Dostu Hash Fonksiyonları:** Poseidon, Rescue ve MiMC. Bu fonksiyonlar, asal alanlar üzerindeki aritmetik devrelerde (R1CS) kısıt sayısını (constraint count) minimize edecek şekilde tasarlanmıştır; CPU üzerinde daha yavaş çalışsalar da ZKP üretimini 10 ila 50 kat hızlandırırlar.
+
+#### Merkle Ağaçları vs. Verkle Ağaçları (Finansal Durum Saklama)
+
+```text
+Merkle Ağacı (Binary / Hexary):
+- Hash tabanlı: Her iç düğüm Hash(Sol || Sağ) değeridir.
+- Dahil Olma İspat Boyutu: O(log2 N) hash. 1 milyar hesap için ispat boyutu yaklaşık 30 hash (~1 KB).
+- Kısıt: İspat boyutu derinlikle büyür; hafif istemciler (light clients) için yüksek bant genişliği tüketir.
+
+Verkle Ağacı (Vektör Taahhütleri - Vector Commitments):
+- Polinom taahhütlerine dayanır (KZG taahhütleri veya İç Çarpım Argümanları).
+- Dallanma faktörü: Düğüm başına genellikle 256 çocuk.
+- Dahil Olma İspat Boyutu: O(1) sabit veya O(log256 N). İspat boyutu defter boyutundan bağımsız ~150-200 bayta düşer.
+- Kurumsal Avantaj: Mobil/hafif denetim düğümlerine ve bankalararası anlık durum mutabakatına olanak tanır.
+```
+
+---
+
+### 2.2 Asimetrik Dijital İmzalar: Eğriler, Eşikler ve HSM Uyumluluğu
+
+DLT üzerindeki her finansal işlem bir dijital imza ile yetkilendirilir. Kurumsal mimarilerde üç temel imza şeması değerlendirilir:
+
+| Kriptografik Şema | Matematiksel Eğri / Algoritma | Anahtar / İmza Boyutu | Kurumsal Avantajları | Kısıtlar ve HSM Desteği |
+| :--- | :--- | :--- | :--- | :--- |
+| **ECDSA (secp256k1)** | Koblitz eğrisi $y^2 = x^3 + 7 \pmod p$ | Açık Anahtar: 33 B / İmza: 64-65 B | Ethereum, Bitcoin ve Hyperledger Besu için yerel standart; oturmuş kütüphaneler. | İmza şekillendirilebilirliği (malleability) riski; sabit zamanlı olmayan kodlarda zamanlama saldırıları; eski FIPS 140-2 profillerinde bulunmayışı. |
+| **EdDSA (Ed25519)** | Twisted Edwards eğrisi $-x^2 + y^2 = 1 - \frac{121665}{121666}x^2y^2$ | Açık Anahtar: 32 B / İmza: 64 B | Tasarımı gereği sabit zamanlı (önbellek/zamanlama yan kanal saldırılarına dayanıklı); hızlı toplu doğrulama; FIPS 186-5 uyumlu. | Eski EVM sürümlerinde yerel precompile desteği eksikliği (RIP-7212 gerektirir); karmaşık eşik DKG protokolleri. |
+| **Schnorr / MuSig2** | secp256k1 veya Ed25519 | Açık Anahtar: 32 B / İmza: 64 B | Doğrusal imza toplama: Çoklu imzacılar tek bir 64 baytlık imza üretir; zincir üzerinde imza eşiği (quorum) gizliliği sağlar. | İmzalama sırasında çok turlu etkileşimli nonce değişimi gerektirir; sahiplik kanıtı (proof of possession) olmadan sahte anahtar (rogue-key) saldırılarına açıktır. |
+
+#### İmza Şekillendirilebilirliği (Signature Malleability) Riski
+ECDSA'da geçerli bir $(r, s)$ imzası, özel anahtara sahip olmayan bir saldırgan tarafından $(r, -s \pmod n)$ haline dönüştürülebilir. Her iki imza da matematiksel olarak geçerlidir. Eğer bankanın Core Banking sistemi işlem takibini doğrudan ham işlem özeti (tx hash) üzerinden yapıyorsa, mempool'daki imzanın değiştirilmesi işlem özetini değiştirir; bu da asenkron takipte mükerrer işlem veya mutabakat kopması riski yaratır.
+*Önlem:* Doğrulayıcı düğümlerde ve API geçitlerinde katı düşük-$s$ kuralı ($s \le n/2$) zorunlu kılınmalıdır (BIP-62 / EIP-2).
+
+---
+
+### 2.3 Regüle Bankacılıkta Sıfır Bilgi İspatları (ZKP)
+
+ZKP, bir ispatçının (ör. Banka A), bir doğrulayıcıya (ör. Merkez Bankası veya karşı taraf) bir ifadenin doğruluğunu, ifadenin içeriğindeki gizli veriyi açıklamadan matematiksel olarak kanıtlamasını sağlar.
+
+$$\text{İfade: } \text{"Banka A, Banka B'ye 50.000 EUR transfer etmiştir ve iki taraf da yaptırım listesinde değildir."}$$
+$$\text{ZK İspatı: } \pi \quad \implies \quad \text{Doğrulayıcı, A'yı, B'yi ve tutarı görmeden } \pi \text{'yi 5 milisaniyede onaylar.}$$
+
+#### İki Temel ZK Paradigması
+
+```text
+Sıfır Bilgi İspat Sistemleri:
+├── zk-SNARKs (Groth16, PLONK, Halo2)
+│   ├── İspat Boyutu: Çok küçük (~128 - 500 bayt); sabit zamanlı hızlı doğrulama.
+│   ├── Groth16: Devreye özel Güvenilir Kurulum (Trusted Setup / Toksik Atık riski).
+│   ├── PLONK: Evrensel Güvenilir Kurulum (Tüm devreler için tek bir tören yeterli).
+│   └── Halo2: Şeffaf (Güvenilir kuruluma ihtiyaç duymaz; özyinelemeli polinom taahhütleri).
+└── zk-STARKs
+    ├── Şeffaf: Sıfır güvenilir kurulum (sadece çarpışmaya dayanıklı hash fonksiyonları kullanır).
+    ├── Kuantum Sonrası Güvenli: Eliptik eğri kriptografisi kullanmaz.
+    └── Kısıt: İspat boyutları büyüktür (10 KB - 50 KB), bu da zincir üstü veri maliyetini artırır.
+```
+
+#### "Uyumlu Gizlilik" Mimarisi (Seçici İfşa - Selective Disclosure)
+Tam anonimlik, kara para aklamayı önleme (AML) ve terörün finansmanıyla mücadele (CFT) yasalarını ihlal eder. Kurumsal DLT bu nedenle **doğrulanabilir seçici ifşa (selective disclosure)** mimarisi uygular:
+1. İşlem yükü $(A, B, \text{tutar})$, **Regülatörün Açık Denetim Anahtarı (Viewing Key)** ile şifrelenir.
+2. ZK-SNARK devresi şunları kanıtlar:
+   - Şifreli metin, özel durum girdileriyle birebir eşleşmektedir.
+   - Transfer tutarı yasal bildirim limitlerini aşmamakta veya limit aşımı bildirilmektedir.
+   - Gönderici ve alıcı adresleri, yayınlanan güncel yaptırım listesi Merkle köküyle kesişmemektedir.
+3. Regülatör kendi özel denetim anahtarıyla şifreyi çözüp denetim yapabilirken, ağdaki rakip bankalar sadece kriptografik taahhütleri (commitments) görür.
+
+---
+
+### 2.4 Kuantum Sonrası Kriptografi (PQC) Geçiş Yol Haritası
+
+Ağustos 2024'te NIST ilk kuantum sonrası kriptografi standartlarını resmileştirmiştir:
+- **FIPS 203:** Anahtar Kapsülleme için ML-KEM (CRYSTALS-Kyber).
+- **FIPS 204:** Dijital İmzalar için ML-DSA (CRYSTALS-Dilithium).
+- **FIPS 205:** Durumsuz Hash Tabanlı İmzalar için SLH-DSA (SPHINCS+).
+
+#### Finansal Blokzincirlerde Kuantum İkilemi
+Yeterli güce sahip bir Kuantum Bilgisayarı (CRQC), Shor algoritması ile ayrık logaritma ve eliptik eğri problemlerini ($O(n^3)$ işlem) çözerek ECDSA ve Ed25519 algoritmalarını kıracaktır.
+
+Ancak doğrudan ML-DSA'ya geçiş ciddi bir ölçeklenebilirlik krizine yol açar:
+- Ed25519 imza boyutu: **64 bayt**.
+- ML-DSA-44 (NIST Seviye 2) imza boyutu: **2.420 bayt** (~38 kat artış).
+- ML-DSA imzalarını doğrudan blok başlıklarına koymak, ağ işlem hacmini çökertecek ve düğüm depolama maliyetlerini katlayacaktır.
+
+```mermaid
+graph TD
+    subgraph Klasik Donem [Mevcut Hedef Mimari]
+        A[Islem Talimati] --> B[Ed25519 / Schnorr Imzasi 64B]
+        B --> C[Durum Taahhudu: Poseidon / SHA-256]
+    end
+
+    subgraph Hibrit Gecis [Faz 1: 2026 - 2028]
+        D[Hesap Soyutlama / Smart Account] --> E[Cift Dogrulamali Zarf]
+        E --> F[Klasik Bacak: Ed25519 64B]
+        E --> G[Kuantum Sonrasi: ML-DSA-44 2.4KB]
+        F --> H[Hizli L1 Konsensusu]
+        G --> I[Zincir Disi Asenkron Denetim Arsivi]
+    end
+
+    subgraph Yerel Kuantum Dayanimi [Faz 2: 2028+]
+        J[Kuantum Dayanikli Durum Agaclari: STARKs & Hash Tabanli Verkle]
+        K[HSM Iclerinde Yerel ML-DSA Esik Kümeleri]
+    end
+```
+
+---
+
+## 3. Referans Mimari: Regülasyon Uyumlu ZK Fon Transferi
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Banka A as Gönderici Banka (İstemci)
+    participant ZK Motoru as ZK İspat Motoru (Prover)
+    participant Defter as DLT Konsensüs Motoru (Verifier)
+    participant Regulator as Ulusal Düzenleyici Otorite (Denetçi)
+
+    Note over Banka A, ZK Motoru: Zincir Dışı Gizlilik Üretimi
+    Banka A->>ZK Motoru: Özel Transfer Notu Gir (Bakiye, Alıcı, Tutar)
+    Banka A->>ZK Motoru: Yükü Regülatör Açık Anahtarıyla Şifrele
+    ZK Motoru->>ZK Motoru: İspat pi Üret (Bakiye > Tutar VE Yaptırım = Yanlış)
+    
+    Note over Banka A, Defter: Zincir Üstü Mutabakat Doğrulaması
+    Banka A->>Defter: İşlemi Gönder [Şifreli Metin, Nullifier, Yeni Taahhüt, İspat pi]
+    Defter->>Defter: İspat pi'yi Doğrula (Sabit zamanlı ~5ms)
+    Defter->>Defter: Nullifier Kontrolü Yap (Çift Harcamayı Engelle)
+    Defter-->>Banka A: Durum Değişimi Onaylandı (T+0 Kesinlik)
+    
+    Note over Defter, Regulator: Mutabakat Sonrası Denetim
+    Regulator->>Defter: Şifreli Metni Al
+    Regulator->>Regulator: Özel Denetim Anahtarıyla Çöz (Denetim İncelemesi)
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Kontrol Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-02.1** | **ZKP Güvenilir Kurulum İhlali (Toksik Atık Sızıntısı)** | Saldırgan, Groth16 devresinin kurulum entropisini ele geçirerek tespit edilemeyen sahte ispatlar üretir ve sınırsız tokenize varlık basar. | Şeffaf ispat sistemlerinin (STARKs, Halo2) veya çok kurumlu evrensel kurulumların (PLONK) zorunlu tutulması. Tekil taraflı özel kurulumların yasaklanması. | DORA Madde 9 (BİT Sistemleri Güvenliği); ISO 27001 A.8.24 |
+| **TH-02.2** | **İmza Şekillendirilebilirliği (Malleability) İstismarı** | Saldırgan ECDSA imzasındaki $s$ değerini manipüle ederek geçerli yeni bir işlem özeti (tx hash) üretir; Core Banking takip sistemini yanıltır. | Doğrulayıcı düğümlerde katı düşük-$s$ kontrolü ($s \le n/2$) uygulanması ve API seviyesinde şekillendirilebilir imzaların reddedilmesi. | CCSS Seviye 2 (Anahtar Güvenliği); NIST CSF PR.DS-1 |
+| **TH-02.3** | **Kuantum Kriptoanalizine Maruz Kalma (Şimdi Topla, Sonra Çöz)** | Düşman aktörler, gelecekte kuantum bilgisayarlarla çözmek üzere bankalararası gizli ZK transferlerini bugünden kaydeder. | Regülatör denetim şifrelemelerinde hibrit kuantum sonrası şemaların (ML-KEM-768 + X25519) zorunlu kılınması. | NIST SP 800-208; DORA Madde 13 (Sürekli İyileştirme) |
+| **TH-02.4** | **İmzalayıcı Cihazda Yan Kanal (Side-Channel) Sızıntısı** | Sabit zamanlı olmayan eliptik eğri hesaplamaları, önbellek zamanlaması veya güç dalgalanmaları üzerinden özel anahtarı sızdırır. | Ed25519 kullanımı veya DPA/SPA fiziksel yan kanal korumasına sahip FIPS 140-3 Seviye 3/4 onaylı HSM donanımlarının şart koşulması. | FIPS 140-3 Seviye 3/4; ISO/IEC 19790 |
+| **TH-02.5** | **ZK Havuzlarında Nullifier Çarpışması / Çift Harcama** | Aritmetik devredeki kısıt eksikliği (under-constrained signal), daha önce harcanmış bir nullifier ile yeni ispat üretilmesine izin verir. | Devrelerin Circomspect, Ecne veya Lean4 gibi resmi matematiksel araçlarla biçimsel (formal) doğrulamadan geçirilmesi. | DORA Madde 11; Smart Contract Security Verification Standard (SCSVS) |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Kurumsal DLT kriptografik tasarımlarını onaylarken bu kontrol listesini uygulayın:
+
+- [ ] **Eğri Standardizasyonu ve HSM Uyumluluğu:** Seçilen eğriler (secp256k1, Ed25519, NIST P-256), bankanın canlı FIPS 140-3 Seviye 3/4 HSM altyapısı tarafından yerel olarak destekleniyor mu?
+- [ ] **Şekillendirilebilirlik İzolasyonu:** İşlem kabul katmanı, kurallara uygun imza kodlamasını (RFC 6979 deterministik $r$ ve düşük-$s$ sınırları) kesin olarak denetliyor mu?
+- [ ] **ZKP Kurulum Denetlenebilirliği:** SNARK kullanılıyorsa, kurulum şeffaf mı (Halo2/STARKs) veya evrensel tören bağımsız güvenilir kurumların katılımıyla doğrulanmış mı?
+- [ ] **Seçici İfşa Yönetişimi:** Sıfır bilgi mimarisi, yasal denetim için üçüncü taraflara açık arka kapı bırakmaksızın doğrulanabilir denetim anahtarı (viewing key) sunuyor mu?
+- [ ] **Kuantum Sonrası Geçiş Esnekliği:** Mimari, ana defter durumunu çatallamadan (hard fork) NIST FIPS 204 (ML-DSA) algoritmalarına geçişi destekleyecek hesap soyutlamasına (account abstraction) sahip mi?
+- [ ] **Aritmetik Devre Doğrulaması:** Tüm ZKP devreleri, eksik kısıt hatalarına karşı bağımsız matematiksel denetimden ve biçimsel doğrulamadan geçirildi mi?

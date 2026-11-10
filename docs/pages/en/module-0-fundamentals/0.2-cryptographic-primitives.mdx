@@ -1,0 +1,193 @@
+---
+title: "Unit 0.2: Cryptographic Primitives in Finance"
+description: "Cryptographic building blocks for enterprise DLT: Hash functions, Merkle/Verkle trees, digital signatures (ECDSA, EdDSA, Schnorr), Zero-Knowledge Proofs, and Post-Quantum transition strategies."
+module: 0
+unit: "0.2"
+language: "en"
+---
+
+# Unit 0.2: Cryptographic Primitives in Finance
+
+## 1. Executive Summary & Business Context
+
+In enterprise financial architectures, cryptography is not merely a tool for confidentiality; it is the fundamental enforcement mechanism for **ownership, integrity, authorization, and non-repudiation**. 
+
+Traditional banking relies heavily on centralized Certificate Authorities (CAs), relational database ACID locks, and asymmetric TLS sessions. Conversely, Distributed Ledger Technology (DLT) uses cryptographic primitives to replace trusted intermediaries with mathematical proofs:
+- **Hash Functions & State Trees:** Guarantee immutable transaction histories and enable instant, cryptographic proof-of-inclusion for regulators and auditors.
+- **Asymmetric Signatures:** Govern transaction authorization and multi-party quorums, replacing physical signatures and centralized database permissions.
+- **Zero-Knowledge Proofs (ZKPs):** Resolve the core enterprise paradox: preserving commercial transaction confidentiality while providing mathematical proof of regulatory compliance (AML, sanctions, solvency).
+
+As financial institutions face regulatory mandates (such as **DORA** and **NIST Post-Quantum Cryptography** standards), selecting and implementing these primitives requires balancing cryptographic strength, signature verification latency, HSM compatibility, and quantum migration paths.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 Cryptographic Hash Functions & Authenticated Data Structures
+
+Cryptographic hash functions form the backbone of ledger immutability and state representation.
+
+#### Collision Resistance and Preimage Bounds
+For a secure financial primitive $H: \{0,1\}^* \to \{0,1\}^n$:
+1. **Preimage Resistance:** Computationally infeasible to find $m$ given $h = H(m)$ ($2^n$ operations).
+2. **Second Preimage Resistance:** Computationally infeasible to find $m_2 \neq m_1$ such that $H(m_1) = H(m_2)$ ($2^n$ operations).
+3. **Collision Resistance:** Infeasible to find any pair $m_1 \neq m_2$ such that $H(m_1) = H(m_2)$ (bounded by the birthday paradox at $2^{n/2}$ operations).
+
+In financial DLT, hash functions fall into two categories:
+* **Standard Hardware-Accelerated Primitives:** SHA-256 (NIST standard, native CPU acceleration) and Keccak-256 (SHA-3 predecessor used in EVM). Optimal for high-throughput node communications, transaction hashing, and legacy integrations.
+* **Algebraic / SNARK-Friendly Hashes:** Poseidon, Rescue, and MiMC. These functions are optimized to minimize constraint counts in arithmetic circuits (R1CS) over prime fields, making ZKP generation 10x–50x faster at the expense of slower CPU hashing.
+
+#### Merkle Trees vs. Verkle Trees in Financial State Storage
+
+```text
+Merkle Tree (Binary / Hexary):
+- Hash-based: Each internal node is Hash(Left || Right).
+- Inclusion Proof Size: O(log2 N) hashes. For 1 billion accounts, proof size is ~30 hashes (~1 KB).
+- Vulnerability: Proof size scales with depth; significant network bandwidth for light client proofs.
+
+Verkle Tree (Vector Commitments):
+- Polynomial Commitment-based (using KZG commitments or Inner Product Arguments).
+- Branching factor: Typically 256 children per node.
+- Inclusion Proof Size: O(1) constant or O(log256 N). Proof size drops to ~150-200 bytes regardless of state size.
+- Enterprise Benefit: Enables ultra-light mobile/IoT nodes and bandwidth-efficient interbank reconciliation.
+```
+
+---
+
+### 2.2 Asymmetric Digital Signatures: Curves, Quorums, and HSM Compatibility
+
+Every financial transfer instruction on a DLT must be authorized by a digital signature. Enterprise architectures evaluate three primary signature schemes:
+
+| Primitive | Underlying Curve / Algorithm | Key Size / Sig Size | Enterprise Advantages | Institutional Limitations & HSM Support |
+| :--- | :--- | :--- | :--- | :--- |
+| **ECDSA (secp256k1)** | Koblitz curve $y^2 = x^3 + 7 \pmod p$ | PubKey: 33 B / Sig: 64-65 B | Native standard in Ethereum, Bitcoin, Hyperledger Besu; mature tooling. | Vulnerable to signature malleability; non-constant time implementations risk timing attacks; historical absence from older FIPS 140-2 profiles. |
+| **EdDSA (Ed25519)** | Twisted Edwards curve $-x^2 + y^2 = 1 - \frac{121665}{121666}x^2y^2$ | PubKey: 32 B / Sig: 64 B | Constant-time execution by design (immune to cache/timing side channels); faster batch verification; FIPS 186-5 compliant. | Historically lacked native EVM precompile support (requires RIP-7212 or off-chain verification); complex threshold DKG protocols. |
+| **Schnorr / MuSig2** | secp256k1 or Ed25519 | PubKey: 32 B / Sig: 64 B | Linear signature aggregation: multiple signers create a single 64-byte signature indistinguishable from a single key; preserves on-chain quorum privacy. | Requires interactive multi-round nonces during signing; vulnerable to rogue-key attacks without proof of possession. |
+
+#### Signature Malleability Risk
+In ECDSA, a valid signature $(r, s)$ can be altered by an adversary into $(r, -s \pmod n)$ without possessing the private key. Both evaluate to a valid cryptographic verification. If an enterprise system uses the raw transaction hash as an idempotency key in Core Banking, an attacker can mutate the transaction hash in the mempool, causing reconciliation failures or double-execution.
+*Control:* Enforce canonical low-$s$ values ($s \le n/2$) at the node API level (BIP-62 / EIP-2).
+
+---
+
+### 2.3 Zero-Knowledge Proofs (ZKPs) for Regulated Banking
+
+ZKPs allow a prover (e.g., Bank A) to prove mathematically to a verifier (e.g., a central regulator or counterparty) that a statement is true without revealing any secret information.
+
+$$\text{Statement: } \text{"Bank A transferred 50,000 EUR to Bank B and neither party is on the EU Sanctions List."}$$
+$$\text{ZK Proof: } \pi \quad \implies \quad \text{Verifier verifies } \pi \text{ in 5ms without learning Bank A, Bank B, or amount.}$$
+
+#### The Two Core ZK Paradigms
+
+```text
+Zero-Knowledge Proving Systems:
+├── zk-SNARKs (e.g., Groth16, PLONK, Halo2)
+│   ├── Proof Size: Tiny (~128 to 500 bytes); constant-time verification.
+│   ├── Groth16: Requires Circuit-Specific Trusted Setup (Toxic Waste risk).
+│   ├── PLONK: Universal Trusted Setup (single ceremony for all circuits).
+│   └── Halo2: Transparent (Zero trusted setup; uses recursive polynomial commitments).
+└── zk-STARKs
+    ├── Transparent: Zero trusted setup (uses collision-resistant hash functions).
+    ├── Post-Quantum Secure: No elliptic curve cryptography.
+    └── Drawback: Proof sizes are large (10 KB - 50 KB), increasing calldata costs on public/shared L1s.
+```
+
+#### The "Compliant Privacy" Architecture (Selective Disclosure)
+Full anonymity violates anti-money laundering (AML) and counter-terrorist financing (CFT) mandates. Enterprise DLT implements **verifiable selective disclosure**:
+1. Transaction payload $(A, B, \text{amount})$ is encrypted under the **Regulator's Public Viewing Key**.
+2. A ZK-SNARK circuit proves that:
+   - The encrypted ciphertext correctly corresponds to the private plaintext state.
+   - The transfer amount does not exceed regulatory thresholds without flagging.
+   - The sender and recipient hashes do not intersect with published sanction Merkle roots.
+3. The regulator uses their private viewing key to inspect or audit transactions, while competitor nodes see only cryptographic commitments.
+
+---
+
+### 2.4 Post-Quantum Cryptography (PQC) Transition Roadmap
+
+In August 2024, NIST finalized the first post-quantum standards:
+- **FIPS 203:** ML-KEM (CRYSTALS-Kyber) for Key Encapsulation.
+- **FIPS 204:** ML-DSA (CRYSTALS-Dilithium) for Digital Signatures.
+- **FIPS 205:** SLH-DSA (SPHINCS+) for Stateless Hash-Based Signatures.
+
+#### The Financial Blockchain Quantum Dilemma
+Shor's algorithm running on a cryptographically relevant quantum computer (CRQC) will break discrete logarithms and elliptic curves ($O(n^3)$ operations), compromising ECDSA and Ed25519.
+
+However, moving immediately to ML-DSA creates severe bottlenecks:
+- Ed25519 signature: **64 bytes**.
+- ML-DSA-44 (NIST Security Level 2) signature: **2,420 bytes** (~38x increase).
+- Directly committing ML-DSA signatures to block headers would collapse network throughput and blow up validator state storage.
+
+```mermaid
+graph TD
+    subgraph Classical Era [Current Target Architecture]
+        A[Transaction Intent] --> B[Ed25519 / Schnorr Signature 64B]
+        B --> C[State Commitment: Poseidon / SHA-256]
+    end
+
+    subgraph Hybrid Transition [Phase 1: 2026 - 2028]
+        D[Account Abstraction / Smart Account] --> E[Dual-Verification Envelope]
+        E --> F[Classical: Ed25519 64B]
+        E --> G[Post-Quantum: ML-DSA-44 2.4KB]
+        F --> H[Fast L1 Consensus Settlement]
+        G --> I[Off-chain Asynchronous Audit Archive]
+    end
+
+    subgraph Native Quantum-Resistant [Phase 2: Post-2028]
+        J[Post-Quantum State Trees: STARKs & Hash-Based Verkle]
+        K[ML-DSA Native Threshold Quorums in HSMs]
+    end
+```
+
+---
+
+## 3. Reference Architecture & Data Flow: Compliant ZK Transfer
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Bank A as Originating Bank (Client)
+    participant ZK Circuit as ZK Proof Engine (Prover)
+    participant Ledger as DLT Settlement Engine (Verifier)
+    participant Regulator as National Competent Authority (Auditor)
+
+    Note over Bank A, ZK Circuit: Off-Chain Privacy Generation
+    Bank A->>ZK Circuit: Input Private Note (Balance, Recipient, Amount)
+    Bank A->>ZK Circuit: Encrypt Payload with Regulator Viewing Key
+    ZK Circuit->>ZK Circuit: Generate Proof pi (Balance > Amount AND Sanctions = False)
+    
+    Note over Bank A, Ledger: On-Chain Settlement Verification
+    Bank A->>Ledger: Submit Tx [Ciphertext, Nullifier, New Commitment, Proof pi]
+    Ledger->>Ledger: Verify Proof pi (Constant-time ~5ms)
+    Ledger->>Ledger: Check Nullifier (Prevent Double-Spend)
+    Ledger-->>Bank A: State Transition Committed (T+0 Finality)
+    
+    Note over Ledger, Regulator: Post-Settlement Audit & Compliance
+    Regulator->>Ledger: Ingest Encrypted Ciphertext
+    Regulator->>Regulator: Decrypt with Private Viewing Key (Audit Inspection)
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-02.1** | **ZKP Trusted Setup Compromise (Toxic Waste Exploit)** | Adversary subverts the ceremony entropy for a Groth16 circuit, enabling them to fabricate proofs and counterfeit assets undetectably. | Mandate transparent proving systems (STARKs, Halo2) or universal multi-institution setup ceremonies (PLONK) with verifiable cryptographic beacon attestations. Banish proprietary single-party setups. | DORA Art. 9 (ICT Systems Security); ISO 27001 A.8.24 |
+| **TH-02.2** | **Signature Malleability Exploitation** | Attacker flips the $s$ scalar in an ECDSA signature, generating a new valid transaction hash that breaks downstream core banking tracking. | Enforce canonical low-$s$ verification rules ($s \le n/2$) in validator node transaction validation rules. Reject malleable signatures at the API gateway. | CCSS Level 2 (Key Security); NIST CSF PR.DS-1 |
+| **TH-02.3** | **Quantum Cryptanalytic Exposure (Harvest Now, Decrypt Later)** | Hostile state actors record confidential ZK-encrypted interbank settlements to decrypt them once CRQCs emerge. | Implement hybrid post-quantum encryption (ML-KEM-768 + X25519) for all selective-disclosure regulatory viewing ciphertexts. | NIST SP 800-208; DORA Art. 13 (Continuous Improvement) |
+| **TH-02.4** | **Cryptographic Side-Channel Leakage in Signer** | Non-constant-time elliptic curve scalar multiplication leaks private key bits via cache-timing or power fluctuations. | Mandate Ed25519 or FIPS 140-3 Level 3/4 validated HSMs with physical side-channel defenses (DPA/SPA resistance) and constant-time math libraries. | FIPS 140-3 Level 3/4; ISO/IEC 19790 |
+| **TH-02.5** | **Nullifier Collision / Double-Spend in ZK Pools** | Bug in the arithmetic constraint circuit allows proof verification with an already-spent nullifier hash. | Conduct formal mathematical verification of arithmetic circuits using tools like Ecne, Circomspect, or formal Lean4 proof assistants. | DORA Art. 11; Smart Contract Security Verification Standard (SCSVS) |
+
+---
+
+## 5. Security Architect's Checklist
+
+Review this checklist when evaluating cryptographic specifications for institutional DLT projects:
+
+- [ ] **Curve Standardization & HSM Compatibility:** Are all selected curves (e.g., secp256k1, Ed25519, NIST P-256) supported natively by the bank's production FIPS 140-3 HSM clusters?
+- [ ] **Malleability Elimination:** Does the transaction ingestion layer strictly enforce canonical signature encoding (low-$s$ bounds and deterministic $r$ values per RFC 6979)?
+- [ ] **ZKP Setup Auditability:** If SNARK circuits are deployed, is the trusted setup transparent (e.g., Halo2/STARKs) or was the universal setup (e.g., Aztec/Powers of Tau) participated in and audited by verified independent institutions?
+- [ ] **Selective Disclosure Governance:** Does the ZK implementation provide verifiable viewing keys for regulatory audit without leaving backdoor decryption paths open to third parties?
+- [ ] **Post-Quantum Migration Roadmap:** Does the architecture support account abstraction or modular signature schemes to enable migration to NIST FIPS 204 (ML-DSA) without hard-forking the core ledger state?
+- [ ] **Arithmetic Circuit Verification:** Have all zero-knowledge circuits undergone independent mathematical audit and formal verification to prove constraint completeness and absence of under-constrained signals?
