@@ -1,0 +1,187 @@
+---
+title: "Ünite 0.3: Kurumsal Blokzincir Topolojileri ve Kesinlik"
+description: "Kurumsal DLT topolojilerinin (İzinli EVM, Corda, Canton, Hibrit L2) mimari karşılaştırması, BFT vs. CFT konsensüs mekanizmaları ve deterministik mutabakat kesinliğinin matematiksel temelleri."
+module: 0
+unit: "0.3"
+language: "tr"
+---
+
+# Ünite 0.3: Kurumsal Blokzincir Topolojileri ve Kesinlik
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+Dağıtık bir finansal ağın mimari tasarımı, topoloji ve konsensüs mekanizması seçimiyle başlar. Sansür direnci ve dinamik erişilebilirliği önceleyen halka açık perakende blokzincirlerin aksine, kurumsal finansal sistemler **yönetişim, yasal hesap verebilirlik, ticari gizlilik ve deterministik mutabakat kesinliği (deterministic settlement finality)** zorunluluklarına tabidir.
+
+Finansal Piyasa Altyapıları (FMI), bir işlemin ancak belirli bir blok derinliğinden sonra "muhtemelen" kesinleştiği olasılıksal (probabilistic) konsensüs mekanizmalarıyla (PoW veya standart PoS) işletilemez. **CPMI-IOSCO Finansal Piyasa Altyapıları İlkeleri (PFMI - İlke 8)** ve **AB Mutabakat Kesinliği Direktifi (SFD 98/26/EC)** gibi uluslararası yasal standartlar uyarınca, bir ödeme veya transfer emri belirlenebilir bir zaman damgasında mutlak ve geri dönülemez bir kesinliğe ulaşmak zorundadır.
+
+Bu ünite kurumsal blokzincir topolojilerini inceler:
+- **İzinli EVM Defterleri (Hyperledger Besu, ConsenSys Quorum):** Kurumsal erişim kontrollerine sahip genel yayın (broadcast) durum makineleri.
+- **Gizlilik Odaklı Alt İşlem Ağları (R3 Corda, Digital Asset Canton Network):** Genel yayın yapmaksızın, "bilmesi gereken kadar" (need-to-know) prensibine dayalı ikili durum izolasyonu.
+- **Konsensüs Mekaniği (BFT vs. CFT):** Çok bankalı konsorsiyumlarda Çökme Hata Toleransının (Raft/CFT) neden yetersiz kaldığı ve Bizans Hata Toleranslı (QBFT, IBFT 2.0) algoritmaların toptan bankacılık için sunduğu matematiksel güvenlik garantileri.
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 Kurumsal Topoloji Modelleri
+
+Finansal kurumlar, DLT altyapılarını veri görünürlüğü, işlem hızı ve yönetişim dengesini gözeten 4 farklı yapısal modelde konumlandırır:
+
+| Topoloji Modeli | Örnek Platformlar | Durum Dağıtım Modeli | Akıllı Kontrat Paradigması | Kurumsal Uygunluk Alanı |
+| :--- | :--- | :--- | :--- | :--- |
+| **İzinli EVM Yayını (Broadcast)** | Hyperledger Besu, Polygon Supernets | Küresel yayın: tüm onaylayıcı düğümler her işlem durumunu yürütür ve saklar. | Solidity / EVM Bayt Kodu | Takas merkezleri, bankalararası ödeme altyapıları ve takma adlılığın (pseudonymity) veya ZKP korumasının yeterli olduğu varlık tokenizasyonu. |
+| **UTXO / Eşler Arası (Point-to-Point)** | R3 Corda | İkili (bilateral): işlemler sadece yasal olarak "bilmesi gereken" taraflara iletilir; Noter Kümesi ile sıralanır. | Kotlin / Java Flow Framework | Karşı taraflar arasındaki işlemlerin kesin gizlilik gerektirdiği ikili OTC türevleri, ticaret finansmanı ve sigorta konsorsiyumları. |
+| **Gizlilik Korumalı Alt Ağ Dokusu** | Digital Asset Canton Network | Ayrıştırılmış alt işlem görünümleri (sub-transaction views); senkronizasyon alanları defter içeriğini görmeden şifreli görünümleri sıralar. | Daml (Digital Asset Modeling Language) | Sıkı bankacılık sırrı ve birlikte işlerlik gerektiren çok kurumlu repo piyasaları, toptan CBDC ve sermaye piyasası ekosistemleri. |
+| **Kurumsal Hibrit Katman-2 / Rollup** | Bağımsız zk-Rolluplar, Validium mimarileri | Geçerlilik ispatlarının (STARKs/SNARKs) özel veya genel bir L1 mutabakat katmanına taahhüt edildiği zincir dışı yürütme. | Cairo, Noir, EVM-eşdeğeri | Ölçeklenebilir ödeme toplayıcıları, perakende CBDC ve sınır ötesi mikro havale koridorları. |
+
+---
+
+### 2.2 Toptan Bankacılıkta CAP Teoremi: Tutarlılık (Safety) vs. Erişilebilirlik (Liveness)
+
+CAP teoremi gereği, kaçınılmaz bir ağ bölünmesi ($P$) sırasında dağıtık bir sistem **Tutarlılık ($C$)** ile **Erişilebilirlik ($Liveness$)** arasında seçim yapmak zorundadır.
+
+```text
+Finansal Sistemlerde CAP Önceliği:
+├── Halka Açık Ağlar (Ethereum PoS / Gasper, Bitcoin)
+│   └── AP Odaklı (Dinamik Erişilebilirlik): Bölünme anında zincir çatallanır; blok üretimi devam eder.
+│   └── Toptan bankacılık için KABUL EDİLEMEZ: Çift bakiye ve mükerrer teminat riski yaratır.
+└── Kurumsal Bankacılık Ağları (QBFT, PBFT, Canton, Corda)
+    └── CP Odaklı (Anlık Tutarlılık / Güvenlik Erişilebilirlikten Önce Gelir):
+    └── Ağ bölünmesi onaylayıcıların > %33'ünü koparırsa, blok üretimi DERHAL DURUR.
+    └── SIFIR çatallanma toleransı. Ayakta kalan tüm düğümlerde bakiye mutlak tutarlıdır.
+```
+
+Finansal regülasyonda **Güvenlik (Safety), daima Erişilebilirlikten (Liveness) üstündür**. Toptan bir mutabakat platformu, bölünmüş bir ağ parçası üzerinde sonradan iptal olabilecek bir işlemi gerçekleştirmektense, ağ bütünlüğü sağlanana kadar işlemleri durdurmak (fail-closed) zorundadır.
+
+---
+
+### 2.3 Konsensüs Algoritmaları: CFT vs. BFT
+
+Konsensüs algoritmaları, bağımsız onaylayıcı düğümlerin meşru defter durumu üzerinde nasıl anlaşmaya varacağını tanımlar.
+
+#### 1. Çökme Hata Toleransı (Crash Fault Tolerance - CFT / Raft)
+* **Çalışma Prensibi:** Lider-takipçi mimarisine dayanır. Tek bir lider kayıt önerir, takipçiler bu kaydı sorgulamadan kopyalar. $2f + 1$ düğümlü bir ağda $f$ sayıda çöken düğüme tolerans gösterir ($< \%50$ çökme toleransı).
+* **Performans:** Çok yüksek işlem hacmi ($>10.000$ TPS) ve milisaniyelik gecikme.
+* **Kritik Kurumsal Zafiyet:** **Sıfır Bizans dayanıklılığı.** Eğer lider düğüm ele geçirilirse, kötü niyetli bir operatör tarafından yönetilirse veya yazılımsal bozulmaya uğrarsa, takipçilere sahte işlem durumları enjekte edebilir ve takipçiler bunu körü körüne onaylar.
+* **Kurul Kararı:** CFT/Raft sadece tek bir kurumun kendi iç mikroservis kümeleri için uygundur; **çok bankalı konsorsiyumlarda kullanımı kesinlikle yasaktır**.
+
+#### 2. Bizans Hata Toleransı (Byzantine Fault Tolerance - BFT / QBFT & IBFT 2.0)
+* **Çalışma Prensibi:** Kötü niyetli, ele geçirilmiş veya işbirlikçi onaylayıcı düğümlere karşı dayanıklı olacak şekilde tasarlanmıştır. Kurumsal bir BFT ağında konsensüs şu kuralı gerektirir:
+  $$N \ge 3f + 1$$
+  Burada $N$ toplam onaylayıcı sayısı, $f$ ise tolere edilebilecek azami Bizans (kötü niyetli veya arızalı) düğüm sayısıdır.
+* **Tolerans Sınırları:**
+  * **Erişilebilirliği (Liveness) kilitlemek** (ağı durdurmak) için: Saldırganın en az $f + 1$ onaylayıcıyı ele geçirmesi gerekir ($> \%33,3$).
+  * **Güvenliği (Safety) ihlal etmek** (çift harcama yapmak veya çelişkili blok onaylatmak) için: Saldırganın en az $2f + 1$ onaylayıcıyı kontrol etmesi gerekir ($> \%66,7$).
+
+#### QBFT Yürütme Aşamaları
+QBFT, klasik PBFT ve IBFT 2.0 algoritmalarında görülen tur değiştirme (round-change) kilitlenmelerini ortadan kaldırır ve kesin blok taahhüt sertifikaları zorunlu kılar:
+
+```text
+QBFT Konsensüs Aşamaları (Tek Tur):
+1. PRE-PREPARE: Lider düğüm önerilen bloğu tur numarasıyla tüm onaylayıcılara yayınlar.
+2. PREPARE:     Onaylayıcılar blok geçerliliğini denetler ve PREPARE mesajı yayınlar.
+                Her düğüm (2f + 1) geçerli PREPARE mesajı toplayarak "Hazırlık Sertifikası" oluşturur.
+3. COMMIT:      Onaylayıcılar COMMIT mesajı yayınlar.
+                Her düğüm (2f + 1) geçerli COMMIT mesajı toplayarak "Taahhüt Sertifikası" oluşturur.
+4. ROUND-CHANGE:Lider arızalanırsa veya süre aşılırsa devreye girer; yeni lider deterministik seçilir.
+```
+
+---
+
+### 2.4 Alt İşlem Gizliliği: Canton ve Corda Modelleri
+
+Halka açık veya özel EVM ağlarında her düğüm tüm akıllı kontrat durum geçişlerini işler. İşlem verileri şifrelense dahi metaveriler (kim kiminle işlem yaptı, işlem saatleri, hacimler ve kontrat adresleri) ağdaki tüm katılımcılara sızar; bu durum bankacılık sırrı ve rekabet hukuku kurallarını ihlal eder.
+
+#### Canton Alt İşlem Gizlilik Mimarisi
+**Canton Network**, verileri ilişkisiz bankalara yayınlamadan atomik mutabakat sağlamak için bir işlemi alt işlem görünümlerine (sub-transaction views) böler:
+
+```mermaid
+graph TD
+    subgraph Cok Tarafli Toptan Ticaret [Atomik Uc Tarafli Islem]
+        Tx[Kok Islem: Teslimat Karsiligi Odeme]
+        V1[Gorunum 1: Banka A - Saklamaci Nakit Emaneti]
+        V2[Gorunum 2: Banka B - Saklamaci Tahvil Transferi]
+        V3[Gorunum 3: Saklamaci Komisyon Mutabakati]
+    end
+
+    V1 -->|Banka A ve Saklamaci Acik Anahtariyla Sifreli| D1[SADECE Dugum A ve Saklamaci]
+    V2 -->|Banka B ve Saklamaci Acik Anahtariyla Sifreli| D2[SADECE Dugum B ve Saklamaci]
+    V3 -->|Tum Taraflarca Sifreli| D3[Tum Taraflar]
+
+    subgraph Canton Siralayici Alani [Sifir Bilgili Siralama]
+        Seq[Siralayici Dugum: Icerigi gormeden sifreli ozetleri siralar]
+        Med[Arabulucu Dugum: Katilimci onay imzalarini toplar]
+    end
+
+    D1 --> Seq
+    D2 --> Seq
+    D3 --> Seq
+    Seq --> Med
+```
+
+* **Veri Minimizasyonu:** Banka A, Banka B ile Saklamacı arasındaki iç komisyon oranlarını veya hesap bakiyelerini hiçbir zaman göremez.
+* **Deterministik Birlikte İşlerlik:** Arabulucu (Mediator) düğüm, tüm alt görünümler için gerekli kriptografik imzaların toplandığını teyit ettikten sonra küresel onay zaman damgasını serbest bırakır.
+
+---
+
+## 3. Hedef Referans Mimari: Kurumsal QBFT Doğrulayıcı Topolojisi
+
+Aşağıdaki şema, DMZ Sentry düğümleri arkasında yalıtılmış kurumsal 4 düğümlü QBFT doğrulayıcı kümesini göstermektedir:
+
+```mermaid
+graph TB
+    subgraph Genel / Bankalararasi DMZ Bolgesi
+        PeerExt[Harici Konsorsiyum Eşleri / Relayerlar]
+        RPCClient[Core Banking API ve İstemci Girişi]
+        
+        subgraph Sentry Dugum Katmani
+            SN1[Sentry Dugumu 1: P2P Proxy / mTLS]
+            SN2[Sentry Dugumu 2: Hiz Sinirli RPC Gateway]
+        end
+    end
+
+    subgraph Yalitimli Dogrulayici Bolgesi [VLAN / Ozel VPC]
+        direction LR
+        Val1[Dogrulayici 1<br/>HSM Korumali Anahtar]
+        Val2[Dogrulayici 2<br/>HSM Korumali Anahtar]
+        Val3[Dogrulayici 3<br/>HSM Korumali Anahtar]
+        Val4[Dogrulayici 4<br/>HSM Korumali Anahtar]
+    end
+
+    PeerExt <-->|mTLS Agi| SN1
+    RPCClient -->|Filtrelenmis JSON-RPC| SN2
+    
+    SN1 <-->|Dahili P2P| Val1
+    SN1 <-->|Dahili P2P| Val2
+    SN2 -->|Dahili Islem Yonlendirme| Val3
+    
+    Val1 <===>|Yalitimli QBFT Oylama Agi| Val2
+    Val2 <===>|Yalitimli QBFT Oylama Agi| Val3
+    Val3 <===>|Yalitimli QBFT Oylama Agi| Val4
+    Val4 <===>|Yalitimli QBFT Oylama Agi| Val1
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Kontrol Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-03.1** | **Doğrulayıcı İşbirliği / Sahte Çoğunluk Saldırısı ($> \%66$)** | İşbirliği yapan veya ele geçirilen konsorsiyum üyeleri geçersiz blok onaylar veya işlem geçmişini geriye dönük değiştirir. | Doğrulayıcıların farklı tüzel kişilikler ve hibrit bulut/on-premise altyapılara heterojen dağıtılması; bağımsız düzenleyici gözlemci düğüm konulması. | DORA Madde 28 (Üçüncü Taraf Riski); ISO 27001 A.8.20 |
+| **TH-03.2** | **Konsensüs Erişilebilirlik Engellemesi ($> \%33$ Kopma)** | Koordineli DDoS veya BGP ele geçirme ile $f+1$ doğrulayıcı ağdan düşürülür; kritik piyasa takas saatlerinde sistem kilitlenir. | Doğrulayıcı IP adreslerini gizleyen Sentry düğüm mimarisi; yedekli BGP yönlendirmesi; konsensüs kilitlenme (stall) alarmları. | DORA Madde 11 (İş Sürekliliği); CPMI-IOSCO PFMI İlke 17 |
+| **TH-03.3** | **İşlem Metaverisi Sızıntısı ve Ticari De-anonimleştirme** | Ortak yayın defterindeki rakip düğümler, işlem saatleri ve gas tüketim modellerini analiz ederek karşı tarafın likidite stratejilerini çözer. | Alt işlem gizliliği mimarilerinin (Canton/Corda) tercih edilmesi veya izinli EVM üzerinde ZK korumalı havuzlar kullanılması. | GDPR Madde 5 (Veri Minimizasyonu); MiCA Piyasa Kötüye Kullanımı |
+| **TH-03.4** | **Çift İmzalama / Doğrulayıcı Slashing İhlali** | Hatalı Yüksek Erişilebilirlik (HA) yük devretmesi aynı özel anahtarla iki aktif doğrulayıcı ayağa kaldırır; konsensüste çift oy cezası tetiklenir. | Aynı blok yüksekliğinde iki blok imzalanmasını donanımsal olarak engelleyen artan sayaçlı (monotonic counter) FIPS 140-3 HSM kullanımı. | CCSS Seviye 3 (Anahtar Yönetişimi); NIST SP 800-57 |
+| **TH-03.5** | **Lider Düğüm Kuşatması (Eclipse) ve Sansür Saldırısı** | Kötü niyetli eşler QBFT lider düğümünü izole ederek takas emirlerinin yasal süre sınırını aşmasına yol açar. | Sıkı mTLS beyaz listeleriyle kimlik doğrulamalı dinamik eşleşme; kısa tur değişim zaman aşımları ($\le 2$ saniye). | DORA Madde 9; CPMI-IOSCO PFMI İlke 8 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Kurumsal ağ topolojisi ve konsensüs tasarımlarını incelerken bu kontrol listesini uygulayın:
+
+- [ ] **Konsensüs Algoritması Doğrulaması:** Ağ, kanıtlanmış matematiksel kesinlik sunan deterministik bir Bizans Hata Toleranslı (QBFT vb.) algoritmayla mı çalışıyor? (Çok bankalı ortamlarda CFT/Raft kullanımının kesin olarak engellendiği teyit edildi mi?)
+- [ ] **Doğrulayıcı Eşik Denetimi:** Doğrulayıcı kümesi $N \ge 3f + 1$ formülünü sağlıyor mu? Doğrulayıcılar en az $f+1$ farklı tüzel kişilik ve bağımsız altyapı sağlayıcısına dağıtıldı mı?
+- [ ] **Güvenlik-Erişilebilirlik (Safety-over-Liveness) Ayarı:** Konsensüs istemcisi, ağ bölünmesi anında çatallanmak yerine blok üretimini güvenli şekilde durduracak (fail-closed) şekilde yapılandırıldı mı?
+- [ ] **Veri Minimizasyonu ve Bankacılık Sırrı:** EVM yayını kullanılıyorsa, işlem metaverilerinin bankacılık sırrını ihlal etmediği hukuk departmanınca onaylandı mı? İhlal riski varsa alt işlem mimarisi (Canton/Corda) planlandı mı?
+- [ ] **Doğrulayıcı Düğüm İzolasyonu:** Doğrulayıcı düğümler, genel internet girişinden DMZ'deki Sentry düğüm katmanıyla tamamen yalıtıldı mı?
+- [ ] **Donanımsal Slashing Koruması:** Doğrulayıcı imzalama anahtarları, otomatik yük devretmelerde çift imzalamayı önleyen FIPS 140-3 HSM monotonic sayaçlarıyla korunuyor mu?
