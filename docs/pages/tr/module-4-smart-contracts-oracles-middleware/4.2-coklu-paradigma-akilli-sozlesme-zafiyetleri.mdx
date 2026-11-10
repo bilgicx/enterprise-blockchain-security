@@ -1,0 +1,184 @@
+---
+title: "Ünite 4.2: Çoklu Paradigma Akıllı Sözleşme Zafiyetleri"
+description: "Kurumsal finansta Hesap tabanlı EVM, UTXO tabanlı R3 Corda ve Aktör/Alt-işlem tabanlı DAML Canton mimarileri genelinde çapraz paradigma güvenlik zafiyeti analizi."
+module: 4
+unit: "4.2"
+language: "tr"
+---
+
+# Ünite 4.2: Çoklu Paradigma Akıllı Sözleşme Zafiyetleri
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Kurumsal finans dünyasında akıllı sözleşme geliştirme süreçleri yalnızca Ethereum Sanal Makinesi (EVM) üzerinde gerçekleşmez. Küresel finansal kurumlar heterojen ve çok paradigmalı bir DLT ortamında faaliyet gösterir:
+- **EVM Tabanlı Konsorsiyumlar:** Küresel paylaşımlı durum ve hesap tabanlı bakiye modeli kullanan Hyperledger Besu, Polygon Supernets ve Avalanche Subnets.
+- **UTXO / Durum Makinesi Platformları:** Harcanmamış işlem çıktıları (UTXO), noktadan noktaya (P2P) özel mesajlaşma ve tak-çıkar Noter (Notary) kümeleri kullanan **R3 Corda**.
+- **Aktör ve Alt-İşlem Platformları:** Hiyerarşik akıllı sözleşmeler, alt-işlem gizliliği ve imzacı/gözlemci rol tabanlı yürütme modelleri kullanan **Canton üzerinde DAML**.
+
+EVM'e özgü güvenlik varsayımlarını Corda veya DAML platformlarına—ya da tam tersi—uygulamak **kritik mimari kör noktalar** yaratır:
+- Corda akışlarını (flows) denetleyen bir güvenlik ekibi EVM reentrancy (yeniden giriş) açıkları ararken, **Doğrulanmamış Akış Yanıtlayıcı İmzalaması (Unvalidated Flow Responder Signing)** veya **Noter Durum Çakışması (State Contention)** risklerini tamamen gözden kaçırabilir.
+- Bir DAML ekibi gizliliğin varsayılan olarak sağlandığını düşünürken, **Şaşkın Vekil (Confused Deputy)** yetki suistimalleri veya aşırı geniş tanımlanmış **Gözlemci Alt-İşlemleri** üzerinden gizli işlem tutarlarını dışarı sızdırabilir.
+- Modüler yükseltilebilir vekil kontratlar dağıtan bir EVM ekibi, **ERC-7201 Ad Alanlı Depolama Çakışmalarını (Namespaced Storage Collisions)** veya fiyat oracle'larındaki **Salt-Okunur Yeniden Giriş (Read-Only Reentrancy)** açıklarını fark edemeyebilir.
+
+**DORA (Madde 8 ve Madde 9)** gerekliliklerini karşılamak için güvenlik mimarları, her bir temel kurumsal akıllı sözleşme paradigmasının kendine has yürütme mekanizmalarını, bellek modellerini ve saldırı vektörlerini derinlemesine kavramalıdır.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 Üç Kurumsal Paradigmanın Karşılaştırması
+
+```text
+Kurumsal Akıllı Sözleşme Paradigmaları:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Paradigma / Platform          │ Durum ve Yürütme Modeli       │ Temel Saldırı Yüzeyi          │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 1. Hesap Tabanlı (EVM)        │ Küresel senkron dünya durumu  │ Reentrancy, depolama çakışması│
+│    (Besu, Quorum, Subnets)    │ Gaz ölçümlü sanal makine      │ vekil delegatecall yetkileri  │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 2. UTXO / Durum Makinesi      │ Noktadan noktaya durum grafı  │ Noter çift harcama kilitlenmesi│
+│    (R3 Corda)                 │ Java JVM deterministik sandbox│ Doğrulanmamış Akış Yanıtlayıcı│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 3. Aktör / Alt-İşlem          │ Hassas alt-işlem gizliliği    │ Şaşkın Vekil (Confused Deputy)│
+│    (DAML / Canton)            │ İmzacı & Gözlemci topolojisi  │ Gözlemci gizlilik sızıntıları │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+---
+
+### 2.2 Kurumsal Finansta EVM Güvenlik Zafiyetleri
+
+#### 1. Salt-Okunur Yeniden Giriş (Read-Only Reentrancy):
+Geleneksel reentrancy korumaları (`nonReentrant`), yalnızca durumu değiştiren yazma fonksiyonlarını kilitler. Ancak harici bir protokol, dahili transfer sürerken durumu sadece okuyan bir `view` fonksiyonundan (ör. `getVirtualPrice()`) fiyat sorgularsa, dönen fiyat matematiksel olarak bozulmuştur:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Attacker as Saldırgan Sözleşmesi
+    participant Pool as Kurumsal Likidite Havuzu
+    participant Lending as Kredi Protokolü / Oracle Tüketicisi
+
+    Attacker->>Pool: 1. Devasa likidite çekim talebi başlat
+    Pool->>Pool: LP paylarını geçici olarak yak; durum tutarsız
+    Pool->>Attacker: 2. ETH transfer et (Yürütme saldırgana geçer)
+    
+    Note over Attacker,Lending: Salt-Okunur Yeniden Giriş İstismarı
+    Attacker->>Lending: 3. borrow() çağır (Pool.getVirtualPrice okur)
+    Lending->>Pool: getVirtualPrice() sorgula [View Fonksiyonu - Kilit Yok!]
+    Pool-->>Lending: Bozulmuş Sanal Fiyatı Dön!
+    Lending->>Attacker: 4. Hatalı fiyata göre teminatsız kredi kullandır!
+    
+    Attacker-->>Pool: 5. Yürütmeyi iade et; Havuz durumu günceller
+```
+
+#### 2. Elmas ve Vekil Mimarilerinde ERC-7201 Ad Alanlı Depolama Çakışmaları:
+Kurumsal sözleşmeler modüler vekiller (ERC-1967, ERC-2535 Diamonds) kullanır. Standart kalıtımda temel sınıfa yeni bir değişken eklendiğinde, türetilmiş sınıfların depolama slotları kayarak durumun üzerine çöp veri yazılmasına yol açar.
+
+Kurumsal mimariler **ERC-7201 (Ad Alanlı Depolama - Namespaced Storage)** standardını zorunlu kılar:
+
+$$\text{Slot} = \text{keccak256}(\text{keccak256}(\text{"institutional.storage.bond.token"}) - 1) \land \sim\text{0xff}$$
+
+Bu yaklaşım, her modülün birbirinden izole sözde-rastgele slotlara yazmasını sağlayarak yükseltmeler sırasında depolama çakışmalarını tamamen ortadan kaldırır.
+
+---
+
+### 2.3 R3 Corda Güvenlik Zafiyetleri
+
+R3 Corda'da küresel bir mempool veya herkese açık yürütme yoktur. Durumlar (states), katılımcılar arasında noktadan noktaya aktarılan ve bir Noter kümesi tarafından onaylanan UTXO'lardır:
+
+#### 1. Doğrulanmamış Akış Yanıtlayıcı İmzalaması (Unvalidated Flow Responder Signing):
+A Düğümü B Düğümü ile bir işlem akışı başlattığında, B Düğümü bir `@InitiatedBy` yanıtlayıcı akışı çalıştırır. Yanıtlayıcı gelen işlemi kontrat kısıtlarına karşı bağımsız olarak yeniden doğrulamadan imzalarsa, **karşı taraf bankayı kendi varlıklarını devretmeye ikna edebilir**:
+
+```kotlin
+// GÜVENSİZ CORDA YANITLAYICI AKIŞI
+@InitiatedBy(TradeInitiatorFlow::class)
+class TradeResponderFlow(val otherSideSession: FlowSession) : FlowLogic<SignedTransaction>() {
+    @Suspendable
+    override fun call(): SignedTransaction {
+        val signTransactionFlow = object : SignTransactionFlow(otherSideSession) {
+            override fun checkTransaction(stx: SignedTransaction) {
+                // KRİTİK HATA: checkTransaction içi boş!
+                // A Düğümünün hazırladığı her işlemi körü körüne imzalar!
+            }
+        }
+        return subFlow(signTransactionFlow)
+    }
+}
+```
+
+#### 2. Noter Durum Çakışması (State Contention) ile DoS:
+Yüksek frekanslı mutabakatlarda, iki paralel akış aynı girdi StateRef'ini harcamaya çalışırsa, Noter ilk işlemi onaylar ve ikincisini çift harcama olarak reddeder. Saldırganlar, tüketilmeyen sahte akışlar başlatarak bankanın UTXO likiditesini kasten kilitleyebilir.
+
+---
+
+### 2.4 DAML / Canton Güvenlik Zafiyetleri
+
+DAML, sözleşme yetkilerini **İmzacılar (Signatories)** ve **Denetleyiciler (Controllers)** olarak ikiye ayırır:
+
+#### 1. Şaşkın Vekil (Confused Deputy) Seçim Gaspı:
+Bir DAML sözleşmesi, aracı bir ajanın varlık sahibi adına yetki belirteçlerini doğrulamadan hak kullanmasına izin veren bir seçenek (choice) sunuyorsa, saldırgan bu ajanın yetkisini suistimal ederek izinsiz transfer gerçekleştirebilir.
+
+#### 2. Gözlemci Alt-İşlem Gizlilik Sızıntısı:
+Canton alt-işlem gizliliği sunar: taraflar yalnızca paydaş oldukları işlem ağaçlarını görür. Ancak bir geliştirici, denetleyici bir regülatörü izole bir denetim alt-görünümü yerine sözleşmenin tamamına `Observer` (Gözlemci) olarak eklerse, regülatör veya ortak düğüm tarafların tüm gizli emir defteri büyüklüklerini görebilir hale gelir.
+
+---
+
+## 3. Referans Mimari: Çapraz Paradigma Güvenlik Sınırı
+
+Aşağıdaki mimari, kurumsal bir bankanın EVM, Corda ve Canton defterleriyle güvenli bir geçit üzerinden nasıl etkileşim kurduğunu gösterir:
+
+```mermaid
+graph TB
+    subgraph Kurumsal Finansal Ara Katman [Çekirdek Bankacılık Entegrasyonu]
+        CoreBanking[Çekirdek Bankacılık Sistemi]
+        SecurityGateway[Çapraz Paradigma Güvenlik Geçidi<br/>mTLS / Değişmez Doğrulama Motoru]
+    end
+
+    subgraph EVM Defteri [Hyperledger Besu]
+        EVMToken[ERC-3643 Token<br/>ERC-7201 Ad Alanlı Depolama<br/>Geçici Bellek Mutex Koruması]
+    end
+
+    subgraph Corda Ağı [R3 Corda Defteri]
+        CordaNode[Banka Corda Düğümü<br/>Katı Akış Doğrulaması<br/>UTXO Kilitleme Kuyruğu]
+        Notary[BFT Noter Kümesi]
+    end
+
+    subgraph Canton Ağı [DAML Canton Defteri]
+        CantonParticipant[Canton Katılımcısı<br/>Rol Tabanlı İmzacı Denetimi<br/>Alt-İşlem Gizlilik Filtresi]
+    end
+
+    CoreBanking --> SecurityGateway
+    SecurityGateway <==>|Filtrelenmiş JSON-RPC| EVMToken
+    SecurityGateway <==>|RPC / Akış İstemcisi| CordaNode
+    CordaNode <--> Notary
+    SecurityGateway <==>|gRPC Defter API| CantonParticipant
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class SecurityGateway,EVMToken,CordaNode,CantonParticipant secure;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-42.1** | **EVM Salt-Okunur Yeniden Giriş Oracle İstismarı** | Saldırgan LP yakımı sırasında view fiyatını manipüle ederek kredi protokolünü teminatsız boşaltır. | View ve mutating fonksiyonların tamamında EIP-1153 geçici depolama mutex kilitleri uygulamak. | ISO/IEC 27001 A.8.28; NIST CSF PR.DS-01 |
+| **TH-42.2** | **ERC-7201 Vekil Depolama Slot Çakışması** | Sözleşme yükseltmesi depolama slotlarını kaydırarak token sahiplik ve bakiye verilerini bozar. | Tüm elmas modülleri ve yükseltilebilir vekillerde ERC-7201 Ad Alanlı Depolama hash'lerini zorunlu kılmak. | CCSS Seviye 3; DORA Madde 9 |
+| **TH-42.3** | **Corda Doğrulanmamış Akış Yanıtlayıcı İmzalaması** | Kötü niyetli eş bankanın nakit durumunu harcayan bir akış üretir; yanıtlayıcı denetlemeden imzalar. | `SignTransactionFlow` çağrılmadan önce `checkTransaction()` içinde zorunlu kural kontrolleri işletmek. | DORA Madde 8; ISO/IEC 27001 A.8.20 |
+| **TH-42.4** | **Corda Noter Likidite Çakışması (DoS)** | Saldırgan sahte akışlar açarak bankanın UTXO durumlarını kilitler ve takas işlemlerini durdurur. | Ara katmanda otomatik 30 saniyelik zaman aşımı ile durum rezervasyon kilitleri uygulamak. | CPMI-IOSCO İlke 17; DORA Madde 11 |
+| **TH-42.5** | **DAML Şaşkın Vekil Seçim Gaspı** | Saldırgan yetkili bir aracı üzerinden asıl varlık sahibinin onayı olmadan işlem seçeneğini çalıştırır. | Kriptografik yetki belirteçleri ve seçeneklerde varlık sahibinin ortak imzasını (co-authorization) şart koşmak. | NIST SP 800-53 AC-3; CCSS 1.05 |
+| **TH-42.6** | **DAML Gözlemci Alt-İşlem Gizlilik Sızıntısı** | Geniş gözlemci izinleri gizli emir defteri büyüklüklerini takas dışı katılımcılara ifşa eder. | Asgari alt-işlem görünürlüğü uygulamak: gözlemcilere yalnızca kriptografik taahhütleri yansıtmak. | GDPR Madde 25 (Tasarım Yoluyla Gizlilik); ISO 27701 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Mimari incelemelerde bu çoklu paradigma kontrollerini doğrulayın:
+
+- [ ] **EVM Geçici Depolama Reentrancy Koruması:** Fiyat oracle fonksiyonları EIP-1153 geçici bellek kilitleriyle salt-okunur yeniden giriş açıklarına karşı korunuyor mu?
+- [ ] **ERC-7201 Depolama İzolasyonu:** Yükseltilebilir tüm sözleşmeler CI/CD testleriyle doğrulanan ERC-7201 ad alanlı depolama düzenini kullanıyor mu?
+- [ ] **Corda Yanıtlayıcı Kural Doğrulaması:** Her Corda `SignTransactionFlow` yanıtlayıcısı `checkTransaction()` içinde kapsamlı kural kontrolleri yürütüyor mu?
+- [ ] **Corda UTXO Çakışma Önleme Kuyruğu:** Eşzamanlı akışların aynı UTXO için yarışmasını önleyen deterministik durum kilitleme mekanizması devrede mi?
+- [ ] **DAML Seçeneklerinde Ortak Yetkilendirme:** Ayrıcalıklı DAML seçimleri şaşkın vekil saldırılarına karşı çok taraflı imza (co-authorization) zorunluluğu taşıyor mu?
+- [ ] **DAML Alt-İşlem Gizlilik Kapsamı:** Sözleşme gözlemci izinleri işlem büyüklüklerinin sızmasını önleyecek şekilde asgari alt-görünümlerle sınırlandırılmış mı?

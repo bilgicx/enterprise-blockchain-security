@@ -1,0 +1,234 @@
+---
+title: "Ünite 4.1: Kurumsal Token Standartları ve İzinli Kayıt Sistemleri"
+description: "Kurumsal varlık tokenizasyon mimarileri, ERC-3643 (T-REX), merkeziyetsiz kimlik (ONCHAINID / ERC-734 / ERC-735), modüler uyumluluk motorları, GDPR Madde 17 gizliliği ve adli varlık kurtarma."
+module: 4
+unit: "4.1"
+language: "tr"
+---
+
+# Ünite 4.1: Kurumsal Token Standartları ve İzinli Kayıt Sistemleri
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Bireysel Web3 ekosisteminde ERC-20 token standardı, sürtünmesiz transfer edilebilirliği sayesinde mutlak hakimiyete sahiptir: Özel anahtarı olan herkes, herhangi bir izin, kimlik denetimi veya kısıtlama olmaksızın dilediği Ethereum adresine token gönderebilir.
+
+Kurumsal finansal piyasalar açısından tokenize edilmiş ticari senetler, devlet tahvilleri, sendikasyon kredileri veya para piyasası fonları gibi Gerçek Dünya Varlıklarında (RWA) değiştirilmemiş bir ERC-20 kontratı kullanmak **kabul edilemez bir yasal ihlaldir**:
+- **MiCA (Kripto Varlık Piyasaları Yönetmeliği)** ve **SEC Reg D/S** uyarınca menkul kıymet tokenları, yalnızca onaylanmış Müşterini Tanı (KYC) ve Kara Para Aklamayı Önleme (AML) taramalarından geçmiş akredite veya nitelikli yatırımcılar arasında alınıp satılabilir.
+- Bir cüzdan sahibi yaptırım listelerine (OFAC / AB Yaptırım Haritası) girerse, ihraççının tokenları anında dondurma veya bir mahkeme kararı gereğince adli varlık müsaderesi (`forcedTransfer`) yürütme yetkisi bulunmalıdır.
+- **GDPR (Madde 17 - Unutulma Hakkı)** kapsamında, yatırımcı kimliklerinin veya KYC belgelerinin değiştirilemez bir blokzincir üzerinde açıkça saklanması, küresel cironun %4'üne varan ağır para cezalarıyla yaptırıma tabidir.
+
+Blokzincirin değiştirilemezliği ile sıkı sermaye piyasası regülasyonlarını uzlaştırmak amacıyla küresel finansal kurumlar, başta **ERC-3643 (T-REX - Token for Regulated EXchanges)** ve **ONCHAINID** olmak üzere **İzinli Menkul Kıymet Token Standartlarını** benimsemektedir.
+
+Bu ünite; ERC-3643'ün ayrıştırılmış katmanlı mimarisini, merkeziyetsiz zincir üstü hak kayıtlarını, modüler uyumluluk kurallarını (yatırımcı tavanları, transfer hacim sınırları, ülke kısıtlamaları) ve adli anahtar kurtarma protokollerini detaylandırır.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 Monolitik ERC-20 Mimarisinin Finansal Düzenlemelerdeki Yetersizliği
+
+ERC-20 standardında uyumluluk mantığı ya hiç yoktur ya da transfer fonksiyonu içerisine basit eşleme (mapping) kontrolleriyle gömülmüştür:
+
+```solidity
+// İlkel Monolitik İzin Mekanizması (Güvensiz Mimari)
+mapping(address => bool) public isWhitelisted;
+
+function transfer(address to, uint256 amount) public returns (bool) {
+    require(isWhitelisted[msg.sender], "Gonderen beyaz listede yok");
+    require(isWhitelisted[to], "Alici beyaz listede yok");
+    _transfer(msg.sender, to, amount);
+    return true;
+}
+```
+
+#### Bu Yaklaşım Kurumsal İhtiyaçları Neden Karşılayamaz?
+1. **Kimlik Ayrıştırması Yoktur:** Beyaz liste doğrudan Ethereum genel anahtarlarına bağlanır. Bir yatırımcı özel anahtarını kaybederse veya donanım cüzdanını değiştirirse, ihraççı yüzlerce kontratta tek tek hesap güncellemek zorunda kalır.
+2. **Statik Mantıksal Kontroller:** Basit `true/false` kontrolleri dinamik regülasyon kurallarını denetleyemez (örneğin bir varlığın ABD'de en fazla 2.000 akredite yatırımcıda bulunabilmesi, 1 yıllık bekleme süresi veya günlük hacim limitleri).
+3. **GDPR Uyumsuzluğu:** Yatırımcı isimlerinin veya pasaport hash'lerinin kontrat durumunda saklanması veri koruma yasalarını ihlal eder.
+
+---
+
+### 2.2 ERC-3643 Katmanlı Mimari Modeli
+
+**ERC-3643** standardı, monolitik kısıtlamaları aşmak için token durumunu birbirinden bağımsız dört katmana ayırır:
+
+```mermaid
+graph TB
+    subgraph Yatırımcı Kimlik Katmanı [Zincir Dışı / Kimlik Anklavı]
+        Investor[Yatırımcı Alice]
+        ClaimIssuer[Yetkili KYC Sağlayıcı<br/>Örn: Euroclear / Banka A]
+        ONCHAINID[ONCHAINID Sözleşmesi<br/>ERC-734 / ERC-735]
+    end
+
+    subgraph Menkul Kıymet Token Çekirdeği [Zincir Üstü Yürütme Katmanı]
+        Token[ERC-3643 Token Sözleşmesi<br/>Bakiyeler, İhraç, Yakım, Dondurma]
+        IdentityRegistry[Kimlik Kayıt Defteri<br/>Cüzdan Adresi -> ONCHAINID Eşlemesi]
+        Compliance[Modüler Uyumluluk Motoru<br/>Dinamik Yasal Kurallar]
+    end
+
+    Investor -->|Bob'a Transfer Başlatır| Token
+    Token -->|1. ONCHAINID Sorgula| IdentityRegistry
+    IdentityRegistry -->|2. Hakları Doğrula (KYC=Ülke=TR)| ONCHAINID
+    ClaimIssuer -.->|1 Nolu KYC Hakkını Kriptografik Olarak İmzalar| ONCHAINID
+
+    Token -->|3. Değişmezleri Değerlendir| Compliance
+    Compliance -->|Kontrol: Hacim, Tavan, Ülke| Compliance
+    Compliance -->>|Onaylandı| Token
+
+    Token -->|4. Durum Geçişini Gerçekleştir| Token
+
+    classDef core fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class Token,IdentityRegistry,Compliance core;
+```
+
+#### Dört Temel Bileşen:
+1. **ERC-3643 Token Sözleşmesi:** Bakiyeleri, transferleri, dondurma ve yakma işlemlerini yönetir. Her transfer kancası, durum değişmeden önce Kimlik Kayıt Defteri ve Modüler Uyumluluk motorunu çağırır.
+2. **ONCHAINID (ERC-734 / ERC-735):** Akıllı sözleşme tabanlı merkeziyetsiz kimlik temsilidir. Güvenilir KYC sağlayıcıları tarafından imzalanmış kriptografik **Hakları (Claims)** saklar (ör. `Hak 1 = KYC Onaylandı`, `Hak 2 = Akredite Yatırımcı`). Zincir üzerinde hiçbir kişisel veri (PII) yer almaz.
+3. **Kimlik Kayıt Defteri (Identity Registry):** Yatırımcının sahip olduğu birden fazla cüzdan adresi ile tekil ONCHAINID sözleşmesi arasındaki eşleşmeyi tutar.
+4. **Modüler Uyumluluk Motoru (Modular Compliance Engine):** Çok değişkenli yasal kuralları değerlendiren tak-çalıştır kural motorudur (maksimum yatırımcı sayısı, ülke kısıtlamaları, günlük hacim sınırları).
+
+---
+
+### 2.3 Transfer Doğrulama Döngüsü
+
+ERC-3643 üzerinde bir transfer başlatıldığında, sözleşme 5 adımlı deterministik bir doğrulama döngüsü yürütür:
+
+```solidity
+function canTransfer(address from, address to, uint256 amount) public view returns (bool) {
+    // 1. Adım: Token genel olarak duraklatılmış mı veya taraflar dondurulmuş mu?
+    if (paused() || isFrozen(from) || isFrozen(to)) return false;
+
+    // 2. Adım: Gönderen ve alıcı Kimlik Kayıt Defterinde onaylı mı?
+    if (!identityRegistry.isVerified(to)) return false;
+    if (!identityRegistry.isVerified(from)) return false;
+
+    // 3. Adım: Modüler Uyumluluk kuralları sağlanıyor mu?
+    if (!compliance.canTransfer(from, to, amount)) return false;
+
+    return true;
+}
+```
+
+```text
+Ayrıntılı Doğrulama Akışı:
+1. Durum Kontrolü: Gönderen veya alıcı cüzdanın dondurulup dondurulmadığı ya da tokenın duraklatılıp duraklatılmadığı denetlenir.
+2. Kimlik Sorgulaması: Kimlik Kayıt Defteri, alıcının cüzdan adresine karşılık gelen ONCHAINID sözleşmesini getirir.
+3. Hak Doğrulaması: Alıcının ONCHAINID sözleşmesinde yetkili bir Hak Sağlayıcı tarafından imzalanmış geçerli bir KYC kanıtı aranır.
+4. Modüler Uyumluluk Değerlendirmesi: Uyumluluk sözleşmesi dinamik kuralları işletir:
+   - Alıcının ülkesi varlık kısıtlamalarına takılıyor mu?
+   - Bu transfer ilgili yargı alanındaki yasal yatırımcı tavanını (ör. Reg D 2.000 yatırımcı sınırı) aşıyor mu?
+   - Transfer 24 saatlik yuvarlanan hacim limitinin üzerinde mi?
+5. Durum Geçişi: Yalnızca tüm kontroller başarılı olursa transfer tamamlanır; aksi takdirde işlem belirli bir yasal hata koduyla iptal edilir (revert).
+```
+
+---
+
+### 2.4 Hukuki ve Adli Varlık Kurtarma Mekanizmaları (forcedTransfer ve Anahtar Kurtarma)
+
+Geleneksel menkul kıymetler hukukunda bir yatırımcı vefat ederse, özel anahtarlarını kaybederse veya mahkeme kararıyla varlıklarına el konulursa, ihraççı hisseleri kurtarma yasal ve teknik yetkisine sahip olmalıdır.
+
+ERC-3643 iki kurumsal kurtarma mekanizması sunar:
+
+#### 1. Adli Varlık Müsaderesi ve Transferi (`forcedTransfer`):
+Yetkili bir Ajan (ör. mahkeme kararıyla hareket eden Kurumsal Saklama Sorumlusu), yatırımcının imzasına ihtiyaç duymadan tokenları ilgili hesaptan alıp yediemin hesabına aktarabilir:
+
+```solidity
+function forcedTransfer(address from, address to, uint256 amount) external onlyAgent returns (bool) {
+    require(identityRegistry.isVerified(to), "Alici onayli degil");
+    require(balances[from] >= amount, "Yetersiz bakiye");
+
+    balances[from] -= amount;
+    balances[to] += amount;
+    emit ForcedTransfer(from, to, amount, msg.sender);
+    return true;
+}
+```
+
+#### 2. Kayıp Anahtar Kurtarma Protokolü (`recoveryAddress`):
+Yatırımcı özel anahtarını kaybederse, zincir dışında KYC sağlayıcısına gerçek kimliğini kanıtlar. Sağlayıcı yatırımcının ONCHAINID sözleşmesini güncelleyerek eski cüzdanı devreden çıkarır ve yeni cüzdanı bağlar. Token sözleşmesi, zincir üstü hakları bozmadan bakiyeleri yeni adrese sorunsuzca aktarır.
+
+---
+
+### 2.5 GDPR Madde 17 Uyumu: Kriptografik Silme ve Tuzlanmış Haklar
+
+GDPR Madde 17 uyarınca kişisel veriler değiştirilemez blokzincir üzerinde saklanamaz. ERC-3643 bu uyumu **Zincir Dışı KYC / Zincir Üstü Kriptografik Tasdik** yöntemiyle sağlar:
+
+```text
+GDPR Gizlilik Mimarisi:
+1. Zincir Dışı Saklama: Ad, soyad, pasaport taraması ve ikametgah belgesi bankanın şifreli zincir dışı veritabanında saklanır.
+2. Hak Taahhüdü: Sağlayıcı, KYC sertifikasını yüksek entropili gizli bir tuz ile hash'ler:
+   HakHash = SHA-256(YatırımcıID || HakVerisi || Tuz)
+3. Kriptografik İmza: Sağlayıcı HakHash değerini kayıtlı ECDSA anahtarıyla imzalar:
+   İmza = Sign(SağlayıcıÖzelAnahtar, HakHash)
+4. Zincir Üstü Kayıt: ONCHAINID içine yalnızca İmza ve Hak Kimliği yazılır.
+5. Kriptografik İmha (Crypto-Shredding): Yatırımcı "Unutulma Hakkı"nı kullandığında, banka zincir dışındaki tuzu ve belgeyi kalıcı olarak siler. Zincirdeki imza matematiksel olarak anlamsız bir gürültüye dönüşür ve GDPR gereksinimi karşılanır.
+```
+
+---
+
+## 3. Referans Mimari: Kurumsal ERC-3643 Ekosistemi
+
+Aşağıdaki diyagram, kurumsal bir menkul kıymet tokenı ekosisteminin üretim dağıtım modelini göstermektedir:
+
+```mermaid
+graph TB
+    subgraph Düzenleyici ve Kimlik Sağlayıcılar [Zincir Dışı Güven Katmanı]
+        IssuerBank[İhraççı / Saklamacı Banka]
+        Regulator[Sermaye Piyasası Otoritesi / Takasbank]
+        KYCProvider[Yetkili KYC / AML Doğrulama Servisi]
+    end
+
+    subgraph Kimlik ve Kayıt Altyapısı [İzinli Kimlik Katmanı]
+        ClaimIssuerContract[Hak Sağlayıcı Sözleşmesi<br/>ERC-735 Güvenilir İmzalayıcı Anahtarı]
+        IdentityRegistry[Kurumsal Kimlik Kayıt Defteri<br/>Cüzdan-ONCHAINID Eşleştirmesi]
+        AliceONCHAINID[Alice ONCHAINID Sözleşmesi<br/>ERC-734/735 Anahtar ve Hak Kasası]
+        BobONCHAINID[Bob ONCHAINID Sözleşmesi<br/>ERC-734/735 Anahtar ve Hak Kasası]
+    end
+
+    subgraph Menkul Kıymet Token Akıllı Sözleşmeleri [Zincir Üstü Yürütme]
+        BondToken[Kurumsal Tahvil Tokenı<br/>ERC-3643 Uygulaması]
+        ComplianceEngine[Modüler Uyumluluk Motoru<br/>Yatırımcı Tavanı / Hacim Kısıtları]
+        SanctionsModule[Yaptırım Kara Liste Modülü<br/>Otomatik OFAC Denetimi]
+    end
+
+    KYCProvider -->|1 Nolu KYC Hakkını İmzala| AliceONCHAINID
+    KYCProvider -->|1 Nolu KYC Hakkını İmzala| BobONCHAINID
+    ClaimIssuerContract -->|Güvenilir Olarak Tanımlanır| IdentityRegistry
+
+    IssuerBank -->|Konuşlandırır ve Yönetir| BondToken
+    BondToken <--> IdentityRegistry
+    IdentityRegistry <--> AliceONCHAINID
+    IdentityRegistry <--> BobONCHAINID
+
+    BondToken <--> ComplianceEngine
+    ComplianceEngine <--> SanctionsModule
+
+    classDef core fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class BondToken,IdentityRegistry,ComplianceEngine core;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-41.1** | **Yetkisiz / Yaptırımlı İkincil Piyasa İşlemi** | Yaptırımlı kişi veya yetkisiz yatırımcı token alarak menkul kıymet ihlaline ve regülatif cezalara yol açar. | Her `transfer` ve `transferFrom` çağrısında ERC-3643 Kimlik Kayıt Defteri ve Modüler Uyumluluk kontrollerini zorunlu kılmak. | MiCA Madde 16; SEC Reg D/S; DORA Madde 9 |
+| **TH-41.2** | **Ajan Anahtarının Kötüye Kullanımı (Yetkisiz forcedTransfer)** | Kötü niyetli çalışan Ajan anahtarını çalarak tahvilleri yetkisiz bir hesaba zorla aktarır. | Tüm Ajan çağrılarında M-of-N MPC çoklu imza, 72 saatlik zaman kilidi ve FIDO2 donanım onayı zorunlu kılmak. | CCSS Seviye 3; ISO/IEC 27001 A.8.2 |
+| **TH-41.3** | **KYC Sağlayıcı Anahtarının Çalınması / Sahte Haklar** | Saldırgan KYC sağlayıcı anahtarını ele geçirerek sahte KYC onayları imzalar ve sisteme sızar. | Zincir üstü iptal kayıtları tutmak; tüm kriptografik haklara otomatik son kullanma tarihi ($T_{\text{expire}} \le 1\text{yıl}$) eklemek. | NIST SP 800-57; CCSS 1.05 |
+| **TH-41.4** | **GDPR Madde 17 Regülasyon İhlali** | Yatırımcı kişisel verilerinin açık metin olarak zincire yazılması sonucu küresel cironun %4'üne varan ceza kesilir. | Sıfır PII ilkesini uygulamak: Zincirde yalnızca tuzlanmış imzaları tutmak; kişisel verileri zincir dışı imha edilebilir veritabanlarında saklamak. | GDPR Madde 17; ISO/IEC 27701 |
+| **TH-41.5** | **Özel İhraçta Yatırımcı Tavanının Aşılması** | Transferler sonucu ABD'li yatırımcı sayısı 2.000 sınırını aşarak zorunlu halka açılma yükümlülüğü doğurur. | Modüler Uyumluluk motoruna gerçek zamanlı yatırımcı sayacı modülü ekleyerek tavan aşıldığında transferi engellemek. | SEC Exchange Act Madde 12(g); MiCA Madde 16 |
+| **TH-41.6** | **Özel Anahtar Kaybıyla Varlıkların Kilitlenmesi** | Kurumsal yatırımcı anahtarını kaybederek milyonlarca dolarlık tahvil pozisyonuna erişimini yitirir. | Noter onaylı zincir dışı kimlik doğrulamasına dayalı ERC-3643 `recoveryAddress` protokolünü işletmek. | CPMI-IOSCO İlke 17; DORA Madde 11 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Akıllı sözleşme denetimlerinde bu tokenizasyon kontrollerini doğrulayın:
+
+- [ ] **ERC-3643 Mimari Ayrıştırması:** Menkul kıymet token mimarisi Token Çekirdeği, Kimlik Kayıt Defteri, ONCHAINID ve Modüler Uyumluluk olarak katmanlara ayrılmış mı?
+- [ ] **Kriptografik Hakların Zaman Aşımı:** Tüm KYC ve akredite yatırımcı onayları belirli aralıklarla yenilemeyi şart koşan otomatik zaman damgasına sahip mi?
+- [ ] **Ajan Fonksiyonlarında Çoklu İmza:** Ayrıcalıklı fonksiyonlar (`forcedTransfer`, `freeze`, `mint`, `pause`) M-of-N MPC ve zaman kilitleriyle korunuyor mu?
+- [ ] **GDPR Sıfır-PII Uyumu:** Akıllı sözleşme depolama alanları açık isim, pasaport numarası ve tuzlanmamış hash'lerden tamamen arındırılmış mı?
+- [ ] **Dinamik Modüler Sınırlar:** Uyumluluk motoru yargı alanı yatırımcı tavanlarını ve 24 saatlik yuvarlanan hacim limitlerini denetliyor mu?
+- [ ] **Adli Kurtarma Doğrulaması:** `recoveryAddress` ve `forcedTransfer` mekanizmaları mahkeme kararı senaryolarını simüle eden otomatik testlerle denetlendi mi?

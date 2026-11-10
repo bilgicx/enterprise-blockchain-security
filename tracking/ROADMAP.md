@@ -68,10 +68,12 @@ This document tracks delivery progress for all curriculum units (dual-language E
 
 | Unit ID | Title (EN / TR) | EN Status | TR Status | Board Review | Target Date |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **Unit 4.1** | Enterprise Token Standards & Permissions (ERC-3643) / İzinli Kurumsal Tokenlar | ⚪ | ⚪ | ⚪ | Sprint 5 |
-| **Unit 4.2** | Multi-Paradigm Vulnerabilities (EVM, UTXO, DAML) / Çoklu Paradigma Kontrat Güvenliği | ⚪ | ⚪ | ⚪ | Sprint 5 |
-| **Unit 4.3** | Automated Testing & Formal Verification (Certora/Halmos) / Formal Doğrulama | ⚪ | ⚪ | ⚪ | Sprint 5 |
-| **Unit 4.4** | Oracles, Bridges & ISO 20022 Middleware Security / Oracle, Köprü ve SWIFT Entegrasyonu | ⚪ | ⚪ | ⚪ | Sprint 5 |
+| **Unit 4.1** | Enterprise Token Standards & Permissions (ERC-3643) / İzinli Kurumsal Tokenlar | 🟢 | 🟢 | 🟢 | Sprint 5 |
+| **Unit 4.2** | Multi-Paradigm Vulnerabilities (EVM, UTXO, DAML) / Çoklu Paradigma Kontrat Güvenliği | 🟢 | 🟢 | 🟢 | Sprint 5 |
+| **Unit 4.3** | Automated Testing & Formal Verification (Certora/Halmos) / Formal Doğrulama | 🟢 | 🟢 | 🟢 | Sprint 5 |
+| **Unit 4.4** | Oracles, Bridges & ISO 20022 Middleware Security / Oracle, Köprü ve SWIFT Entegrasyonu | 🟢 | 🟢 | 🟢 | Sprint 5 |
+
+*Note: All Module 4 architectural review enhancements (ERC-3643 Gas Sandboxing, EIP-1153 Transient Mutex, Cross-Chain Time-Locked Escrow Reversion, Volatility-Adjusted Bridge Rate Limiting) are fully integrated into Units 4.1–4.4. Historical review audit is archived in `docs/archive/reviews/4.R-*`.*
 
 ---
 
@@ -103,7 +105,7 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | :--- | :--- | :--- | :--- | :---: |
 | **Lab 2** | `lab-02-mpc-intent-binding` | Cryptographic Intent Binding & MPC Signing Policy | Python / WebAuthn / MPC Mock | 🟢 |
 | **Lab 3** | `lab-03-besu-sentry-cluster` | 4-Node Besu Cluster with Sentry Node & mTLS | Docker Compose / Hyperledger Besu | 🟢 |
-| **Lab 4** | `lab-04-erc3643-verification` | ERC-3643 Compliance Token Invariant Testing & Halmos | Foundry / Solidity / Halmos | ⚪ |
+| **Lab 4** | `lab-04-erc3643-verification` | ERC-3643 Compliance Token Invariant Testing & Halmos | Foundry / Solidity / Halmos | 🟢 |
 | **Lab 6** | `lab-06-siem-circuit-breaker` | Mempool Anomaly Ingestion & Automated Circuit Breaker | Python / OpenSearch / Web3.py | ⚪ |
 
 ---
@@ -115,3 +117,4 @@ The foundational review modules auditing the curriculum against Argon's baseline
 * `1.R-module-1-review-argon-comparison.mdx` (EN / TR)
 * `2.R-module-2-review-argon-comparison.mdx` (EN / TR)
 * `3.R-module-3-review-argon-comparison.mdx` (EN / TR)
+* `4.R-module-4-review-argon-comparison.mdx` (EN / TR)

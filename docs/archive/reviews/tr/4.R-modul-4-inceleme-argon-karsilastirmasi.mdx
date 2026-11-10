@@ -1,0 +1,92 @@
+---
+title: "Modül 4 İncelemesi ve Argon Boşluk Analizi"
+description: "Modül 4'ün Argon'un orijinal müfredat temeline göre karşılaştırmalı denetimi, mimari geliştirmeler, çözülen kör noktalar ve kurumsal akıllı sözleşme güvenliği uzantıları."
+module: 4
+unit: "4.R"
+language: "tr"
+---
+
+# Modül 4 İncelemesi: Argon Boşluk Analizi ve Kurul Geliştirmeleri
+
+## 1. Yönetici Özeti
+
+Bu inceleme modülü, tamamlanan **Modül 4'ü (Akıllı Sözleşmeler, Oracle'lar ve Ara Katman Güvenliği)** Argon'un temel müfredat şartnamesine göre denetler. **`blockchain-security-board`** uzmanlar heyetinin Ünite 4.1–4.4 genelindeki değerlendirmesi; Argon'un genel Web3 akıllı sözleşme kavramlarını (ERC-20, temel reentrancy, birim testler ve oracle'lar) ele almasına rağmen, sözleşmeleri **kritik finansal piyasa altyapısı (FMI)** yerine izole kod parçacıkları olarak gördüğünü ortaya koymuştur.
+
+Aşağıda, yazım sürecinde **zaten değiştirdiğimiz** unsurların denetimi (çalıştırılabilir Laboratuvar 4 doğrulamamız dahil) ve ardından Kurul'un kurumsal akıllı sözleşmeleri, çoklu paradigma defterlerini ve ara katman köprülerini flaş kredi saldırılarına, köprü hırsızlıklarına ve çift yazma tutarsızlıklarına karşı korumak için **farklı yapılmasını önerdiği** mimari adımlar sunulmuştur.
+
+---
+
+## 2. Fark Matrisi: Argon Temeli vs. Uygulanan Kurul Mimarisi
+
+| Ünite | Argon Orijinal Kapsamı | Argon Temelindeki Kör Nokta | Farklı Yaptığımız Şeyler (Uygulanan Değişiklikler) |
+| :--- | :--- | :--- | :--- |
+| **Ünite 4.1: Kurumsal Token Standartları** | Standart ERC-20 beyaz liste kontratı, temel ihraç/yakım ve yönetici rolleri. | İlkel beyaz listeler menkul kıymetler hukukunu ihlal eder (kimlik ayrıştırması yok, dinamik tavan yok) ve PII'ı zincire yazarak GDPR Madde 17'ye aykırıdır. | Token Çekirdeği, **ONCHAINID (ERC-734/735)**, Kimlik Kayıt Defteri ve **Modüler Uyumluluk** olarak ayrıştırılmış **ERC-3643 (T-REX)** uygulandı; GDPR tuzlu kriptografik imha eklendi; `forcedTransfer` ve `recoveryAddress` kurala bağlandı. |
+| **Ünite 4.2: Çoklu Paradigma Zafiyetleri** | Yalnızca EVM zafiyetleri: reentrancy, tamsayı taşması ve tx.origin. | Finansal kurumlar çoklu defter yığınları çalıştırır (Corda, DAML Canton, EVM); EVM varsayımlarını UTXO veya aktör platformlarına uygulamak kör noktalar yaratır. | Çapraz paradigma karşılaştırmalı analizi yazıldı: EVM Salt-Okunur Yeniden Giriş ve **ERC-7201 Ad Alanlı Depolama** vs. Corda **Doğrulanmamış Akış Yanıtlayıcıları** & Noter Çakışması vs. DAML **Şaşkın Vekil** & Gözlemci Sızıntısı. |
+| **Ünite 4.3: Otomasyonlu Test ve Formal Doğrulama** | Hardhat/Mocha ile birim testler, %80 kod satır kapsamı hedefi. | Birim testler yalnızca öngörülen mutlu senaryoları test eder; DeFi ve kurumsal saldırılar meşru işlemleri zincirleyerek ortaya çıkan değişmezleri bozar. | **Kurumsal Formal Doğrulama Piramidi** resmileştirildi: **Durumsal Değişmez Fuzzing** (Foundry 100.000 koşu), **Sembolik Yürütme** (Halmos SMT çözücü) ve **Matematiksel Şartname Kanıtı** (Certora CVL ödeme gücü değişmezleri). |
+| **Ünite 4.4: Oracle'lar, Köprüler ve Ara Katman** | Tek Chainlink fiyat akışı, temel kilitle-bas köprüsü ve REST API sorgulayıcı. | Tek oracle'lar flaş kredilere karşı kırılgandır; köprüler komite hırsızlıklarına açıktır; REST sorgulaması çift yazma bakiye sapmalarına yol açar. | **%5 Volatilite Devre Kesicili Üç Kaynaklı Medyanlayıcı** kuruldu; **Bağımsız Risk Yönetim Ağlı (RMN) Chainlink CCIP** konuşlandırıldı; **Idempotency Destekli İşlemsel Outbox** ve **SWIFT ISO 20022 DvP çevirisi** zorunlu kılındı. |
+
+---
+
+## 3. Kurul Eleştirisi: Başka Neleri Farklı Yapmalıyız?
+
+Modül 4'ün son kurumsal olaylar ışığında incelenmesi sonucunda Danışma Kurulu **dört yapısal genişletme** belirlemiştir:
+
+```mermaid
+graph TD
+    subgraph 1. Boşluk: Gaz Korumalı Modül
+        GAS[Harici Uyumluluk Kancası DoS'u<br/>Gaz Korumalı Statik Çağrı Değerlendirmesi]
+    end
+    subgraph 2. Boşluk: Geçici Mutex
+        MUTEX[EIP-1153 Geçici Reentrancy<br/>Gaz Verimli İşlem İçi Mutex Kilidi]
+    end
+    subgraph 3. Boşluk: Süreli Emanet
+        ESCROW[Çapraz Zincir Mutabakat Tıkanması<br/>Kriptografik Süre Kilitli Emanet İadesi]
+    end
+    subgraph 4. Boşluk: Dinamik Hacim Sınırı
+        RATELIM[Piyasa Hacim Şokları<br/>Volatiliteye Göre Ayarlanan Dinamik Hacim Kısıtı]
+    end
+
+    GAS & MUTEX & ESCROW & RATELIM --> Hardened[Modül 4.R İleri Düzey Sözleşme Sıkılaştırma]
+```
+
+### 3.1 Gaz Korumalı Uyumluluk Modülü Değerlendirmesi
+* **Argon Temeli Neden Yetersiz Kaldı:** Ünite 4.1 her transferde harici uyumluluk modüllerini çağırır. Üçüncü taraf bir uyumluluk modülü sonsuz döngüye girerse, aşırı gaz tüketirse veya kasten hata verirse tüm token transferleri kalıcı olarak kilitlenir.
+* **Farklı Yaptığımız Şey:**
+  - **Gaz Korumalı Yürütme (Gas-Sandboxed Execution)**: Token sözleşmesi harici modülleri katı bir gaz sınırı ile ($\le 50.000$ gaz) statik çağrı olarak çalıştırır. Modül sınırı aşarsa sözleşme deterministik güvenli varsayılana döner.
+
+### 3.2 Fonksiyonlar Arası Yeniden Giriş İçin EIP-1153 Geçici Bellek Mutex Kilitleri
+* **Argon Temeli Neden Yetersiz Kaldı:** Geleneksel OpenZeppelin `ReentrancyGuard` kalıcı depolamaya (`sstore`) yazar; her çağrıda 2.100–5.000 gaz maliyet çıkararak view fonksiyonlarında mutex kullanılmasını ekonomik olarak imkansız kılar.
+* **Farklı Yaptığımız Şey:**
+  - **EIP-1153 Geçici Bellek (`tstore` / `tload`)**: Geçici mutex'ler yalnızca 100 gaz tüketir ve işlem sonunda otomatik sıfırlanır; bu sayede hem durum değiştiren hem de fiyat okuyan view fonksiyonlarında evrensel reentrancy koruması sağlanır.
+
+### 3.3 Çapraz Zincir DvP Mutabakatında Süre Kilitli Kriptografik Emanet İadesi
+* **Argon Temeli Neden Yetersiz Kaldı:** Ünite 4.4'te varlıklar kaynak zincirde kilitlendikten sonra hedef zincir durursa veya CCIP aktarıcısı çökerse fonlar belirsiz süre emanette rehin kalır.
+* **Farklı Yaptığımız Şey:**
+  - **İki Aşamalı Zaman Kilitli Emanet İadesi**: Çapraz zincir mutabakat sözleşmeleri otomatik bir zaman aşımı ($T_{\text{expire}} \le 2\text{ saat}$) uygular. Kesinlik kanıtı bu sürede gelmezse kaynak emanet otomatik açılarak sermaye kuruma iade edilir.
+
+### 3.4 Köprülerde Volatiliteye Göre Ayarlanan Dinamik Hacim Sınırları
+* **Argon Temeli Neden Yetersiz Kaldı:** Ünite 4.4 statik bir saatlik tavan koyar (ör. saatte 50 milyon dolar). Piyasa çöküşünde meşru hacim patlar ve sistem gereksiz yere kilitlenir; sakin dönemde ise 50 milyon dolarlık limit hırsızlığa fazla alan bırakır.
+* **Farklı Yaptığımız Şey:**
+  - **Volatilite Ayarlı Dinamik Hacim Kısıtlaması**: Saatlik çıkış limiti piyasa volatilitesi ile ters orantılı olarak ölçeklenir ($\text{Tavan}_{\text{saatlik}} \propto \frac{1}{\sigma_{\text{volatilite}}}$); böylece piyasa şoklarında köprü bant genişliği daraltılırken sakin dönemlerde normal akış korunur.
+
+---
+
+## 4. Ek Tehdit ve Kontrol Maddeleri (Modül 4.R)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-4R.1** | **Uyumluluk Modülü Gaz Tüketim DoS'u** | Hatalı veya kötü amaçlı kural 30M gaz tüketerek kurumsal token transferlerini tamamen kilitler. | Harici çağrıları 50.000 gaz ile sınırlandırılmış gaz korumalı alt-çağrılara sarmak. | DORA Madde 9; ISO/IEC 27001 A.8.28 |
+| **TH-4R.2** | **Kalıcı Depolama Mutex Gaz Maliyeti** | Yüksek frekanslı DvP mutabakatı her işlemde kalıcı depolama yazarak sürdürülemez L1 gaz maliyetleri üretir. | EIP-1153 geçici depolama mutex'lerini (`tstore`/`tload`) kullanarak maliyeti %95 düşürmek. | Ethereum EIP-1153; NIST CSF PR.PT-4 |
+| **TH-4R.3** | **Çapraz Zincir Emanetinde Süresiz Kilitlenme** | Aktarıcı kesintisi sonucu 100M dolarlık tahvil transferi köprü emanetinde takas edilemeden rehin kalır. | 2 saat sonra otomatik iadeyi işleten deterministik süre kilitli emanet sözleşmeleri uygulamak. | CPMI-IOSCO İlke 8; DORA Madde 11 |
+| **TH-4R.4** | **Düşük Volatiliteli Dönemde Köprü Soygunu** | Statik limit sakin dönemde devasa hırsızlığa izin verir çünkü limit boğa piyasası zirvesine göre belirlenmiştir. | Piyasa oynaklığı düştükçe limitleri daraltan volatilite ayarlı dinamik kısıtlayıcılar kullanmak. | CPMI-IOSCO İlke 17; CCSS Seviye 3 |
+
+---
+
+## 5. Güncellenmiş Modül 4 Ana Onay Kontrol Listesi
+
+Ünite 4.1–4.4 kontrol listelerine ek olarak, bu dört ileri düzeyi doğrulayın:
+
+- [ ] **Gaz Korumalı Uyumluluk Çağrıları:** Dış modüler uyumluluk kancaları DoS saldırılarını önlemek için katı gaz tavanı ($\le 50.000$ gaz) ile mi çağrılıyor?
+- [ ] **EIP-1153 Geçici Mutex Kullanımı:** Sözleşmeler hem yazma hem de view oracle uç noktalarında EIP-1153 geçici bellek mutex'leri uyguluyor mu?
+- [ ] **Deterministik Emanet Oto-İadesi:** Çapraz zincir mutabakat sözleşmeleri otomatik süre aşımı iadesi ($T_{\text{expire}} \le 2\text{h}$) mekanizması içeriyor mu?
+- [ ] **Volatilite Ayarlı Köprü Limitleri:** Çapraz zincir yönlendiricisi saatlik transfer tavanlarını piyasa oynaklığına göre dinamik olarak güncelliyor mu?

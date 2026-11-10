@@ -1,0 +1,235 @@
+---
+title: "Ünite 4.3: Otomasyonlu Test ve Formal Doğrulama"
+description: "Kurumsal Doğrulama Piramidi: Kritik Finansal Sözleşmeler İçin Birim Testler, Durumsal Değişmez Fuzzing (Foundry), Sembolik Yürütme (Halmos) ve Matematiksel Formal Doğrulama (Certora CVL)."
+module: 4
+unit: "4.3"
+language: "tr"
+---
+
+# Ünite 4.3: Otomasyonlu Test ve Formal Doğrulama
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Geleneksel kurumsal yazılım mühendisliğinde, birim testlerle %90'ın üzerinde satır ve dal (branch) kapsamı elde etmek canlıya geçiş için yeterli kabul edilir. Canlı ortamda bir hata ortaya çıkarsa, mühendisler birkaç saat içinde bir acil durum yaması (hotfix) yayınlar.
+
+Akıllı sözleşmelerde ve dijital varlık altyapılarında **birim testler ve kod kapsamı tek başına güvenlik garantisi sağlamaz**:
+- Birim testler yalnızca insan geliştiricinin öngördüğü senaryoları ("başarılı senaryolar" ve belirgin uç durumlar) test eder.
+- Gelişmiş DeFi ve blokzincir saldırıları neredeyse hiçbir zaman izole tek bir fonksiyonu hedeflemez; bunun yerine sözleşmeyi öngörülemeyen yıkıcı bir duruma sokmak için birden fazla blok, flaş kredi ve protokol genelinde 5 ila 10 meşru durum geçişini birbirine zincirler.
+- İşlemler kesin ve değiştirilemez olduğundan, tek bir matematiksel uç durum insan operatörlerin müdahale etmesine fırsat kalmadan yüz milyonlarca dolarlık kurumsal sermayenin kalıcı olarak boşaltılmasına yol açabilir.
+
+**DORA (Madde 26 - Tehdit Odaklı Sızma Testleri ve Yazılım Dayanıklılığı)** ve kurumsal güvenlik direktiflerini karşılamak amacıyla finansal kuruluşlar; basit birim testlere güvenmeyi bırakarak **Kurumsal Formal Doğrulama Piramidi** yaklaşımını benimser: **Durumsal Değişmez Fuzzing (Foundry)**, **Sembolik Yürütme (Halmos)** ve **Matematiksel Şartname Kanıtı (Certora Prover / CVL)**.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 Kurumsal Formal Doğrulama Piramidi
+
+Kurumsal akıllı sözleşme güvencesi, hızlı deterministik kontrollerden matematiksel doğruluk kanıtlarına uzanan dört katmanlı katı bir test hiyerarşisini takip eder:
+
+```text
+Kurumsal Formal Doğrulama Piramidi:
+                     ▲
+                    / \
+                   /   \
+                  /  4  \      4. Katman: Matematiksel Formal Doğrulama
+                 /───────\     (Certora CVL - Tüm olası durumlar için eksiksiz matematiksel kanıt)
+                /    3    \    3. Katman: Sembolik Yürütme
+               /───────────\   (Halmos / HEVM - Somut girdiler olmadan SMT çözücü yol keşfi)
+              /      2      \  2. Katman: Durumsal Değişmez Fuzzing
+             /───────────────\ (Foundry Echidna - 100.000+ rastgele çok aktörlü durum dizisi)
+            /        1        \1. Katman: Birim ve Entegrasyon Testleri
+           /───────────────────\(Foundry / Hardhat - Deterministik girdi-çıktı ve dal doğrulaması)
+```
+
+```text
+Doğrulama Katmanı Özellikleri:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Doğrulama Katmanı             │ Araç ve Motor                 │ Test Kapsamı ve Garantiler    │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 1. Birim ve Entegrasyon       │ Foundry / Hardhat             │ Belirli girdiler -> çıktılar; │
+│                               │ Solc / Slither                │ Temel gerileme engelleme      │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 2. Durumsal Değişmez Fuzzing  │ Foundry Fuzz / Echidna        │ 100.000+ çağrıda karmaşık     │
+│                               │ Çok aktörlü durum grafları    │ sıra ve durum açıklarını bulur│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 3. Sembolik Yürütme           │ Halmos / Manticore / HEVM     │ Değişmezin tüm 256-bit girdi  │
+│                               │ Z3 / CVC5 SMT Çözücüleri      │ uzayında korunduğunu kanıtlar │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 4. Formal Doğrulama (CVL)     │ Certora Prover                │ Bayt kodunun kesin matematiksel│
+│                               │ SMT / SAT Teorem Kanıtlayıcı  │ doğruluk şartname ispatı      │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+---
+
+### 2.2 Durumsal Değişmez Fuzzing: Gizli Durumların Avlanması
+
+Tek bir fonksiyona rastgele girdiler ileten durumsuz fuzzing'in aksine, **Durumsal Değişmez Fuzzing (Stateful Invariant Fuzzing)**, gelişen bir sözleşme durumu üzerinde rastgele aktörler tarafından yürütülen etkileşimli işlem dizileri üretir.
+
+#### 1. Finansal Değişmezlerin Tanımlanması:
+Değişmez (Invariant), hangi fonksiyonların çağrıldığından, hangi sırada çağrıldığından, hangi aktör tarafından veya hangi parametrelerle çağrıldığından bağımsız olarak **daima doğru kalması gereken** matematiksel bir koşuldur:
+
+$$\forall \; \text{Durumlar} \; \sigma, \quad \text{ToplamArz}(\sigma) == \sum_{i=1}^{N} \text{Bakiye}(a_i, \sigma)$$
+
+$$\forall \; \text{Durumlar} \; \sigma, \quad \text{KasaTeminatı}(\sigma) \ge \text{ToplamBorç}(\sigma) \times \text{TasfiyeOranı}$$
+
+#### 2. Foundry Durumsal Değişmez Test Örneği:
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import "forge-std/Test.sol";
+import "../src/InstitutionalBondToken.sol";
+
+contract BondTokenInvariantTest is Test {
+    InstitutionalBondToken token;
+    address[] users;
+
+    function setUp() public {
+        token = new InstitutionalBondToken();
+        // Başlangıç KYC onaylı aktörleri kur
+        users.push(address(0x1));
+        users.push(address(0x2));
+        users.push(address(0x3));
+    }
+
+    // DEĞİŞMEZ 1: Ödeme Gücü Korunumu Kuralı
+    // Toplam ihraç edilen token, tüm hesap bakiyelerinin toplamına tam olarak eşit olmalıdır
+    function invariant_solvency_conservation() public view {
+        uint256 sumOfBalances = 0;
+        for (uint256 i = 0; i < users.length; i++) {
+            sumOfBalances += token.balanceOf(users[i]);
+        }
+        assertEq(token.totalSupply(), sumOfBalances, "Solvency hatasi: TotalSupply sapmasi yakalandi!");
+    }
+
+    // DEĞİŞMEZ 2: Onaysız Cüzdanlarda Hayalet Bakiye Olamaz
+    // KYC sertifikası olmayan bir adres ASLA sıfırdan büyük bakiye tutamaz
+    function invariant_zero_balance_for_unverified() public view {
+        address unverifiedActor = address(0xDEAD);
+        assertEq(token.balanceOf(unverifiedActor), 0, "Uyum ihlali: Onaysiz cuzdan token tutuyor!");
+    }
+}
+```
+
+Foundry bu testi çalıştırdığında (`forge test --fuzz-runs 100000`), bu değişmezleri kırmak için yüz binlerce rastgele çoklu çağrı permütasyonu dener.
+
+---
+
+### 2.3 Sembolik Yürütme: Halmos ile SMT Çözücü Kanıtları
+
+Sembolik yürütme, kodu somut sayılarla (ör. `miktar = 500`) çalıştırmaz. Bunun yerine sözleşme yürütme ağacına **sembolik değişkenler** ($\alpha, \beta \in [0, 2^{256}-1]$) besler ve bayt kodunu SMT çözücüler (Z3 / CVC5) tarafından değerlendirilen matematiksel kısıtlara dönüştürür.
+
+```solidity
+// Halmos Formal Özellik Testi
+function check_transfer_never_mints(address from, address to, uint256 amount) public {
+    // Varsayımlar
+    vm.assume(from != address(0) && to != address(0));
+    vm.assume(from != to);
+    
+    uint256 totalBefore = token.totalSupply();
+    
+    // Sembolik değişkenlerle transferi yürüt
+    token.transferFrom(from, to, amount);
+    
+    uint256 totalAfter = token.totalSupply();
+    
+    // Matematiksel İspat: transfer işlemi toplam arzı ASLA değiştiremez
+    assert(totalBefore == totalAfter);
+}
+```
+
+Halmos, tüm 256-bitlik girdi uzayında bu iddiayı ihlal edebilecek **herhangi bir bit kombinasyonu** olup olmadığını matematiksel olarak kanıtlar. Kırabilecek bir girdi varsa, Halmos kesin karşıt örneği (counterexample) sunar.
+
+---
+
+### 2.4 Certora Doğrulama Dili (CVL) ile Matematiksel Şartname İspatı
+
+Çekirdek finansal altyapı bileşenlerinde (takas sözleşmeleri, DvP mutabakatı ve teminat kasaları) kurumsal standartlar **Certora Prover** ile CVL ispatlarını zorunlu kılar:
+
+```cvl
+// Certora Doğrulama Dili (CVL) Şartnamesi
+// Kural: DvP Emanetinde Ödeme Gücü Korunumu
+
+rule solvencyPreserved(method f, env e, calldataarg args) {
+    uint256 totalAssetsBefore = currentContract.totalDepositedAssets();
+    uint256 vaultReserveBefore = getVaultReserve();
+
+    sinvoke f(e, args);
+
+    uint256 totalAssetsAfter = currentContract.totalDepositedAssets();
+    uint256 vaultReserveAfter = getVaultReserve();
+
+    assert totalAssetsAfter <= vaultReserveAfter, "Odeme Gucu Kaybi: Yatirilan yukumlulukler fiziksel kasa rezervini asiyor!";
+}
+```
+
+Certora Prover, akıllı sözleşme bayt kodunu ve CVL kuralını bir matematiksel denklem sistemine dönüştürerek **hiçbir olası yürütme yolunun ödeme gücü teoremini bozamayacağını** kesin olarak kanıtlar.
+
+---
+
+## 3. Referans Mimari: DevSecOps Formal Doğrulama Boru Hattı
+
+Aşağıdaki diyagram, testnet veya ana ağ dağıtımından önce otomatik formal doğrulama kapılarını çalıştıran kurumsal bir CI/CD boru hattını gösterir:
+
+```mermaid
+graph TD
+    subgraph Geliştirici Çalışma Alanı [Pull Request Girişi]
+        PR[Geliştirici Pull Request<br/>Solidity / Vyper Sözleşmeleri]
+    end
+
+    subgraph CI Hattı 1. Kapı [Statik Analiz - < 2 dk]
+        Slither[Slither Statik Analiz<br/>AST Zafiyet Tarayıcıları]
+        UnitTests[Foundry Birim Testleri<br/>%100 Dal Kapsamı]
+    end
+
+    subgraph CI Hattı 2. Kapı [Dinamik Fuzzing - < 15 dk]
+        FuzzEngine[Foundry Durumsal Değişmez Fuzzing<br/>100.000 Rastgele Koşu / 32 Aktör]
+    end
+
+    subgraph CI Hattı 3. Kapı [Formal Doğrulama - < 45 dk]
+        Halmos[Halmos Sembolik Yürütme<br/>Sınırlı Model Denetimi]
+        Certora[Certora Prover Motoru<br/>SMT Matematiksel Teorem Kanıtlayıcı]
+    end
+
+    subgraph Yönetişim ve Dağıtım [Denetim İzi]
+        AuditDossier[Kriptografik Doğrulama Dosyası<br/>DORA Madde 26 Onayı]
+        Deploy[Ana Ağ Çoklu İmza Dağıtım Sicili]
+    end
+
+    PR --> Slither & UnitTests
+    Slither & UnitTests -->|Başarılı| FuzzEngine
+    FuzzEngine -->|Sıfır Değişmez İhlali| Halmos & Certora
+    Halmos & Certora -->|Formal Kanıt Tamamlandı| AuditDossier
+    AuditDossier --> Deploy
+
+    classDef pass fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class AuditDossier,Deploy pass;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-43.1** | **Sinsi Aritmetik Yuvarlama Kaybı** | Faiz veya komisyon formüllerindeki yuvarlama farkları milyonlarca çağrıda birikerek havuz likiditesini tüketir. | 100.000+ yinelemede toplam varlık korunumunu izleyen durumsal değişmez fuzzing uygulamak. | ISO/IEC 27001 A.8.28; NIST CSF PR.PS-01 |
+| **TH-43.2** | **Karmaşık Çoklu Çağrı Durum Bozulması** | Zincirleme fonksiyon çağrıları dahili borç kayıtlarını kilitli teminatlarla tutarsız hale getirir. | Foundry'de küresel ödeme gücü değişmezleri tanımlamak ve bunları Halmos ile sembolik olarak kanıtlamak. | DORA Madde 26; CCSS Seviye 3 |
+| **TH-43.3** | **Öngörülemeyen Sembolik Uç Durum Taşması** | 256-bit parametrelerin nadir bir kombinasyonu ara hesaplamada taşma yaratarak kullanıcı fonlarını kilitler. | Tüm olası girdi değerlerini araştıran SMT çözücüler (Z3/CVC5) ile sınırlı sembolik yürütme çalıştırmak. | NIST SP 800-115; ISO 29119 |
+| **TH-43.4** | **Derleyici Optimizasyonu Bayt Kodu Hatası** | Solidity derleyici optimizasyonu (`via-ir`), kaynak kod mantığından sapan bayt kodu üretir. | Certora Prover kullanarak doğrudan derlenmiş EVM bayt koduna karşı formal doğrulama yürütmek. | DORA Madde 9; CCSS 1.05 |
+| **TH-43.5** | **Geriye Dönük Değişmez Hatalarıyla Kod Dağıtımı** | Acil durum geliştirici yaması bir hatayı çözerken farkında olmadan uyumluluk kontrollerini devre dışı bırakır. | Tüm formal doğrulama ve değişmez testleri %100 geçmedikçe CI/CD birleştirmelerini engellemek. | DORA Madde 8; ISO/IEC 27001 A.8.32 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+CI/CD boru hattı denetimlerinde bu test ve formal doğrulama kontrollerini doğrulayın:
+
+- [ ] **Durumsal Değişmez Test Paketi:** Test deposunda her pull request için en az 50.000 yineleme çalıştıran durumsal değişmez testleri bulunuyor mu?
+- [ ] **Küresel Ödeme Gücü Değişmezleri:** Temel finansal değişmezler (ödeme gücü korunumu, borç teminat karşılığı, sıfır hayalet bakiye) matematiksel olarak formüle edilip test edildi mi?
+- [ ] **Sembolik Model Kontrolü:** Yüksek riskli matematiksel kütüphaneler ve faiz oranı eğrileri Halmos veya eşdeğer SMT araçlarıyla sembolik olarak kanıtlandı mı?
+- [ ] **Certora Prover Matematiksel İspatları:** Temel mutabakat, saklama ve token sözleşmeleri CVL şartnameleri ile formal doğrulamadan geçirildi mi?
+- [ ] **Bayt Kodu Seviyesinde Doğrulama:** Formal doğrulama süreci yalnızca AST soyutlamalarını değil, doğrudan derlenmiş EVM bayt kodunu mu değerlendiriyor?
+- [ ] **Otomasyonlu CI/CD Engelleyici Kapılar:** Herhangi bir değişmez testi veya formal kanıt başarısız olduğunda dağıtım hattı işlemi otomatik olarak durduruyor mu?
