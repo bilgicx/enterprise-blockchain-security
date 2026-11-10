@@ -1,0 +1,230 @@
+---
+title: "Ünite 3.2: Zero-Trust P2P, mTLS ve eBPF Telemetrisi"
+description: "Düğümler arası iletişimin karşılıklı TLS (mTLS) ile sıkılaştırılması, TPM mühürlü düğüm kimlikleri, API Gateway hız sınırlaması ve eBPF ile çekirdek seviyesinde çalışma zamanı gözlemlenebilirliği."
+module: 3
+unit: "3.2"
+language: "tr"
+---
+
+# Ünite 3.2: Zero-Trust P2P, mTLS ve eBPF Telemetrisi
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+Kurumsal bir blokzincir konsorsiyumunda ağ iletişimi, farklı kurumlara ve heterojen ortamlara yayılmış sunucular arasında gerçekleşir. Konsorsiyum ağı içindeki trafiğin otomatik olarak zararsız olduğunu varsaymak, **Sıfır Güven Mimarisi (NIST SP 800-207)** ilkelerine ve **DORA (Madde 9 & 10)** yasal düzenlemelerine doğrudan aykırıdır.
+
+Geleneksel halka açık blokzincir ağ iletişimi (devp2p / RLPx), standart secp256k1 düğüm anahtarlarına dayalı geçici eşler arası şifreleme kullanır. Açık ağlar için işlevsel olan bu model, regüle finans kurumları için yetersizdir çünkü:
+- devp2p yerel olarak kurumsal **X.509 Sertifika Otoriteleri (CA)**, İptal Listeleri (CRL) veya donanım tokenlarıyla entegre değildir.
+- Şifrelenmemiş dosya sistemlerinde saklanan ham düğüm anahtarları çalınma ve sahte düğüm kimliği üretme saldırılarına açıktır.
+- Geleneksel çevre Saldırı Tespit Sistemleri (IDS) ve sunucu EDR araçları, şifreli P2P protokol trafiğine ve konteyner içi bellek enjeksiyonlarına karşı kördür.
+
+Konsorsiyum düğümleri arasında sıfır güven güvenliğini sağlamak için kurumsal platformlar **Çift Zarf mTLS Eşleşmesi**, **TPM ile Mühürlenmiş Düğüm Kimlikleri** uygular ve çekirdek seviyesinde çalışma zamanı gözlemlenebilirliği için **Genişletilmiş Berkeley Paket Filtresi (eBPF)** kullanır.
+
+Bu ünite; sıfır güven P2P protokol sıkılaştırmasını, API Gateway işlem filtrelemesini ve **Cilium/Tetragon** ile pratik eBPF telemetri mimarilerini inceler.
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 Sıfır Güven P2P: Çift Zarf (Double-Envelope) Şifreleme Mimarisi
+
+Standart Ethereum ve Hyperledger Besu düğümleri, ECIES ve AES-256-CTR kullanarak şifreli oturum kuran **RLPx protokolü** üzerinden haberleşir.
+
+Ancak kurumsal finansal ağlar **Çift Zarf mTLS** mimarisini zorunlu kılar:
+
+```mermaid
+graph TD
+    subgraph Dış Zarf: Kurumsal Taşıma Katmanı [Karşılıklı TLS 1.3]
+        CA[Kurumsal PKI / Sertifika Otoritesi]
+        CertA[X.509 İstemci Sertifikası<br/>Banka A Düğümüne Tahsisli]
+        CertB[X.509 Sunucu Sertifikası<br/>Banka B Sentry'sine Tahsisli]
+        mTLS[Mutual TLS 1.3 Tüneli: TLS_AES_256_GCM_SHA384<br/>Statik Sertifika Sabitleme & CRL Kontrolü]
+    end
+
+    subgraph İç Zarf: Blokzincir P2P Katmanı [devp2p RLPx]
+        NodeKeyA[TPM Mühürlü NodeKey A]
+        NodeKeyB[TPM Mühürlü NodeKey B]
+        RLPx[RLPx Protokol El Sıkışması<br/>Geçici ECIES + AES-256-CTR Çerçeveleme]
+    end
+
+    CertA --> mTLS
+    CertB --> mTLS
+    mTLS --> RLPx
+    NodeKeyA --> RLPx
+    NodeKeyB --> RLPx
+```
+
+#### Çift Zarf Şifrelemenin DORA Kapsamında Neden Zorunlu Olduğu:
+1. **Kurumsal Kimlik Bağlama:** Dış mTLS tüneli, bağlanan uç noktanın konsorsiyumun kurumsal PKI yönetişimi tarafından onaylanmış meşru bir tüzel kişilik olduğunu protokol seviyesinden bağımsız olarak kanıtlar.
+2. **Anında İptal Edilebilirlik:** Banka C bir güvenlik ihlali yaşarsa, konsorsiyum PKI'ı Banka C'nin X.509 sertifikasını CRL veya OCSP üzerinden anında iptal eder. Ağ güvenlik duvarları Banka C'nin bağlantılarını taşıma katmanında derhal düşürür; zincir üstü oylama veya düğüm yeniden başlatması beklenmez.
+3. **Yük Gizliliği:** devp2p çerçeveleme ayrıştırıcısında sıfır gün zafiyeti çıksa dahi, dış TLS 1.3 zarfı kablo trafiğini dinlemeye ve paket enjeksiyonuna karşı korur.
+
+---
+
+### 2.2 TPM 2.0 ile Düğüm Kimliği Mühürleme
+
+Her doğrulayıcı ve sentry düğümü, ENODE kimliğini (`enode://<node_id>@<ip>:<port>`) belirleyen özel bir `nodekey` anahtarına sahiptir. Saldırgan bu anahtar dosyasını kopyalarsa sahte bir doğrulayıcı ayağa kaldırıp konsorsiyuma karşı Sybil saldırısı başlatabilir.
+
+Düğüm kimliğinin çalınmasını önlemek için üretim ortamlarında anahtar bir **Güvenilir Platform Modülü (TPM 2.0)** içine mühürlenir:
+
+```text
+TPM 2.0 Düğüm Kimliği Mimarisi:
+1. Birincil Onay Anahtarı (Endorsement Key - EK): Üretim bandında çipe basılır; asla çıkarılamaz.
+2. Depolama Kök Anahtarı (Storage Root Key - SRK): Düğüm kimlik hiyerarşisini korur.
+3. Platform Yapılandırma Yazmaçları (PCR'lar):
+   ├── PCR 0-7: Bellenim (firmware), UEFI ve güvenli önyükleme durumunu ölçer.
+   └── PCR 8-15: Linux çekirdeği, initramfs ve Besu konteyner hash'ini ölçer.
+4. Mühürlü Anahtar Bloğu: Özel `nodekey`, [0, 2, 4, 7, 14] PCR değerlerine mühürlenir.
+```
+
+Saldırgan sunucu diskini çalsa veya işletim sistemi çekirdeğine zararlı kod enjekte etse, PCR ölçümleri değişir. TPM, `nodekey` anahtarının şifresini çözmeyi fiziksel olarak reddeder; böylece sahte düğüm kimliği oluşturulması engellenir.
+
+---
+
+### 2.3 RPC Geçidi Sıkılaştırma ve Hız Sınırlama Mimarisi
+
+Dış dünyaya ve Core Banking entegrasyonuna bakan düğümler JSON-RPC uç noktaları sunar. Bu arayüzün korumasız bırakılması servis dışı bırakma saldırılarına ve yetkisiz yönetimsel çağrılara zemin hazırlar.
+
+Kurumsal RPC geçitleri dört katmanlı giriş filtrelemesi uygular:
+
+```mermaid
+graph LR
+    Client[Core Banking / İstemci Uygulama] -->|HTTPS İstek| WAF[WAF & Ingress Denetleyici]
+    
+    subgraph API Gateway Filtreleme Motoru
+        WAF -->|1. JWT / mTLS Kimlik| AuthCheck[Kimlik & Yetki Kontrolü]
+        AuthCheck -->|2. Metot İzin Listesi| MethodFilter[Metot Beyaz Liste Filtresi]
+        MethodFilter -->|3. Hız Sınırlayıcı| RateLimit[Token Bucket Hız Sınırlayıcı]
+        RateLimit -->|4. Boyut & Derinlik Sınırı| PayloadFilter[Yük Sınırlama Motoru]
+    end
+
+    PayloadFilter -->|Temizlenmiş RPC İsteği| RPCNode[Salt Okunur RPC Geçit Düğümü]
+```
+
+#### Giriş Filtreleme Kuralları:
+1. **Katı Metot Beyaz Listesi:**
+   * **İZİN VERİLEN:** `eth_sendRawTransaction`, `eth_call`, `eth_blockNumber`, `eth_getTransactionReceipt`, `eth_getBalance`.
+   * **KESİNLİKLE ENGELLENEN:** Tüm yönetimsel ve hata ayıklama ad alanları (`admin_*`, `personal_*`, `miner_*`, `debug_*`, `txpool_*`, `engine_*`).
+2. **Token Bucket Hız Sınırlama:** Kimlik doğrulamalı her API anahtarı başına bağımsız anlık ve sürekli limitler koyar (ör. saniyede en fazla 500 istek, anlık sıçrama 1.000).
+3. **Yük ve Toplu İstek Sınırları:**
+   * Azami tekil istek boyutu: **2 MB**.
+   * HTTP çağrısı başına azami toplu (batch) istek: **10 istek** (10.000 istekli bellek şişirme saldırılarını engeller).
+   * `eth_getLogs` için azami blok sorgu aralığı: **1.000 blok** (tam veritabanı taramalarını önler).
+
+---
+
+### 2.4 eBPF ile Çekirdek Seviyesinde Derin Çalışma Zamanı Telemetrisi
+
+Geleneksel SIEM sistemleri log kazıyıcılara dayanır. Buna karşılık **Genişletilmiş Berkeley Paket Filtresi (eBPF)**, Linux çekirdeği kaynak kodunu değiştirmeden çekirdek içinde korumalı programlar çalıştırarak sistem çağrılarını ve ağ paketlerini %1,5'ten az CPU yüküyle izlemeyi sağlar.
+
+**Tetragon (Cilium)** kullanılarak kurumsal SOC ekipleri için çekirdek seviyesinde DLT güvenlik sensörleri konuşlandırılır:
+
+```mermaid
+graph TD
+    subgraph Kullanıcı Alanı (User Space)
+        Besu[Hyperledger Besu / Düğüm Süreci<br/>PID: 4092]
+        Attacker[Ele Geçirilmiş Web Uygulaması / İç Tehdit]
+    end
+
+    subgraph Linux Çekirdek Alanı [eBPF Enklavı]
+        Syscall[Çekirdek Sistem Çağrısı Arayüzü]
+        KProbe1[eBPF Kancası: sys_enter_execve]
+        KProbe2[eBPF Kancası: sys_enter_connect]
+        KProbe3[eBPF Kancası: sys_enter_ptrace]
+        RingBuffer[Çekirdek Halka Belleği: Olay Akışı]
+    end
+
+    subgraph Kurumsal SOC
+        Collector[Tetragon Ajanı / Toplayıcı]
+        SIEM[Kurumsal SIEM: Splunk / Sentinel]
+    end
+
+    Besu -->|Meşru P2P Trafiği| Syscall
+    Attacker -.->|/bin/sh Çalıştırma veya Kod Enjeksiyonu| Syscall
+    
+    Syscall --> KProbe1
+    Syscall --> KProbe2
+    Syscall --> KProbe3
+    
+    KProbe1 -->|Yetkisiz Komut Kabuğu Algılandı| RingBuffer
+    KProbe2 -->|Sentry Dışı IP'ye Bağlantı Algılandı| RingBuffer
+    KProbe3 -->|Bellek Enjeksiyonu Algılandı| RingBuffer
+    
+    RingBuffer --> Collector
+    Collector -->|Gerçek Zamanlı JSON Alarmı (< 10ms)| SIEM
+```
+
+#### Gerçek Dünya eBPF Güvenlik Politikaları (Tetragon TracingPolicy):
+1. **Konteynerden Kaçış ve Kabuk Çalıştırma Engellemesi:**
+   Besu konteyneri içindeki herhangi bir süreç bir komut kabuğu (`/bin/sh`, `/bin/bash`, `curl`, `wget`) çalıştırmayı denerse, eBPF sensörü `sys_enter_execve` çağrısını yakalar ve **çekirdek seviyesinde doğrudan `SIGKILL` sinyali göndererek** süreci tek bir komut dahi yürütmeden sonlandırır.
+2. **Soket Seviyesinde Dışa Doğru Ağ Filtrelemesi:**
+   eBPF programı `sys_enter_connect` çağrısını dinler. Doğrulayıcı süreci, statik Sentry IP beyaz listesinde yer almayan herhangi bir adrese TCP bağlantısı başlatırsa çekirdek paketi düşürür ve SOC'a kritik alarm üretir.
+3. **Bellek Tahrifat Savunması:**
+   `sys_enter_ptrace` ve `process_vm_writev` kancalarıyla, yetkisiz herhangi bir sürecin doğrulayıcının çalışma belleğini okumasını veya değiştirmesini engeller.
+
+---
+
+## 3. Hedef Referans Mimari: Sıkılaştırılmış Düğüm Ağı ve Telemetri Topolojisi
+
+Aşağıdaki şema, sıfır güven düğüm iletişimi ve eBPF telemetri mimarisini göstermektedir:
+
+```mermaid
+graph TB
+    subgraph Harici Konsorsiyum WAN
+        RemotePeer[Uzak Konsorsiyum Düğümü]
+    end
+
+    subgraph DMZ Katmanı [Çevre Savunması]
+        Sentry[DMZ Sentry Düğümü<br/>mTLS Girişi / devp2p Proxy]
+    end
+
+    subgraph Core Banking Dahili Ağı
+        AppServer[Core Banking Ara Katmanı]
+        APIGW[Sıkılaştırılmış API Gateway<br/>Token Bucket & Metot Filtresi]
+        RPCGateway[Özel Salt Okunur RPC Düğümü]
+    end
+
+    subgraph Yalıtılmış Üretim VPC'si [Tier 1 Sıfır Güven Enklavı]
+        Validator[QBFT Doğrulayıcı Düğümü<br/>TPM 2.0 Mühürlü Kimlik]
+        eBPFAgent[Tetragon eBPF Çekirdek Sensörü]
+    end
+
+    subgraph Kurumsal Güvenlik Operasyon Merkezi
+        SIEM[Kurumsal SIEM / SOC<br/>Splunk / Sentinel Telemetrisi]
+    end
+
+    RemotePeer <===>|Çift Zarf: mTLS 1.3 + RLPx| Sentry
+    Sentry <===>|Dahili Özel mTLS| Validator
+
+    AppServer -->|Kimlik Doğrulamalı REST| APIGW
+    APIGW -->|Sadece Beyaz Listeli RPC| RPCGateway
+    RPCGateway <-->|Dahili Blok Senkronizasyonu| Validator
+
+    Validator -.->|Çekirdek Sistem Çağrı Olayları| eBPFAgent
+    eBPFAgent -->|Gerçek Zamanlı Anomali Akışı| SIEM
+    APIGW -.->|Erişim & Hız Sınırı Logları| SIEM
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-32.1** | **Sahte Konsorsiyum Düğümü Taklidi** | Saldırgan şifresiz bir düğüm anahtarını çalarak P2P ağına sahte bir doğrulayıcı sokar. | Statik X.509 sertifika sabitlemeli Çift Zarf mTLS zorunluluğu; düğüm anahtarlarını PCR'lara bağlı TPM 2.0 içinde mühürlemek. | DORA Madde 9; CCSS Seviye 3 (Kimlik Yönetişimi) |
+| **TH-32.2** | **Yönetimsel RPC Metot İstismarı** | Saldırgan açık bir JSON-RPC uç noktasına erişerek `admin_addPeer` veya `miner_stop` çağrısıyla konsensüsü bozar. | Ters proxy API Gateway arkasında katı metot beyaz listesi; istemci seviyesinde yönetimsel API'leri tamamen devre dışı bırakmak. | DORA Madde 9 (Mikro Segmentasyon); NIST CSF PR.AC-4 |
+| **TH-32.3** | **RPC Toplu İstek Bellek Şişirme (DoS)** | Saldırgan 20.000 adet `eth_call` içeren 50 MB'lık toplu istek yollayarak düğümün JVM belleğini çökertir. | API Gateway üzerinde yük boyutu sınırlaması ($\le 2$ MB) ve istek başına azami toplu çağrı limiti ($\le 10$ adet). | ISO/IEC 27001 A.8.20; NIST CSF PR.PT-4 |
+| **TH-32.4** | **Bellek İçi Kod Enjeksiyonu / Konteynerden Kaçış** | Saldırgan yamalanmamış bir JVM açığını istismar ederek doğrulayıcının RAM belleğine zararlı kod enjekte eder. | `execve` ve `ptrace` çağrılarını dinleyip çekirdek seviyesinde anında `SIGKILL` basan eBPF sensörleri (Tetragon). | NIST SP 800-190; DORA Madde 10 (Anomali Tespiti) |
+| **TH-32.5** | **Gizli C2 Ağ Çıkış Sızıntısı** | Ele geçirilen doğrulayıcı düğüm, gizli soketler üzerinden saldırgan IP'sine şifresi çözülmüş veri sızdırmaya çalışır. | Sentry IP beyaz listesi dışındaki tüm dışa doğru bağlantıları soket seviyesinde düşüren eBPF kuralları (`sys_enter_connect`). | ISO/IEC 27001 A.8.20; DORA Madde 10 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+P2P iletişimini, RPC geçitlerini ve çalışma zamanı telemetrisini denetlerken bu kontrol listesini uygulayın:
+
+- [ ] **Çift Zarf mTLS Zorunluluğu:** Konsorsiyum sentry düğümleri ile dahili düğümler arasındaki tüm P2P bağlantıları statik X.509 sertifika sabitlemeli karşılıklı TLS 1.3 ile sarıldı mı?
+- [ ] **TPM 2.0 Düğüm Kimliği Mühürleme:** Doğrulayıcı ve sentry `nodekey` anahtarları, güvenli önyükleme PCR ölçümlerine bağlı donanımsal TPM 2.0 çipleri içine mühürlendi mi?
+- [ ] **RPC Metot Beyaz Listesi Doğrulaması:** API Gateway'in tüm yönetimsel ad alanlarını (`admin_*`, `personal_*`, `miner_*`, `debug_*`) kesin olarak engellediği doğrulandı mı?
+- [ ] **Hız Sınırlama ve Yük Sınırları:** JSON-RPC uç noktalarında Token Bucket hız limitleri, azami yük sınırı ($\le 2$ MB) ve toplu çağrı sınırı ($\le 10$) uygulanıyor mu?
+- [ ] **eBPF Çekirdek Telemetrisi:** Üretim düğümlerinde gerçek zamanlı sistem çağrısı izleyen ve yetkisiz kabukları anında sonlandıran eBPF sensörleri (Tetragon / Falco) devrede mi?
+- [ ] **Soket Seviyesinde Egress Filtreleme:** eBPF veya çekirdek güvenlik duvarı, Sentry proxy beyaz listesinde yer almayan tüm dış IP bağlantılarını soket seviyesinde engelliyor mu?

@@ -1,0 +1,221 @@
+---
+title: "Ünite 3.1: Düğüm İzolasyonu ve Sentry Düğüm Topolojileri"
+description: "Doğrulayıcı, Bootnode, RPC ve Arşiv düğümlerinin mimari ayrımı, IP gizleme için Sentry düğüm topolojileri ve harici imzalayıcı (Web3Signer/HSM) yalıtımı."
+module: 3
+unit: "3.1"
+language: "tr"
+---
+
+# Ünite 3.1: Düğüm İzolasyonu ve Sentry Düğüm Topolojileri
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+Üretim ortamındaki bir kurumsal finansal blokzincir konsorsiyumunda, bir konsensüs doğrulayıcı (validator) düğümünü doğrudan kamu internetine veya güvenilmeyen ortak ağlarına açık bırakmak **kritik bir mimari hatadır**.
+
+Geliştirme ve test ortamlarında ekipler genellikle tüm blokzincir rollerini tek bir istemci süreci içinde çalıştırır: Konsensüs oylaması, JSON-RPC uç noktaları, eş keşfi ve işlem havuzları tek bir sunucuda birleşir. Bu monolitik topoloji canlı üretime taşındığında:
+- Düğümün genel IP adresini hedef alan hacimli bir DDoS saldırısı, doğrulayıcıyı çevrimdışı bırakarak ağın %33,3'lük Bizans hata toleransı sınırını riske atar.
+- JSON-RPC arayüzüne gönderilen yüksek karmaşıklıktaki bir analiz sorgusu (örneğin devasa bir `eth_getLogs` taraması veya derin blok simülasyonu), sunucu CPU ve belleğini tüketerek doğrulayıcının QBFT blok öneri süresini kaçırmasına yol açar.
+- P2P ağ yığınındaki uzaktan kod yürütme açığı (devp2p paket ayrıştırma bellek taşması gibi), saldırgana doğrudan doğrulayıcının özel imza anahtarını barındıran sunucuda root yetkisi kazandırır.
+
+**DORA (Madde 9 - Ağ Mikro Segmentasyonu)** gereksinimlerini ve kurumsal operasyonel dayanıklılığı sağlamak için kurumsal mimariler katı bir **Düğüm Rol Ayrımı** uygular ve **Sentry Düğüm Topolojilerini** devreye alır.
+
+Bu ünite; düğüm modellerinin işlevsel ayrımını, Sentry IP gizleme mekaniğini ve doğrulayıcı mantığının imzalama anahtarlarından **Harici İmzalayıcı Servisler (Web3Signer / HSM köprüleri)** ile yalıtılmasını inceler.
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 Düğüm Modelleri ve İşlevsel Ayrım
+
+Kurumsal bir DLT altyapısı, farklı operasyonel sorumlulukları uzmanlaşmış düğüm kümelerine dağıtmalıdır:
+
+```text
+4 Temel Kurumsal Düğüm Modeli:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Düğüm Modeli                  │ Operasyonel İşlevi            │ Ağ Konumu ve Açıklığı         │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 1. Doğrulayıcı (Validator)    │ QBFT / IBFT 2.0 Konsensüsü    │ Hava Boşluklu Özel VPC / VLAN │
+│    (Konsensüs Çekirdeği)      │ Blok önerisi & durum onayı    │ SIFIR Genel IP / RPC YOK      │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 2. Sentry / Proxy Düğümü      │ P2P paket temizleme, DDoS     │ DMZ Çevresi / Çift Bacaklı    │
+│    (Ağ Savunması)             │ soğurma, blok aktarımı        │ Sadece mTLS Konsorsiyum Eşleri│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 3. RPC Geçit Düğümü (Gateway) │ Core Banking, relayer ve API  │ Dahili Kurumsal DMZ           │
+│    (Uygulama Giriş Katmanı)   │ istemcileri için işlem girişi │ Hız Sınırlı WAF / REST / RPC  │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 4. Arşiv / İndeksleme Düğümü  │ Budanmamış tam durum saklama, │ Dahili Analitik VPC           │
+│    (Denetim & Analitik Besleme│ BigQuery / SIEM log beslemesi │ Salt Okunur Veritabanı Hattı  │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+#### Doğrulayıcıda RPC Çalıştırmanın Neden Ölümcül Olduğu:
+Ethereum JSON-RPC arayüzü senkron ve yoğun hesaplama gerektiren bir yapıya sahiptir. Milyonlarca bloğu tarayan `eth_getLogs` gibi operasyonlar olay döngüsünü (event loop) birkaç saniyeliğine kilitleyebilir. Bu durum bir doğrulayıcı üzerinde gerçekleşirse, düğüm QBFT tur zamanlayıcısı dolmadan ($T_{\text{tur}} \le 2\text{s}$) `PREPARE` veya `COMMIT` mesajını yayınlayamaz; bu da konsorsiyumda gereksiz tur değişimlerine ve takas gecikmelerine yol açar.
+
+---
+
+### 2.2 Sentry Düğüm Mimarisi: IP Gizleme Mekaniği
+
+**Sentry Düğüm Mimarisi**, tüm P2P eş keşfini ve blok yayılımını ara proxy düğümleri üzerinden yönlendirerek doğrulayıcı düğümleri harici konsorsiyum üyelerinden fiziksel olarak yalıtır:
+
+```mermaid
+graph TB
+    subgraph Konsorsiyum Eş Ağı [Harici İletişim Hattı]
+        PeerA[Banka B Harici Eşi]
+        PeerB[Banka C Harici Eşi]
+        PeerC[Banka D Harici Eşi]
+    end
+
+    subgraph Banka DMZ Katmanı [Çevre Savunması]
+        direction LR
+        Sentry1[Sentry Düğümü 1<br/>Genel/Konsorsiyum IP'si<br/>Hız Sınırlaması / mTLS]
+        Sentry2[Sentry Düğümü 2<br/>Genel/Konsorsiyum IP'si<br/>Hız Sınırlaması / mTLS]
+    end
+
+    subgraph Özel Yalıtılmış Alt Ağ [Sıfır İçe Doğru Giriş]
+        direction TB
+        Validator[Dahili QBFT Doğrulayıcı<br/>Özel IP: 10.0.100.5<br/>Sıfır Genel Yönlendirme]
+        Signer[Harici İmzalayıcı Daemon<br/>Web3Signer + FIPS HSM]
+    end
+
+    PeerA <==>|mTLS DevP2P Protokolü| Sentry1
+    PeerB <===>|mTLS DevP2P Protokolü| Sentry1
+    PeerC <===>|mTLS DevP2P Protokolü| Sentry2
+
+    Sentry1 <===>|Sadece Dışa Doğru Özel P2P| Validator
+    Sentry2 <===>|Sadece Dışa Doğru Özel P2P| Validator
+    Validator <-->|Yalıtılmış mTLS gRPC| Signer
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class Validator,Signer secure;
+```
+
+#### IP Gizleme Mekanizmasının Temel Kuralları:
+1. **Sıfır Harici Görünürlük:** Dış konsorsiyum üyeleri yalnızca Banka A'nın **Sentry düğümlerinin** (`Sentry1`, `Sentry2`) IP adreslerini ve açık anahtarlarını bilir. Dahili doğrulayıcının IP adresi (`10.0.100.5`) dış dünyaya tamamen gizlidir.
+2. **Sadece Dışa Doğru Bağlantı Başlatma:** Dahili doğrulayıcı, özel ağ tünelleri üzerinden Sentry düğümlerine dışa doğru (outbound) TCP bağlantısı açar. Güvenlik duvarı, DMZ'den iç doğrulayıcı alt ağına doğru başlatılan her türlü gelen bağlantıyı kesin olarak engeller (`DENY INBOUND FROM DMZ`).
+3. **P2P İletişim Protokolü Temizleme:** Sentry düğümleri gelen tüm devp2p paketlerini ayrıştırır. Hatalı RLP kodları, geçersiz işlem imzaları ve aşırı büyük paketler dahili ağa ulaşmadan DMZ sınırında düşürülür.
+
+---
+
+### 2.3 Harici İmzalayıcı Yalıtımı (Web3Signer / HSM Mimarisi)
+
+Geçmişte doğrulayıcı istemciler özel anahtarları disk üzerindeki şifresiz JSON dosyalarında (örneğin `/data/besu/key`) saklamaktaydı. Doğrulayıcı sunucusuna sızan bir saldırgan özel anahtarı anında çalabiliyordu.
+
+Kurumsal hedef mimariler, **Süreç Dışı Harici İmzalayıcı Mimarisini (Out-of-Process Signer)** zorunlu kılar:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Engine as Doğrulayıcı Konsensüs İstemcisi (Besu)
+    participant Signer as Bağımsız Harici İmzalayıcı (Web3Signer)
+    participant SlashingDB as Donanım Kilitli Slashing Veritabanı
+    participant HSM as FIPS 140-3 Donanımsal Anahtar Çekirdeği
+
+    Note over Engine, Signer: Blok Önerisi Doğrulaması
+    Engine->>Engine: Blok H Tur R Önerisini Hazırla
+    Engine->>Signer: İmzalama Talebini İlet [Blok Başlığı, H, R] (mTLS gRPC)
+
+    Note over Signer, SlashingDB: Slashing ve Çift İmzalama Kontrolü
+    Signer->>SlashingDB: Denetle: Bu anahtar H yüksekliğini daha önce imzaladı mı?
+    alt Çift İmzalama Algılandı (H yüksekliği zaten imzalanmış)
+        SlashingDB--xSigner: REDDET! Equivocation kural ihlali!
+        Signer-->>Engine: Hata: İmzalama Reddedildi (Slashing Koruması)
+    else Artan Yükseklik Kontrolü Başarılı (H > H_son)
+        SlashingDB->>SlashingDB: H Yüksekliğini Donanıma Kilitle
+        Signer->>HSM: Temiz Özeti HSM'e İmzalat
+        HSM-->>Signer: Kriptografik İmzayı (r, s) Dön
+        Signer-->>Engine: İmzalı Blok Önerisini Doğrulayıcıya İlet
+    end
+```
+
+#### Harici İmzalayıcı Yalıtımının Kazanımları:
+* **Anahtar İzolasyonu:** Doğrulayıcı sunucusu özel anahtara asla temas etmez. İmzalama işlemi dahili, karşılıklı mTLS doğrulamalı bir API üzerinden bağımsız bir imzalayıcı daemona devredilir.
+* **Donanım Destekli Slashing Koruması:** Harici imzalayıcı, imzalanan her blok yüksekliğini kaydeden bir veritabanı tutar. Doğrulayıcı yazılımında kritik bir böcek olsa veya operatör yanlışlıkla yedek düğümü ayağa kaldırsa dahi, harici imzalayıcı aynı yükseklikte iki farklı bloğu imzalamayı fiziksel olarak reddeder.
+
+---
+
+### 2.4 Sunucu ve Linux Çekirdek Sıkılaştırması (Kernel Hardening)
+
+Doğrulayıcı ve Sentry sunucuları, **CIS Benchmarks Seviye 2** standartlarına göre kapsamlı işletim sistemi sıkılaştırmasından geçirilmelidir:
+
+```text
+Kurumsal Sunucu Sıkılaştırma Temelleri:
+├── İşletim Sistemi Seviyesi Sıkılaştırma
+│   ├── SELinux / AppArmor mekanizmalarını zorunlu (Enforcing) modda çalıştırmak.
+│   ├── /tmp, /var ve /data dizinlerini noexec, nosuid ve nodev bayraklarıyla bağlamak.
+│   └── Ayrıcalıksız eBPF kullanımını kapatmak (sysctl kernel.unprivileged_bpf_disabled=1).
+├── Ağ ve TCP Yığını Sıkılaştırması (sysctl.conf)
+│   ├── net.ipv4.tcp_syncookies = 1 (SYN flood saldırılarını engelleme).
+│   ├── net.ipv4.conf.all.accept_redirects = 0 (ICMP rota yönlendirmelerini engelleme).
+│   ├── net.ipv4.conf.all.send_redirects = 0 (Sahte ağ geçidi anonslarını önleme).
+│   └── net.ipv4.tcp_max_syn_backlog = 8192 (Bağlantı sıçramalarını soğurma).
+└── Süreç Yalıtımı
+    ├── Besu/Canton süreçlerini sıfır sudo yetkisine sahip yetkisiz servis hesaplarıyla çalıştırmak.
+    └── Konteyner yetkilerini budamak (tüm yetkileri düşür, sadece CAP_NET_BIND_SERVICE bırak).
+```
+
+---
+
+## 3. Hedef Referans Mimari: Üretim Seviyesi 4 Düğümlü Besu Sentry Ağı
+
+Aşağıdaki şema, yalıtılmış Sentry düğümleri ve harici imzalayıcılarla donatılmış 4 düğümlü Hyperledger Besu konsorsiyum mimarisini göstermektedir:
+
+```mermaid
+graph TB
+    subgraph Konsorsiyum Eş Ağı [Kamu / Transit WAN]
+        PartnerPeer1[Banka B Eş Düğümü]
+        PartnerPeer2[Banka C Eş Düğümü]
+    end
+
+    subgraph Banka DMZ Çevresi [VPC Giriş DMZ]
+        SentryA[Sentry Düğümü A<br/>Besu P2P Proxy]
+        SentryB[Sentry Düğümü B<br/>Besu P2P Proxy]
+        APIGateway[Core Banking API Gateway<br/>mTLS / Hız Sınırlama]
+        RPCNode[Özel Salt Okunur RPC Düğümü]
+    end
+
+    subgraph Banka Yalıtılmış Üretim VPC'si [Sıfır İçe Doğru Giriş]
+        ValidatorNode[Dahili QBFT Doğrulayıcı<br/>Özel Alt Ağ / Genel IP Yok]
+        Web3Signer[Web3Signer Daemon<br/>Slashing Veritabanı Korumalı]
+        HSM[FIPS 140-3 Donanım Anahtar Çekirdeği]
+    end
+
+    PartnerPeer1 <===>|mTLS DevP2P| SentryA
+    PartnerPeer2 <===>|mTLS DevP2P| SentryB
+
+    SentryA <===>|Dahili P2P Tünel| ValidatorNode
+    SentryB <===>|Dahili P2P Tünel| ValidatorNode
+
+    APIGateway -->|Filtrelenmiş JSON-RPC| RPCNode
+    RPCNode <-->|Dahili Blok Senkronizasyonu| ValidatorNode
+
+    ValidatorNode <-->|Karşılıklı TLS gRPC| Web3Signer
+    Web3Signer <-->|PKCS#11 Özel Hat| HSM
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class ValidatorNode,Web3Signer,HSM secure;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-31.1** | **Doğrulayıcıya Doğrudan Hacimli DDoS Saldırısı** | Saldırgan doğrulayıcının genel IP'sini bulup ağ arayüzünü boğar; konsensüs durur ve takas kilitlenir. | Doğrulayıcıları DMZ Sentry proxy'leri arkasına gizlemek; genel IP tanımlamamak; güvenlik duvarında Sentry dışı tüm trafiği düşürmek. | DORA Madde 11 (İş Sürekliliği); CPMI-IOSCO İlke 17 |
+| **TH-31.2** | **Ağır RPC Sorgu Akını ile Servis Dışı Bırakma** | Saldırgan pahalı `eth_getLogs` veya derin hata ayıklama sorguları göndererek CPU'yu tüketir ve blok süresini kaçırtır. | RPC'yi, API Gateway arkasındaki bağımsız ve salt okunur geçit düğümlerine ayırmak; metot bazlı hız ve zaman sınırları koymak. | DORA Madde 9 (Mikro Segmentasyon); NIST CSF PR.PT-4 |
+| **TH-31.3** | **Zararlı P2P Bellek Taşması İstismarı** | Saldırgan devp2p paket ayrıştırma böceğini hedefleyen bozuk paket yollayarak sunucuda uzaktan kod yürütür. | Sentry düğümlerinde bellek güvenli proxy çalıştırmak; doğrulayıcıyı yetkisiz kullanıcı ve AppArmor profiliyle izole etmek. | ISO/IEC 27001 A.8.20; NIST SP 800-190 |
+| **TH-31.4** | **Korumasız Disk Keystore'undan Anahtar Hırsızlığı** | Doğrulayıcı işletim sistemine sızan saldırgan, `/data/besu/` altındaki şifresiz özel anahtar dosyasını çalar. | İmzalama sürecini FIPS 140-3 HSM destekli harici Web3Signer servisine devretmek; doğrulayıcı diskinde sıfır anahtar bırakmak. | CCSS Seviye 3; NIST SP 800-57 |
+| **TH-31.5** | **Ele Geçirilen DMZ Sentry'den İç Ağa Sızma** | DMZ'deki Sentry düğümünü ele geçiren saldırgan, dahili doğrulayıcı sunucusuna SSH/RDP ile sıçramaya çalışır. | Doğrulayıcıdan Sentry'ye sadece dışa doğru bağlantı zorunluluğu; DMZ'den iç ağa doğru her türlü bağlantıyı güvenlik duvarında engellemek. | DORA Madde 9; PCI-DSS Gereksinim 1 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Altyapı tasarımı ve üretim düğümü kurulum denetimlerinde bu kontrol listesini uygulayın:
+
+- [ ] **Sıfır Genel Doğrulayıcı IP'si:** Tüm doğrulayıcı düğümler genel internete kapalı, doğrudan yönlendirilemeyen özel RFC 1918 IP adreslerine mi sahip?
+- [ ] **Yedekli Sentry Mimarisi:** Her dahili doğrulayıcı, kesintisiz blok yayılımı için en az iki bağımsız DMZ Sentry düğümüne dışa doğru bağlanıyor mu?
+- [ ] **Süreç Dışı İmzalayıcı Yalıtımı:** Doğrulayıcı konsensüs anahtarları harici bir imzalayıcı daemon (Web3Signer / HSM) içine alındı mı ve düğüm diskinde sıfır anahtar olduğu teyit edildi mi?
+- [ ] **Ayrılmış RPC Geçit Düğümleri:** İstemci odaklı JSON-RPC ve WebSocket uç noktaları, yönetimsel API'leri kapatılmış bağımsız geçit düğümlerine ayrıldı mı?
+- [ ] **Güvenlik Duvarı Sadece Dışa Doğru İletişim:** İç güvenlik duvarı, DMZ Sentry alt ağından doğrulayıcı alt ağına doğru başlatılan tüm gelen bağlantı girişimlerini kesin olarak engelliyor mu?
+- [ ] **İşletim Sistemi CIS Seviye 2 Sıkılaştırması:** Doğrulayıcı ve Sentry sunucuları, SYN flood kuralları devrede ve ayrıcalıksız eBPF devre dışı bırakılmış olarak CIS Linux Seviye 2'ye göre sıkılaştırıldı mı?

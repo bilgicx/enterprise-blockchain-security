@@ -1,0 +1,230 @@
+---
+title: "Unit 3.2: Zero-Trust P2P, mTLS & eBPF Telemetry"
+description: "Hardening inter-node communications with mutual TLS (mTLS), TPM-backed node identities, API Gateway rate-limiting, and deep kernel runtime observability via eBPF."
+module: 3
+unit: "3.2"
+language: "en"
+---
+
+# Unit 3.2: Zero-Trust P2P, mTLS & eBPF Telemetry
+
+## 1. Executive Summary & Business Context
+
+In an enterprise blockchain consortium, network communication takes place across heterogeneous, multi-institution environments. Assuming that traffic inside the consortium network is benign violates the foundational principles of **Zero-Trust Architecture (NIST SP 800-207)** and statutory regulations such as **DORA (Article 9 & 10)**.
+
+Traditional public blockchain networking (devp2p / RLPx) uses ephemeral peer-to-peer encryption anchored in raw secp256k1 node keys. While effective for open public networks, this model is insufficient for regulated financial institutions because:
+- devp2p does not natively integrate with enterprise **X.509 Certificate Authorities (CAs)**, Certificate Revocation Lists (CRLs), or corporate hardware tokens.
+- Raw node keys stored in unencrypted filesystem directories are vulnerable to theft and node impersonation.
+- Traditional perimeter Intrusion Detection Systems (IDS) and host EDRs are blind to encrypted P2P wire traffic and containerized memory injection.
+
+To establish zero-trust security across consortium nodes, enterprise platforms enforce **Double-Envelope mTLS Peering**, **TPM-Sealed Node Identities**, and deploy **Extended Berkeley Packet Filter (eBPF)** for kernel-level runtime observability.
+
+This unit deconstructs zero-trust P2P protocol hardening, API gateway transaction filtering, and practical eBPF telemetry architectures using **Cilium and Tetragon**.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 Zero-Trust P2P: The Double-Envelope Encryption Architecture
+
+Traditional Ethereum and Hyperledger Besu nodes communicate via the **RLPx protocol**, which establishes an encrypted session using Elliptic Curve Integrated Encryption Scheme (ECIES) and AES-256-CTR.
+
+However, enterprise financial networks mandate **Double-Envelope mTLS**:
+
+```mermaid
+graph TD
+    subgraph Outer Envelope: Enterprise Transport Layer [Mutual TLS 1.3]
+        CA[Corporate Enterprise PKI / CA]
+        CertA[X.509 Client Certificate<br/>Issued to Bank A Node]
+        CertB[X.509 Server Certificate<br/>Issued to Bank B Sentry]
+        mTLS[Mutual TLS 1.3 Tunnel: TLS_AES_256_GCM_SHA384<br/>Enforces Static Certificate Pinning & CRL Verification]
+    end
+
+    subgraph Inner Envelope: Blockchain P2P Layer [devp2p RLPx]
+        NodeKeyA[TPM-Sealed NodeKey A]
+        NodeKeyB[TPM-Sealed NodeKey B]
+        RLPx[RLPx Protocol Handshake<br/>Ephemeral ECIES + AES-256-CTR Framing]
+    end
+
+    CertA --> mTLS
+    CertB --> mTLS
+    mTLS --> RLPx
+    NodeKeyA --> RLPx
+    NodeKeyB --> RLPx
+```
+
+#### Why Double-Envelope Encryption is Mandatory under DORA:
+1. **Institutional Identity Binding:** The outer mTLS tunnel proves that the connecting endpoint is an authorized legal entity vetted by the consortium's corporate PKI governance, independent of the blockchain protocol.
+2. **Instant Revocability:** If Bank C suffers a security breach, the consortium PKI revokes Bank C's X.509 certificate via CRL or OCSP stapling. The network firewalls drop Bank C's connections immediately at the transport layer, without waiting for an on-chain governance vote or node restart.
+3. **Payload Confidentiality:** Even if a zero-day vulnerability compromises the inner devp2p framing parser, the outer TLS 1.3 envelope protects the wire traffic from eavesdropping and packet injection.
+
+---
+
+### 2.2 Node Identity Sealing with TPM 2.0
+
+Every validator and sentry node possesses a private `nodekey` that defines its ENODE identifier (`enode://<node_id>@<ip>:<port>`). If an adversary copies this key file, they can spin up an imposter node and launch eclipse or Sybil attacks against the consortium.
+
+To prevent node identity theft, production environments seal the node key inside a **Trusted Platform Module (TPM 2.0)**:
+
+```text
+TPM 2.0 Node Identity Architecture:
+1. Primary Endorsement Key (EK): Injected during hardware manufacture; permanently unextractable.
+2. Storage Root Key (SRK): Protects the node identity hierarchy.
+3. Platform Configuration Registers (PCRs):
+   ├── PCR 0-7: Measure firmware, UEFI, and secure bootloader state.
+   └── PCR 8-15: Measure kernel image, initramfs, and Hyperledger Besu container hash.
+4. Sealed Key Blob: The private `nodekey` is sealed against PCR values [0, 2, 4, 7, 14].
+```
+
+If an attacker steals the hard drive or modifies the operating system kernel to inject malware, the PCR measurements change. The TPM physically refuses to unseal the `nodekey`, rendering the node unbootable and preventing identity hijacking.
+
+---
+
+### 2.3 RPC Gateway Hardening & Rate-Limiting Architecture
+
+Client-facing and Core Banking integration nodes expose JSON-RPC endpoints. Leaving this interface unprotected invites Denial of Service and unauthorized administrative calls.
+
+Enterprise RPC gateways implement four layers of ingress filtering:
+
+```mermaid
+graph LR
+    Client[Core Banking / Client App] -->|HTTPS Request| WAF[WAF & Ingress Controller]
+    
+    subgraph API Gateway Filtering Engine
+        WAF -->|1. JWT / mTLS Auth| AuthCheck[Identity & Scopes Verification]
+        AuthCheck -->|2. Method Allowlist| MethodFilter[Method Whitelist Filter]
+        MethodFilter -->|3. Rate Limiter| RateLimit[Token Bucket Rate Limiter]
+        RateLimit -->|4. Size & Depth Cap| PayloadFilter[Payload Bounding Engine]
+    end
+
+    PayloadFilter -->|Sanitized RPC Request| RPCNode[Read-Only RPC Gateway Node]
+```
+
+#### Ingress Filtering Rules:
+1. **Strict Method Whitelisting:**
+   * **PERMITTED:** `eth_sendRawTransaction`, `eth_call`, `eth_blockNumber`, `eth_getTransactionReceipt`, `eth_getBalance`.
+   * **STRICTLY BLOCKED:** All administrative and debugging namespaces (`admin_*`, `personal_*`, `miner_*`, `debug_*`, `txpool_*`, `engine_*`).
+2. **Token Bucket Rate-Limiting:** Enforces independent burst and sustained limits per authenticated API key (e.g., max 500 requests/sec with burst to 1,000).
+3. **Payload & Batch Bounding:**
+   * Maximum single payload size: **2 MB**.
+   * Maximum batched requests per HTTP call: **10 requests** (prevents memory exhaustion from 10,000-request batches).
+   * Maximum block query range for `eth_getLogs`: **1,000 blocks** (prevents full-database table scans).
+
+---
+
+### 2.4 Deep Runtime Kernel Telemetry with eBPF
+
+Traditional Security Information and Event Management (SIEM) systems rely on log scrapers. In contrast, **Extended Berkeley Packet Filter (eBPF)** allows running sandboxed, high-performance programs directly within the Linux kernel to intercept system calls and network packets at runtime with less than 1.5% CPU overhead.
+
+Using **Tetragon (Cilium)**, enterprise SOC teams implement kernel-level security sensors for DLT nodes:
+
+```mermaid
+graph TD
+    subgraph User Space
+        Besu[Hyperledger Besu / Node Process<br/>PID: 4092]
+        Attacker[Compromised WebApp / Insider]
+    end
+
+    subgraph Linux Kernel Space [eBPF Execution Enclave]
+        Syscall[Kernel System Call Interface]
+        KProbe1[eBPF Hook: sys_enter_execve]
+        KProbe2[eBPF Hook: sys_enter_connect]
+        KProbe3[eBPF Hook: sys_enter_ptrace]
+        RingBuffer[Kernel Ring Buffer: Perf Event Stream]
+    end
+
+    subgraph Enterprise SOC
+        Collector[Tetragon Agent / Daemon]
+        SIEM[Enterprise SIEM: Splunk / Sentinel]
+    end
+
+    Besu -->|Legitimate P2P Traffic| Syscall
+    Attacker -.->|Spawns /bin/sh or Injects Code| Syscall
+    
+    Syscall --> KProbe1
+    Syscall --> KProbe2
+    Syscall --> KProbe3
+    
+    KProbe1 -->|Detects Unauthorized Binary Spawn| RingBuffer
+    KProbe2 -->|Detects Outbound Connection to Non-Sentry IP| RingBuffer
+    KProbe3 -->|Detects Memory Injection Attempt| RingBuffer
+    
+    RingBuffer --> Collector
+    Collector -->|Real-Time JSON Alert (< 10ms)| SIEM
+```
+
+#### Real-World eBPF Security Policies (Tetragon TracingPolicy):
+1. **Container Escape & Shell Execution Prevention:**
+   If any process inside the Besu container attempts to execute a shell binary (`/bin/sh`, `/bin/bash`, `curl`, `wget`), the eBPF sensor intercepts `sys_enter_execve` and **sends a `SIGKILL` directly in kernel space**, terminating the process before it executes a single instruction.
+2. **Socket Layer Network Egress Enforcement:**
+   The eBPF program hooks `sys_enter_connect`. If the validator process attempts a TCP connection to any IP address not listed in the static Sentry node whitelist, the kernel drops the packet and emits a high-priority SOC alert.
+3. **Memory Tampering Defense:**
+   Intercepts `sys_enter_ptrace` and `process_vm_writev` to block any unauthorized process from reading or modifying the validator's memory space.
+
+---
+
+## 3. Reference Architecture: Hardened Node Network & Telemetry Topology
+
+The following diagram illustrates the complete, integrated zero-trust node communication and eBPF telemetry architecture:
+
+```mermaid
+graph TB
+    subgraph External Consortium WAN
+        RemotePeer[Remote Consortium Node]
+    end
+
+    subgraph DMZ Layer [Perimeter Defense]
+        Sentry[DMZ Sentry Node<br/>mTLS Ingress / devp2p Proxy]
+    end
+
+    subgraph Core Banking Internal Network
+        AppServer[Core Banking Middleware]
+        APIGW[Hardened API Gateway<br/>Token Bucket & Method Filter]
+        RPCGateway[Dedicated Read-Only RPC Node]
+    end
+
+    subgraph Isolated Production VPC [Tier 1 Zero-Trust Enclave]
+        Validator[QBFT Validator Node<br/>TPM 2.0 Sealed Identity]
+        eBPFAgent[Tetragon eBPF Kernel Monitor]
+    end
+
+    subgraph Enterprise Security Operations Center
+        SIEM[Enterprise SIEM / SOC<br/>Splunk / Sentinel Telemetry]
+    end
+
+    RemotePeer <===>|Double-Envelope: mTLS 1.3 + RLPx| Sentry
+    Sentry <===>|Internal Private mTLS| Validator
+
+    AppServer -->|Authenticated REST| APIGW
+    APIGW -->|Whitelisted RPC Only| RPCGateway
+    RPCGateway <-->|Internal Block Sync| Validator
+
+    Validator -.->|Kernel Syscall Events| eBPFAgent
+    eBPFAgent -->|Real-Time Anomaly Stream| SIEM
+    APIGW -.->|Access & Rate-Limit Logs| SIEM
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-32.1** | **Rogue Consortium Node Spoofing** | Attacker steals an unencrypted node key and connects an imposter validator to the P2P mesh. | Enforce Double-Envelope mTLS with static X.509 certificate pinning; seal node keys inside TPM 2.0 with PCR binding. | DORA Art. 9; CCSS Level 3 (Identity Governance) |
+| **TH-32.2** | **Administrative RPC Method Exploitation** | Attacker accesses an exposed JSON-RPC endpoint and calls `admin_addPeer` or `miner_stop` to disrupt consensus. | Deploy reverse-proxy API gateways enforcing strict method whitelists; completely disable administrative APIs at client compile-time. | DORA Art. 9 (Microsegmentation); NIST CSF PR.AC-4 |
+| **TH-32.3** | **RPC Batch Memory Exhaustion (DoS)** | Attacker sends a 50 MB HTTP POST containing 20,000 batched `eth_call` requests, crashing node JVM memory. | Enforce payload size caps ($\le 2$ MB) and maximum batched request limits ($\le 10$ items) on the API Gateway. | ISO/IEC 27001 A.8.20; NIST CSF PR.PT-4 |
+| **TH-32.4** | **In-Memory Code Injection / Container Breakout** | Attacker exploits an unpatched JVM zero-day to inject shellcode into the validator runtime memory. | Deploy eBPF sensors (Tetragon) hooking `execve` and `ptrace` with kernel-level automated `SIGKILL` enforcement. | NIST SP 800-190; DORA Art. 10 (Anomaly Detection) |
+| **TH-32.5** | **Covert C2 Network Egress** | Compromised validator node attempts to exfiltrate decrypted data to an adversary-controlled IP over covert sockets. | eBPF socket-level enforcement (`sys_enter_connect`) dropping all outbound connections outside static Sentry IP whitelists. | ISO/IEC 27001 A.8.20; DORA Art. 10 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Review this checklist when evaluating P2P communication, RPC gateways, and runtime host telemetry:
+
+- [ ] **Double-Envelope mTLS Enforcement:** Are all P2P connections between consortium sentries and internal nodes wrapped in mutual TLS 1.3 with static X.509 certificate pinning?
+- [ ] **TPM 2.0 Node Key Sealing:** Are validator and sentry `nodekey` objects sealed inside hardware TPM 2.0 chips bound to secure boot PCR measurements?
+- [ ] **RPC Method Allowlist Verification:** Has the API gateway been verified to strictly block all administrative namespaces (`admin_*`, `personal_*`, `miner_*`, `debug_*`)?
+- [ ] **Rate Limiting & Bounding:** Are token-bucket rate limits, maximum payload caps ($\le 2$ MB), and batch request bounds ($\le 10$) enforced on all JSON-RPC endpoints?
+- [ ] **eBPF Kernel Instrumentation:** Are production validator and sentry nodes running eBPF monitors (Tetragon / Falco) with real-time syscall tracing and automated process termination rules?
+- [ ] **Socket-Level Egress Filtering:** Does the eBPF or kernel firewall policy enforce outbound connection drops on any IP address not listed in the designated Sentry proxy whitelist?

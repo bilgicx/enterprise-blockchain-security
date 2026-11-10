@@ -55,8 +55,8 @@ This document tracks delivery progress for all curriculum units (dual-language E
 
 | Unit ID | Title (EN / TR) | EN Status | TR Status | Board Review | Target Date |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **Unit 3.1** | Node Isolation & Sentry Node Topologies / Düğüm İzolasyonu ve Sentry Topolojisi | ⚪ | ⚪ | ⚪ | Sprint 4 |
-| **Unit 3.2** | Zero-Trust P2P, mTLS & eBPF Telemetry / Zero-Trust İletişim ve eBPF Güvenliği | ⚪ | ⚪ | ⚪ | Sprint 4 |
+| **Unit 3.1** | Node Isolation & Sentry Node Topologies / Düğüm İzolasyonu ve Sentry Topolojisi | 🟢 | 🟢 | 🟢 | Sprint 4 |
+| **Unit 3.2** | Zero-Trust P2P, mTLS & eBPF Telemetry / Zero-Trust İletişim ve eBPF Güvenliği | 🟢 | 🟢 | 🟢 | Sprint 4 |
 | **Unit 3.3** | Confidential Computing (TEEs: Nitro/SGX/SEV) / Gizli Bilişim ve Güvenli Ortamlar | ⚪ | ⚪ | ⚪ | Sprint 4 |
 | **Unit 3.4** | High Availability, DR & Slashing Protection / Yüksek Erişilebilirlik ve Slashing Koruması | ⚪ | ⚪ | ⚪ | Sprint 4 |
 
