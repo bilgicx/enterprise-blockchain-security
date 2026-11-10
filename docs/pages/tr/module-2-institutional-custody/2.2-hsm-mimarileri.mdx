@@ -1,0 +1,182 @@
+---
+title: "Ünite 2.2: HSM Mimarileri (FIPS 140-3 L3/L4 ve PKCS#11)"
+description: "Kurumsal Donanımsal Güvenlik Modülü (HSM) mimarileri, On-Premise vs. Cloud HSM karşılaştırması, PKCS#11/KMIP protokol açmazları, secp256k1/Ed25519 eğri desteği ve kör imzalama (blind signing) tehlikesinin önlenmesi."
+module: 2
+unit: "2.2"
+language: "tr"
+---
+
+# Ünite 2.2: HSM Mimarileri (FIPS 140-3 L3/L4 ve PKCS#11)
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+Donanımsal Güvenlik Modülleri (HSM), on yıllardır geleneksel ödeme ağlarının, ATM işlemlerinin ve bankalararası mesajlaşmanın en temel kök güven çıpası (root of trust) olmuştur. Ancak HSM'lerin **kurumsal dijital varlık ve blokzincir ağlarına** uyarlanması derin mimari uyumsuzlukları beraberinde getirir.
+
+Geleneksel bankacılık HSM'leri (örneğin PCI PTS ve EMV için optimize edilmiş ödeme HSM'leri); PIN blokları, simetrik 3DES/AES şifreleme ve standart RSA / NIST P-256 imzaları için tasarlanmıştır. Oysa kurumsal dağıtık defterler bambaşka gereksinimler talep eder:
+- Standart dışı kriptografik eğriler için yerel donanım desteği: **secp256k1** (Ethereum, Bitcoin, Besu) ve **Ed25519** (Corda, modern ZK rollup'lar).
+- **Kör Özet İmzalama (Blind Hash Signing) Probleminin** çözülmesi: Ele geçirilmiş bir uygulama sunucusunun, anlamsız 32 baytlık özetler göndererek HSM'e sahte transferler imzalatmasının engellenmesi.
+- Güncellenen **FIPS 140-3 (Seviye 3/4)** standartlarına ve Bulut HSM bağımlılıklarını denetleyen **DORA (Madde 28)** kurallarına tam uyum.
+
+Bu ünite; kurumsal HSM mimarilerini, fiziksel tahrifat koruma mekanizmalarını, PKCS#11 entegrasyon tuzaklarını ve "Ne Görüyorsan Onu İmzala" (WYSIWYS) doğrulama paradigmasını inceler.
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 On-Premise vs. Bulut HSM: Kurumsal Tercih Analizi
+
+Birinci sınıf finansal kurumlar, kriptografik donanım konuşlandırmasında iki ana modeli değerlendirir:
+
+| Mimari Nitelik | Kurum İçi Fiziksel HSM (Thales Luna 7, Securosys PrimusX, Utimaco) | Bulut Tabanlı HSM (AWS CloudHSM, Azure Dedicated HSM, GCP Cloud HSM) |
+| :--- | :--- | :--- |
+| **Fiziksel Zilyetlik** | Bankanın Tier-4 veri merkezinde doğrudan kontrol; hava boşluklu fiziksel erişim. | Bulut sağlayıcısına (CSP) devredilmiş; paylaşımlı veri merkezi altyapısı. |
+| **FIPS Sertifikasyonu** | FIPS 140-3 Seviye 3 (Genel) veya Seviye 4 (Tam Fiziksel Güvenlik Zarfı). | FIPS 140-2/140-3 Seviye 3 (genellikle Marvell LiquidSecurity gibi bölümlenmiş PCIe kartları). |
+| **Yasal Risk (DORA)** | Veri egemenliği, yerel veri saklama ve çıkış stratejisi (exit strategy) kurallarına tam uyum. | DORA Madde 28–30 bulut yoğunlaşma riskine ve sağlayıcıya kilitlenme (vendor lock-in) tehlikesine açık. |
+| **Anahtar Çıkarma Riski** | Donanımsal sıfırlama devresi devrededir; anahtarlar kesinlikle dışa aktarılamaz işaretlenebilir (`CKA_EXTRACTABLE = FALSE`). | Hipervizör soyutlaması; mantıksal bölüm yalıtımı kısmen bulut sağlayıcısının kontrol düzlemi güvenliğine dayanır. |
+| **İşlem Hacmi ve Ölçek** | Donanım sınırlarına tabidir (şasi başına tipik 1.000–10.000 ECDSA işlem/sn); manuel kapasite artışı. | Çok yüksek elastikiyet; bölgesel kümeler üzerinde yerel bulut API'leri ile otomatik yük dengeleme. |
+| **Hedef Bankacılık Rolü** | **Tier 0 Kök Anahtarlar, Yüksek Tutarlı Takas Onayları, Soğuk Kurtarma Tohumları.** | **Düşük Tutarlı Operasyonel Cüzdanlar, Yüksek Hacimli Mikro Ödemeler, Hızlı Relayer Düğümleri.** |
+
+---
+
+### 2.2 Protokol Arayüzleri: PKCS#11, Microsoft CNG ve KMIP
+
+Bankacılık uygulamalarını HSM'e bağlayan evrensel C kütüphanesi standardı **PKCS#11 (Cryptoki)**'dir. Ancak PKCS#11 blokzincir devriminden çok önce standartlaştırıldığı için kritik operasyonel sürtünmeler yaratır:
+
+```text
+PKCS#11 Blokzincir İmzalama Hattı ve Zafiyetleri:
+┌───────────────────────────────────────┐
+│ Core Banking / Relayer Uygulaması     │
+└──────────────────┬────────────────────┘
+                   │ 1. RLP / EIP-712 İşlem Yükünü Kodla
+                   ▼
+┌───────────────────────────────────────┐
+│ Sunucu Kriptografi Kütüphanesi        │
+│ Keccak-256 Özetini Hesaplar (32 Bayt) │
+└──────────────────┬────────────────────┘
+                   │ 2. C_Sign(hSession, &Mechanism, hKey, pHash, 32, pSignature)
+                   ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│ PKCS#11 Sürücüsü (libCryptoki2.so)                                     │
+└──────────────────┬─────────────────────────────────────────────────────┘
+                   │ 3. 32 Baytlık Özeti PCIe / Ağ Üzerinden İlet
+                   ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│ FIPS 140-3 HSM Güvenlik Sınırı                                         │
+│ (r, s) İmzasını KÖRÜ KÖRÜNE Üretir -- Alıcıyı veya Tutarı GÖREMEZ!     │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+#### PKCS#11'in Üç Blokzincir Uyumsuzluğu:
+1. **Eksik Kurtarma Parametresi ($v$):** Ethereum ve EVM işlemleri, imzalayan açık anahtarın adresten geri türetilebilmesi için bir kurtarma baytı ($v \in \{27, 28\}$ veya EIP-155 zincir kimliği) gerektirir. PKCS#11'in `CKM_ECDSA` mekanizması yalnızca $r \parallel s$ değerini döner. Uygulama sunucusu, doğru $v$ değerini bulmak için yerel eliptik eğri hesaplaması yapmak zorundadır.
+2. **İmza Şekillendirilebilirliği (Düşük-$s$ Kuralı):** Standart PKCS#11 sürücüleri BIP-62 düşük-$s$ normalizasyonunu zorunlu kılmaz. Donanım $s > n/2$ üretirse, çağıran uygulama $s' = n - s$ dönüşümünü yapmalıdır; aksi halde işlem ağ tarafından reddedilir.
+3. **Keccak-256 Eksikliği:** Eski HSM ürün yazılımları yalnızca NIST standartlı SHA-3 (`CKM_SHA3_256`) destekler. Ethereum ise resmi standart öncesi Keccak-256 dolgusunu ($0x01$) kullanır. Bu yüzden eski HSM'ler işlem yükünü kendi içinde özetleyemez; sunucunun dışarıda özet çıkarmasını zorunlu kılar; bu da **Kör İmzalama (Blind Signing)** felaketine kapı aralar.
+
+---
+
+### 2.3 Kör Özet İmzalama (Blind Hash Signing) Tehlikesi ve WYSIWYS Mimarisi
+
+**Kör Özet İmzalama**, kurumsal kripto saklamacılığındaki en büyük güvenlik açığıdır. Uygulama sunucusu işlem yükünü kendi üzerinde özetleyip HSM'e sadece 32 baytlık ham hash (`0x4a9b...`) gönderirse, HSM **neye imza attığını asla bilemez**.
+
+Saldırgan uygulama sunucusunu ele geçirirse, alıcı adresini kendi cüzdanına çevirip Keccak-256 özetini çıkarır ve `C_Sign` çağrısı yapar. HSM, transferin meşru bir bankalararası takas mı yoksa bir soygun mu olduğunu ayırt edemeden imzayı basar.
+
+```mermaid
+graph TD
+    subgraph Zafiyetli Kor Imzalama Hattı
+        App1[Ele Gecirilmis Sunucu] -->|Aliciyi Kendi Adresine Cevirir| H1[Keccak Ozeti Cikar]
+        H1 -->|32 Baytlik Ozet Gonder| HSM1[HSM C_Sign ile Korune Imzalar]
+        HSM1 --> Drained[Facia: 100M EUR Soyuldu]
+    end
+
+    subgraph Kurumsal WYSIWYS Imzalama Hatti [Hedef Mimari]
+        App2[Uygulama Sunucusu] -->|Ham RLP / EIP-712 Yukunu Gonder| Enclave[Donanim Ayristirma Motoru]
+        Enclave -->|1. Kontrati ve Aliciyi Coz| Pol[Donanim Ici Politika Denetleyici]
+        Enclave -->|2. Beyaz Liste ve Limit Kontrolu| Pol
+        Pol -->|Onaylandi| IntHash[Keccak-256 Ozetini HSM ICINDE Cikar]
+        IntHash --> Sign[Yalitimli secp256k1 Imzalama Cekirdegi]
+        Sign --> SafeTx[Kriptografik Olarak Guvenli Islem]
+    end
+```
+
+#### "Ne Görüyorsan Onu İmzala" (WYSIWYS) Gereksinimleri:
+1. **Tam İşlem Yükü İletimi:** HSM ürün yazılımı, işlemin ham RLP kodunu, EIP-712 yapısal verisini veya Canton alt işlem görünümünü doğrudan almalıdır.
+2. **Donanım İçi Kural Denetimi:** HSM'in dahili kriptografik işlemcisi; alıcı adresi, transfer tutarını ve çağrılan akıllı kontrat fonksiyonunu donanımsal beyaz listelere ve hız sınırlarına karşı denetlemelidir.
+3. **Dahili Özet Üretimi:** Keccak-256 özeti, *kesinlikle FIPS güvenlik zarfının içinde* üretilmelidir.
+
+---
+
+### 2.4 Fiziksel Tahrifat Zarfı: FIPS 140-3 Seviye 3 vs. Seviye 4
+
+FIPS 140-3, kurumsal varlıkları koruyan donanımların fiziksel dayanıklılık seviyelerini belirler:
+
+```text
+FIPS 140-3 Fiziksel Guvenlik Karsilastirmasi:
+├── Seviye 3: Fiziksel Tahrifat Tespiti ve Sifirlama (Zeroization)
+│   ├── Şasi üzerinde tahrifatı belli eden güvenlik mühürleri.
+│   ├── Dahili tahrifat tespit devreleri (mikro anahtarlar, optik sensörler).
+│   └── Tetiklenme Eylemi: Kasa kapağı açıldığında şifresiz anahtarların aktif olarak silinmesi.
+└── Seviye 4: Tam Cevresel Guvenlik Zarfi (En Ust Seviye)
+    ├── Tüm kriptografik bileşenleri saran kesintisiz çift katmanlı mikro tel örgü.
+    ├── Aktif Çevresel Hata Testi (Environmental Failure Testing - EFT):
+    │   ├── Sıcaklık Sensörleri: Çip -50C altına dondurulduğunda veya +100C üstüne ısıtıldığında sıfırlar.
+    │   └── Voltaj Sensörleri: Voltaj düşüşü veya sıçramasında (lazer hata enjeksiyonu) sıfırlar.
+    └── Kimyasal / Matkap Direnci: Reçine kılıfın delinmesi dahili yolları kopararak pil destekli
+        RAM'i 5 nanosaniyeden kısa sürede tamamen sıfırlar (zeroize eder).
+```
+
+---
+
+## 3. Hedef Referans Mimari: Kurumsal HSM İmzalama Hattı
+
+Aşağıdaki şema, Core Banking sistemini donanım içi politika denetimine sahip fiziksel FIPS 140-3 HSM kümesine bağlayan hedef mimariyi göstermektedir:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Core as Core Banking Mutabakat Motoru
+    participant Policy as Tier 3 Politika Servisi (mTLS Gecidi)
+    participant HSM as Tier 0 FIPS 140-3 Seviye 3/4 HSM
+    participant Sentry as Tier 2 Sentry Dugumu
+
+    Note over Core, Policy: Faz 1: Islem Yukunun Hazirlanmasi ve Niyet Baglama
+    Core->>Policy: Imzasiz RLP Yuku + Operator FIDO2 Imzasini Gonder
+    Policy->>Policy: FIDO2 Imzasini Yetkili Imzaci Kaydindan Dogrula
+    Policy->>Policy: Hiz Sinirlarini ve Karsi Taraf Beyaz Listesini Denetle
+
+    Note over Policy, HSM: Faz 2: WYSIWYS Donanim Ici Ayristirma ve Imzalama
+    Policy->>HSM: Ozel PKCS#11 Uzantisi ile Ham RLP Yukunu Ilet
+    HSM->>HSM: RLP Kodunu Donanim Zarfi Icinde Ayristir
+    HSM->>HSM: Hedef Adresi Donanimsal Beyaz Listeden Teyit Et
+    HSM->>HSM: Keccak-256 Ozetini HSM ICINDE Hesapla
+    HSM->>HSM: Ozeti Yalitimli secp256k1 Anahtariyla Imzala
+    HSM->>HSM: Dusuk-s Normalizasyonunu ve Kurtarma Baytini (v) Hesapla
+    HSM-->>Policy: Eksiksiz Birlestirilmis Imzali Islemi Geri Dondur
+
+    Note over Policy, Sentry: Faz 3: Konsorsiyum Agina Yayilim
+    Policy->>Sentry: Imzali Ham Islemi mTLS ile Sentry'e Ilet
+    Sentry-->>Core: Islem Ozetini (Hash) ve Blok Makbuzunu Don
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-22.1** | **Kör Özet İmzalama İstismarı (Blind Signing)** | Saldırgan relayer sunucusunu ele geçirip sahte transferin özetini standart PKCS#11 `C_Sign` ile HSM'e imzalatır. | Bankanın likidite havuzlarının tamamen boşaltılması. | Donanım ürün yazılımında RLP/EIP-712 ayrıştırmanın (WYSIWYS) zorunlu kılınması; ham 32 baytlık özet imzalatmanın yasaklanması. | FIPS 140-3 Bölüm 7.4; CCSS Seviye 3 (İmzalama Kontrolleri) |
+| **TH-22.2** | **Fiziksel Lazer ve Hata Enjeksiyonu (Fault Injection)** | Saldırgan HSM çipine lazer veya voltaj dalgalanması uygulayarak döngü atlatır ve özel anahtar bitlerini sızdırır. | Özel anahtarın fiziksel olarak çalınması. | Voltaj ve frekans dalgalanmalarında nanosaniyede sıfırlama (zeroize) yapan FIPS 140-3 Seviye 4 çevresel koruma zarfı. | FIPS 140-3 Seviye 4; ISO/IEC 19790 |
+| **TH-22.3** | **Truva Atlı PKCS#11 Sunucu Kütüphanesi** | Root yetkisi alan saldırgan, uygulama sunucusundaki `libCryptoki2.so` dosyasını değiştirerek HSM PIN'lerini veya işlem verilerini manipüle eder. | Sunucu yetkilendirmesinin baypas edilmesi; yetkisiz oturum açılması. | Linux IMA (Bütünlük Ölçüm Mimarisi), salt okunur dosya sistemleri ve TPM destekli güvenli önyükleme (measured boot). | NIST SP 800-193; DORA Madde 9 |
+| **TH-22.4** | **Bulut HSM Yoğunlaşma ve Hukuki El Koyma Riski** | Bulut sağlayıcısı bölgesel kesinti yaşar veya yabancı mahkeme kararıyla bulut HSM bölümlerini dondurur. | Bankalararası takasın felç olması; DORA kapsamında regülatör yaptırımı. | Hibrit mimari: Kök ve yüksek tutarlı mutabakat anahtarlarını bankanın iki farklı bağımsız veri merkezindeki fiziksel HSM'lerde tutmak. | DORA Madde 28 (Üçüncü Taraf Riski); CPMI-IOSCO İlke 17 |
+| **TH-22.5** | **İmza Şekillendirilebilirliği ile İşlem Reddi** | HSM yüksek $s$ ($s > n/2$) ile imza üretir; genel düğümler işlemi reddederek yasal takas sürelerinin kaçırılmasına yol açar. | Takasın gecikmesi; likidite cezası. | HSM ürün yazılımı içinde düşük-$s$ normalizasyonunun zorunlu kılınması veya imzalama vekilinde kontrol edilmesi. | BIP-62 / EIP-2; CCSS Bölüm 2.06 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+HSM entegrasyon projelerini denetlerken ve onaylarken bu kontrol listesini uygulayın:
+
+- [ ] **FIPS 140-3 Doğrulaması:** HSM üreticisi, cihazın FIPS 140-3 Seviye 3 veya Seviye 4 sertifikasyonuna sahip olduğunu gösteren geçerli NIST laboratuvar belgesini sundu mu?
+- [ ] **Yerel Eğri Desteği:** HSM ürün yazılımı, sunucu sürücüsünde yazılımsal emülasyona ihtiyaç duymadan secp256k1 ve Ed25519 eğrilerini yerel olarak destekliyor mu?
+- [ ] **Kör İmzalamanın (Blind Signing) Engellenmesi:** HSM, ham RLP/EIP-712 yüklerini ayrıştırıp alıcı adresini donanım zarfı içinde denetleyen ürün yazılımı uzantılarına sahip mi?
+- [ ] **Dışa Aktarılamaz Anahtar Özellikleri:** Tüm özel anahtar nesneleri `CKA_EXTRACTABLE = FALSE`, `CKA_SENSITIVE = TRUE` ve `CKA_NEVER_EXTRACTABLE = TRUE` parametreleriyle mi üretildi?
+- [ ] **Kurtarma Baytı ($v$) ve Düşük-$s$ Uyumu:** İmzalama ara katmanı veya HSM, EVM kurtarma parametresini ($v$) otomatik hesaplayıp standart düşük-$s$ sınırlarını zorunlu kılıyor mu?
+- [ ] **Hibrit Bulut Stratejisi:** Yüksek hacimli operasyonel cüzdanlar için Bulut HSM kullanılıyorsa dahi, DORA Madde 28'i karşılamak için ana takas ve kök anahtarlar bankaya ait kurum içi fiziksel HSM'lerde tutuluyor mu?

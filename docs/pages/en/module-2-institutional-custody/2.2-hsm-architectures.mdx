@@ -1,0 +1,182 @@
+---
+title: "Unit 2.2: HSM Architectures (FIPS 140-3 L3/L4 & PKCS#11)"
+description: "Institutional Hardware Security Module architectures, On-Premise vs. Cloud HSM trade-offs, PKCS#11/KMIP protocol quirks, blockchain elliptic curve support (secp256k1/Ed25519), and eliminating blind hash signing."
+module: 2
+unit: "2.2"
+language: "en"
+---
+
+# Unit 2.2: HSM Architectures (FIPS 140-3 L3/L4 & PKCS#11)
+
+## 1. Executive Summary & Business Context
+
+For decades, Hardware Security Modules (HSMs) have served as the foundational root of trust for traditional payment networks, ATM processing, and interbank messaging. However, transitioning HSMs to **enterprise digital assets and blockchain networks** presents deep architectural incompatibilities.
+
+Traditional banking HSMs (e.g., payment HSMs designed for PCI PTS and EMV transactions) are optimized for PIN blocks, symmetric triple-DES/AES encryption, and standard RSA/NIST P-256 signatures. In contrast, enterprise distributed ledgers require:
+- Native mathematical support for non-standard cryptographic curves: **secp256k1** (Ethereum, Bitcoin, Besu) and **Ed25519** (Corda, modern ZK rollups).
+- Resolution of the **Blind Hash Signing Problem**: preventing compromised application servers from tricking an HSM into signing fraudulent transactions disguised as opaque 32-byte hashes.
+- Compliance with the updated **FIPS 140-3 (Level 3/4)** standard and statutory **DORA (Article 28)** requirements governing Cloud HSM concentration risks.
+
+This unit evaluates institutional HSM architectures, detailing physical tamper-resistance mechanisms, PKCS#11 integration pitfalls, and the What-You-See-Is-What-You-Sign (WYSIWYS) verification paradigm.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 On-Premise vs. Cloud HSMs: The Institutional Trade-Off
+
+Tier-1 financial institutions evaluate two primary hosting models for cryptographic hardware:
+
+| Architectural Attribute | On-Premise Dedicated HSM (e.g., Thales Luna 7, Securosys PrimusX, Utimaco) | Cloud-Hosted HSM (e.g., AWS CloudHSM, Azure Dedicated HSM, GCP Cloud HSM) |
+| :--- | :--- | :--- |
+| **Physical Custody** | Direct physical control in Tier-4 bank data centers; air-gapped physical access controls. | Delegated to hyperscaler; shared physical data center facilities. |
+| **FIPS Validation** | FIPS 140-3 Level 3 (General) or Level 4 (Physical Security Envelope). | FIPS 140-2/140-3 Level 3 (typically partitioned PCIe cards like Marvell LiquidSecurity). |
+| **Regulatory Risk (DORA)** | Complete compliance with sovereign data localization and exit strategy mandates. | Vulnerable to DORA Article 28–30 cloud concentration risks and vendor lock-in. |
+| **Key Extraction Risk** | Cryptographic zeroization circuit active; keys can be marked strictly non-exportable (`CKA_EXTRACTABLE = FALSE`). | Hypervisor abstraction; logical partition isolation relies partly on CSP control plane security. |
+| **Throughput & Scalability** | Hardware-bounded (typically 1,000–10,000 ECDSA ops/sec per chassis); manual capacity expansion. | High elasticity; automated load balancing across regional clusters via native cloud APIs. |
+| **Target Banking Role** | **Tier 0 Master Roots, High-Value Settlement Quorums, Cold Recovery.** | **Low-Value Operational Wallets, High-Throughput Micro-Payments, Readily Scalable Relayers.** |
+
+---
+
+### 2.2 Protocol Interfaces: PKCS#11, Microsoft CNG, and KMIP
+
+The standard software interface connecting banking applications to HSMs is **PKCS#11 (Cryptoki)**. However, PKCS#11 was standardized long before the advent of blockchain technology, creating severe operational friction:
+
+```text
+PKCS#11 Blockchain Signing Pipeline & Gaps:
+┌───────────────────────────────────────┐
+│ Core Banking / Relayer Application    │
+└──────────────────┬────────────────────┘
+                   │ 1. Encode RLP / EIP-712 Payload
+                   ▼
+┌───────────────────────────────────────┐
+│ Host Cryptographic Library            │
+│ Computes Keccak-256 Digest (32 Bytes) │
+└──────────────────┬────────────────────┘
+                   │ 2. C_Sign(hSession, &Mechanism, hKey, pHash, 32, pSignature)
+                   ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│ PKCS#11 Middleware Driver (libCryptoki2.so)                            │
+└──────────────────┬─────────────────────────────────────────────────────┘
+                   │ 3. Transmit 32-Byte Hash over PCIe / Network
+                   ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│ FIPS 140-3 HSM Boundary                                                │
+│ Generates (r, s) Signature Blindly -- Zero Context on Recipient/Amount │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+#### The Three PKCS#11 Blockchain Gaps:
+1. **The Missing Recovery ID ($v$):** Ethereum and EVM transactions require an ECDSA recovery parameter ($v \in \{27, 28\}$ or EIP-155 chain-offset). PKCS#11's `CKM_ECDSA` mechanism outputs only raw concatenation $r \parallel s$. The host application must perform elliptic curve public key point recovery locally to determine which coordinate matches the validator address.
+2. **Signature Malleability ($s$-Normalization):** Standard PKCS#11 drivers do not enforce BIP-62 low-$s$ normalization. If the hardware yields an $s > n/2$, the calling application must calculate $s' = n - s$, or risk transaction rejection by the network.
+3. **The Keccak-256 Omission:** Most legacy HSM firmware only supports NIST-standardized SHA-3 (`CKM_SHA3_256`). Ethereum uses the pre-standardized Keccak-256 padding ($0x01$ instead of $0x06$). As a result, older HSMs cannot hash payloads internally; they force the host to hash externally, opening the door to **Blind Hash Signing**.
+
+---
+
+### 2.3 The Blind Hash Signing Hazard & The WYSIWYS Architecture
+
+**Blind Hash Signing** is the single greatest vulnerability in institutional custody. If the host application hashes an RLP transaction payload and transmits only the 32-byte digest (`0x4a9b...`) to the HSM via `C_Sign()`, the HSM has **zero semantic awareness** of what it is authorizing.
+
+If an attacker compromises the application server, they can alter the recipient address from Bank B to an attacker-controlled address, compute the Keccak-256 hash, and request a signature. The HSM dutifully signs the payload.
+
+```mermaid
+graph TD
+    subgraph Vulnerable Blind Signing Pipeline
+        App1[Compromised App Server] -->|Alters Recipient to Attacker| H1[Compute Keccak Hash]
+        H1 -->|Passes Raw 32-Byte Hash| HSM1[HSM Signs Blindly via C_Sign]
+        HSM1 --> Drained[Catastrophic Loss: $100M Drained]
+    end
+
+    subgraph Institutional WYSIWYS Pipeline [Target Architecture]
+        App2[App Server] -->|Sends Raw RLP / EIP-712 Payload| Enclave[Hardware Parsing Engine]
+        Enclave -->|1. Parse Target Contract| Pol[On-Board Policy Evaluator]
+        Enclave -->|2. Check Whitelist & Limits| Pol
+        Pol -->|Approved| IntHash[Compute Keccak-256 INSIDE HSM]
+        IntHash --> Sign[Internal secp256k1 Signing Core]
+        Sign --> SafeTx[Cryptographically Bound Safe Transaction]
+    end
+```
+
+#### The What-You-See-Is-What-You-Sign (WYSIWYS) Requirements:
+1. **Full Payload Ingestion:** The HSM firmware must ingest the entire raw transaction payload (EIP-155 RLP, EIP-712 Typed Data, or Canton sub-transaction view).
+2. **On-Board Rule Evaluation:** The HSM's internal cryptographic processor must decode the destination contract address, value, and calldata, evaluating them against hardware-enforced velocity limits and whitelists before hashing.
+3. **Internal Digest Generation:** The hash is generated *strictly within* the FIPS security boundary.
+
+---
+
+### 2.4 Physical Tamper Envelopes: FIPS 140-3 Level 3 vs. Level 4
+
+FIPS 140-3 defines the physical security standards for cryptographic modules protecting institutional assets:
+
+```text
+FIPS 140-3 Physical Security Comparison:
+├── Level 3: Physical Tamper Detection & Zeroization
+│   ├── Tamper-evident seals on external chassis.
+│   ├── Internal tamper-detection circuitry (micro-switches, light sensors).
+│   └── Trigger Action: Active zeroization of plaintext keys upon enclosure removal.
+└── Level 4: Complete Environmental Tamper Envelope (The Highest Standard)
+    ├── Continuous dual-layer wire mesh encasing all cryptographic components.
+    ├── Active Environmental Failure Testing (EFT):
+    │   ├── Temperature Sensors: Triggers zeroization if chilled below -50C or heated above +100C.
+    │   └── Voltage Sensors: Triggers zeroization if power drops or spikes (preventing fault injection).
+    └── Chemical / Drilling Resistance: Penetration of the outer resin envelope cuts internal micro-traces,
+        instantly discharging battery-backed RAM in < 5 nanoseconds.
+```
+
+---
+
+## 3. Reference Architecture: Institutional HSM Signing Pipeline
+
+The following diagram illustrates the institutional target architecture connecting Core Banking to an on-premise FIPS 140-3 HSM cluster with on-board policy enforcement:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Core as Core Banking Settlement Engine
+    participant Policy as Tier 3 Policy Proxy (mTLS Gate)
+    participant HSM as Tier 0 FIPS 140-3 Level 3/4 HSM
+    participant Sentry as Tier 2 Sentry Node
+
+    Note over Core, Policy: Phase 1: Payload Construction & Intent Binding
+    Core->>Policy: Submit Unsigned RLP Payload + Operator FIDO2 Signature
+    Policy->>Policy: Verify FIDO2 Signature against Signatory Registry
+    Policy->>Policy: Validate Velocity Limits & Counterparty Whitelist
+
+    Note over Policy, HSM: Phase 2: WYSIWYS On-Board Parsing & Signing
+    Policy->>HSM: Transmit Raw RLP Payload via Custom PKCS#11 Extension
+    HSM->>HSM: Parse RLP Inside Cryptographic Boundary
+    HSM->>HSM: Verify Destination Address in Hardware Whitelist
+    HSM->>HSM: Compute Keccak-256 Digest Internally
+    HSM->>HSM: Sign Digest using Isolated secp256k1 Key
+    HSM->>HSM: Compute Low-s Normalization & Recovery ID (v)
+    HSM-->>Policy: Return Fully Assembled Signed Transaction
+
+    Note over Policy, Sentry: Phase 3: Broadcast to Consortium
+    Policy->>Sentry: Broadcast Raw Transaction via mTLS
+    Sentry-->>Core: Return Transaction Hash & On-Chain Receipt
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-22.1** | **Blind Hash Signing Exploitation** | Attacker compromises relayer host, hashes a fraudulent transfer, and requests an HSM signature via standard PKCS#11 `C_Sign`. | Total loss of institutional liquidity. | Mandate firmware-level RLP/EIP-712 on-board parsing (WYSIWYS); forbid raw 32-byte digest signing for payment keys. | FIPS 140-3 Section 7.4; CCSS Level 3 (Signing Controls) |
+| **TH-22.2** | **Physical Laser / Fault Injection Attack** | Attacker uses voltage glitches or laser pulses on the HSM chip to skip loop iterations and leak private key bits. | Private key exfiltration. | Enforce FIPS 140-3 Level 4 environmental monitoring (voltage/frequency sensors) that trigger instant zeroization. | FIPS 140-3 Level 4; ISO/IEC 19790 |
+| **TH-22.3** | **Trojanized PKCS#11 Host Shared Library** | Root attacker replaces `libCryptoki2.so` on the application server to capture HSM PINs or alter transaction parameters. | Bypass of host authorization; unauthorized signing sessions. | Enforce Linux IMA (Integrity Measurement Architecture), read-only root filesystems, and TPM-measured boot for all signing hosts. | NIST SP 800-193; DORA Art. 9 |
+| **TH-22.4** | **Cloud HSM Concentration & Jurisdiction Risk** | Cloud provider experiences multi-region outage or is subject to foreign subpoena, freezing cloud HSM partitions. | Interbank settlement paralysis; regulatory sanctions under DORA. | Implement a hybrid architecture: retain high-value root and settlement keys in on-premise HSMs across dual sovereign data centers. | DORA Art. 28 (ICT Third-Party Risk); CPMI-IOSCO Principle 17 |
+| **TH-22.5** | **Signature Malleability Fork / Rejection** | HSM generates ECDSA signature with high $s$ ($s > n/2$); public nodes reject the transaction, delaying clearing cut-offs. | Delayed settlement; liquidity penalty. | Enforce low-$s$ normalization within the HSM firmware or mandatory post-processing in the signing proxy. | BIP-62 / EIP-2; CCSS Section 2.06 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Use this checklist during architecture sign-offs for HSM integration projects:
+
+- [ ] **FIPS 140-3 Validation:** Has the HSM vendor provided active NIST cryptographic module validation certificates confirming FIPS 140-3 Level 3 or Level 4 compliance?
+- [ ] **Native Curve Verification:** Does the HSM firmware support secp256k1 and Ed25519 natively without software emulation in the host driver?
+- [ ] **Elimination of Blind Signing:** Is the HSM configured with on-board firmware extensions capable of parsing raw RLP/EIP-712 payloads and verifying transaction parameters inside the hardware envelope?
+- [ ] **Non-Exportable Key Attributes:** Are all private key objects created with `CKA_EXTRACTABLE = FALSE`, `CKA_SENSITIVE = TRUE`, and `CKA_NEVER_EXTRACTABLE = TRUE`?
+- [ ] **Recovery ID ($v$) & Low-$s$ Compliance:** Does the signing middleware or HSM firmware automatically compute the EVM recovery parameter ($v$) and enforce canonical low-$s$ bounds?
+- [ ] **Hybrid Cloud Strategy:** If Cloud HSMs are utilized for high-throughput operational wallets, are primary treasury settlement keys anchored in on-premise, bank-owned physical HSMs to satisfy DORA Article 28?
