@@ -1,0 +1,163 @@
+---
+title: "Unit 1.4: Defense-in-Depth & Target Architecture"
+description: "Designing an institutional defense-in-depth security model: Tiered network zones (Tier 0 to Tier 3), zero-trust boundaries, and the production target architecture for enterprise DLT payment platforms."
+module: 1
+unit: "1.4"
+language: "en"
+---
+
+# Unit 1.4: Defense-in-Depth & Target Architecture
+
+## 1. Executive Summary & Business Context
+
+Deploying an institutional Distributed Ledger Technology (DLT) platform within a Tier-1 financial institution requires shifting from ad-hoc security measures to a formal **Defense-in-Depth and Zero-Trust Target Architecture**. 
+
+Under statutory regulations such as **DORA (Article 9 - Protection and Prevention)** and the **CPMI-IOSCO Principles for Financial Market Infrastructures (PFMI - Principle 17)**, financial entities must enforce strict network micro-segmentation, cryptographic access boundaries, and end-to-end operational resilience.
+
+In a traditional financial architecture, security zones are designed around internal corporate subnets. In an enterprise DLT deployment, the target architecture must integrate:
+- **Zero-Trust Cross-Consortium Communication:** Securely exchanging P2P consensus traffic with external banking peers without exposing internal core banking networks.
+- **Tier 0 Cryptographic Isolation:** Ensuring private key shares and HSM signing clusters are physically and logically segregated behind automated policy enforcement engines.
+- **Real-Time Regulatory Oversight:** Providing national central banks and regulatory authorities with read-only observer nodes without granting them consensus voting powers.
+
+This unit synthesizes the threat analysis from Module 1 into a production-ready **Target Architecture Blueprint**.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 The 4-Tier Institutional Security Zone Model
+
+To achieve defense-in-depth, enterprise DLT infrastructure is segmented into four distinct, isolated security tiers:
+
+```text
+The 4-Tier Enterprise DLT Security Zoning:
+┌────────────────────────────────────────────────────────────────────────┐
+│ Tier 3: Core Banking, Orchestration & Enterprise Management (Corporate)│
+│ Core Banking ESB, WebAuthn Intent Gate, Enterprise SIEM / EDR          │
+└────────────────────────────────────┬───────────────────────────────────┘
+                                     │ (mTLS / Strict JSON-RPC)
+┌────────────────────────────────────▼───────────────────────────────────┐
+│ Tier 2: DMZ Ingress & Sentry Layer (Public / Interbank Perimeter)      │
+│ Rate-Limited RPC Gateway, Sentry Nodes, Transaction Relayers           │
+└────────────────────────────────────┬───────────────────────────────────┘
+                                     │ (Internal Private P2P)
+┌────────────────────────────────────▼───────────────────────────────────┐
+│ Tier 1: Consensus Core & Validator Network (Isolated Consortium Mesh)  │
+│ QBFT Validator Nodes, Private Consensus Mesh, Observer Nodes           │
+└────────────────────────────────────┬───────────────────────────────────┘
+                                     │ (Dedicated Hardware Bus / PKCS#11)
+┌────────────────────────────────────▼───────────────────────────────────┐
+│ Tier 0: Root-of-Trust & Key Custody Enclave (Air-Gapped / Ultra-Secure)│
+│ FIPS 140-3 Level 3/4 HSMs, MPC-TSS Nodes, Cryptographic Policy Engines │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Tier 0: Root-of-Trust & Key Custody Enclave
+* **Components:** FIPS 140-3 Level 3/4 Hardware Security Modules, MPC-TSS computation nodes, and hardware-enforced policy engines.
+* **Network Controls:** Zero internet access; isolated VLAN; ingress permitted strictly via mutual TLS (mTLS) with static cryptographic certificate pinning from Tier 3 policy engines; egress strictly forbidden.
+* **Security Function:** Private key generation, threshold signature aggregation, and monotonic sequence counter enforcement.
+
+#### Tier 1: Consensus Core & Validator Network
+* **Components:** Consortium QBFT/IBFT validator nodes and regulatory observer nodes.
+* **Network Controls:** No public IP addresses; situated in private VPC/VLAN subnets; zero direct connection to Tier 3 corporate networks; communicates with external peers exclusively through Tier 2 Sentry nodes.
+* **Security Function:** Block proposal, Byzantine voting, deterministic state commit, and on-chain execution.
+
+#### Tier 2: DMZ Ingress & Sentry Layer
+* **Components:** Sentry nodes, public/consortium P2P proxies, transaction relayers, and rate-limited JSON-RPC gateways.
+* **Network Controls:** Public-facing or consortium-facing DMZ; protected by stateful Next-Generation Firewalls (NGFW) and Web Application Firewalls (WAF); enforces BGP RPKI validation.
+* **Security Function:** Ingress packet scrubbing, DDoS absorption, P2P gossip filtering, and transaction syntax pre-validation.
+
+#### Tier 3: Core Banking, Orchestration & Enterprise Management
+* **Components:** Core Banking payment engines (SWIFT ISO 20022 gateways), dual-operator WebAuthn intent verification services, and unified SIEM/SOC collectors.
+* **Network Controls:** Internal banking network; protected by multi-factor authentication (MFA) and privileged access management (PAM).
+* **Security Function:** Business logic initiation, customer balance verification, accounting reconciliation, and security telemetry monitoring.
+
+---
+
+### 2.2 Trust Boundaries & Data Flow Rules
+
+Data moving across security tiers must satisfy four zero-trust traversal rules:
+
+1. **The Downward-Only Rule for Raw Keys:** Cryptographic private keys and MPC key shares never leave Tier 0. Applications in Tier 3 submit transaction payloads down to Tier 0 for signing; Tier 0 returns only the resulting 64-byte cryptographic signature.
+2. **The Cryptographic Intent Binding Gate:** No transaction payload is processed by Tier 0 without a cryptographic signature generated by an authorized human operator via WebAuthn/FIDO2 hardware tokens, preventing hijacked Tier 3 servers from auto-signing fraudulent transfers.
+3. **The Sentry Proxy Barrier:** Tier 1 validators never accept direct TCP connections from external consortium peers. All P2P traffic must be proxied and sanitized by Tier 2 Sentry nodes.
+4. **The Regulatory Observer Channel:** Observer nodes operated by central banks or supervisory authorities reside in Tier 1 as non-voting consensus participants, receiving real-time block streams with zero operational influence on consensus liveness.
+
+---
+
+## 3. Reference Architecture Blueprint: Institutional DLT Target Architecture
+
+The following diagram represents the production target architecture for a regulated enterprise DLT settlement platform:
+
+```mermaid
+graph TB
+    subgraph Tier 3: Core Banking & Management [Corporate Banking Zone]
+        Operator[Authorized Treasury Signatories]
+        CoreApp[Core Banking Payment Engine<br/>ISO 20022 pacs.008]
+        IntentGate[Cryptographic Intent Binding Gate<br/>FIDO2 / WebAuthn Verification]
+        SOC[Enterprise SIEM / SOC<br/>Splunk / Sentinel Telemetry]
+    end
+
+    subgraph Tier 0: Root-of-Trust [Ultra-Secure Enclave]
+        PolicyEngine[Cryptographic Policy Engine<br/>Velocity Limits & Whitelists]
+        HSMCluster[FIPS 140-3 Level 3 HSM Cluster<br/>secp256k1 & Ed25519 Signers]
+    end
+
+    subgraph Tier 2: DMZ Ingress [Consortium Perimeter DMZ]
+        APIGW[WAF & Rate-Limited API Gateway]
+        Relayer[Transaction Relayer Service]
+        SentryA[Sentry Node A<br/>mTLS Peer Proxy]
+        SentryB[Sentry Node B<br/>mTLS Peer Proxy]
+    end
+
+    subgraph Tier 1: Consensus Core [Isolated Validator Network]
+        Val1[QBFT Validator Node 1<br/>Private VPC]
+        RegObserver[Central Bank Observer Node<br/>Read-Only Audit Stream]
+    end
+
+    subgraph External Consortium
+        ExtValidators[Consortium Partner Banks<br/>RPKI Validated BGP Mesh]
+    end
+
+    Operator -->|1. FIDO2 Signed Intent| IntentGate
+    CoreApp -->|2. Payment Payload| IntentGate
+    IntentGate -->|3. Validated Instruction| PolicyEngine
+    PolicyEngine -->|4. Approved Payload| HSMCluster
+    HSMCluster -->|5. Cryptographic Signature| Relayer
+
+    Relayer -->|6. Signed Raw Tx| APIGW
+    APIGW -->|7. Ingress Filtered Tx| SentryA
+    SentryA -->|8. Internal P2P Forward| Val1
+    
+    Val1 <===>|9. QBFT Consensus Mesh| ExtValidators
+    Val1 -.->|10. Block Event Stream| RegObserver
+    
+    Val1 -.->|Telemetry Stream| SOC
+    SentryA -.->|P2P NetFlow| SOC
+    PolicyEngine -.->|Signing Audit Logs| SOC
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-14.1** | **Direct Tier 0 Penetration via Flat Network** | Attacker compromises a web app in Tier 3 and pivoting directly to HSM management APIs to sign unauthorized transactions. | Enforce physical and logical tiering; mandate intermediate Cryptographic Policy Engine; forbid direct Tier 3 to Tier 0 routing. | DORA Art. 9 (Micro-segmentation); PCI-DSS Requirement 1 |
+| **TH-14.2** | **Consensus Disruption via Public Validator Target** | Attacker identifies validator IP addresses and launches volumetric DDoS, knocking the bank out of consensus. | Hide validators behind Tier 2 DMZ Sentry nodes with zero public IPs; enforce strict mTLS and BGP RPKI route validation. | DORA Art. 11 (Resilience); CPMI-IOSCO PFMI Principle 17 |
+| **TH-14.3** | **Internal API Compromise (Automated Fraud)** | Rogue software update in Core Banking auto-generates payment payloads, tricking the signing pipeline into emptying liquidity. | Deploy Tier 3 Intent Binding Gate requiring out-of-band hardware token (FIDO2) confirmation for all transactions above thresholds. | ISO/IEC 27001 A.8.24; NIST CSF PR.AC-6 |
+| **TH-14.4** | **Unmonitored Inter-Tier Data Exfiltration** | Malicious insider attempts to exfiltrate MPC key shares over covert P2P channels. | Deploy egress filtering on Tier 0 and Tier 1 with strict DPI (Deep Packet Inspection) allowing only whitelisted consensus wire protocols. | NIST CSF PR.PT-4; CCSS Level 3 |
+| **TH-14.5** | **Supervisory Audit Blindness** | Regulators demand real-time auditability; bank grants them validator access, risking regulatory deadlock during consensus voting. | Deploy non-voting Tier 1 Observer Nodes streaming cryptographic state receipts and viewing keys without voting rights. | MiCA Art. 94; CPMI-IOSCO PFMI Principle 1 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Use this checklist during architecture sign-off and DORA operational resilience reviews:
+
+- [ ] **Strict Tier Segmentation:** Are production environments partitioned into Tier 0 (HSM/Custody), Tier 1 (Validators), Tier 2 (DMZ Sentry), and Tier 3 (Core Banking) with zero cross-tier bridging?
+- [ ] **Cryptographic Intent Binding Gate:** Does every transaction flow through an out-of-band human intent verification gate (FIDO2/WebAuthn) before payload submission to Tier 0?
+- [ ] **Policy Engine Deployment:** Is the HSM/MPC cluster isolated behind an automated policy engine that enforces velocity limits, time-locks, and whitelist rules on every call?
+- [ ] **Zero Public Validator IPs:** Are all Tier 1 validator nodes hosted without public IP addresses, routing all P2P discovery and block propagation exclusively through Tier 2 Sentry nodes?
+- [ ] **Unified SIEM Logging:** Are all four tiers streaming security logs (mTLS connection logs, HSM signing records, P2P anomalies, smart contract events) to the enterprise SOC?
+- [ ] **Non-Voting Regulatory Oversight:** Does the platform provide central banks with dedicated, non-voting Tier 1 Observer Nodes to ensure regulatory compliance without impacting consensus liveness?

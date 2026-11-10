@@ -1,0 +1,163 @@
+---
+title: "Ünite 1.4: Savunma Derinliği ve Hedef Mimari"
+description: "Kurumsal savunma derinliği modeli: Katmanlı güvenlik bölgeleri (Tier 0 - Tier 3), sıfır güven sınırları ve kurumsal DLT ödeme platformları için üretim hedef mimarisi."
+module: 1
+unit: "1.4"
+language: "tr"
+---
+
+# Ünite 1.4: Savunma Derinliği ve Hedef Mimari
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+Birinci sınıf (Tier-1) bir finans kurumunda kurumsal Dağıtık Defter Teknolojisi (DLT) platformunu canlıya almak, geçici ve yama tarzı güvenlik önlemlerinden kapsamlı bir **Savunma Derinliği (Defense-in-Depth) ve Sıfır Güven (Zero-Trust) Hedef Mimarisine** geçişi zorunlu kılar.
+
+**DORA (Madde 9 - Koruma ve Önleme)** ve **CPMI-IOSCO Finansal Piyasa Altyapıları İlkeleri (PFMI - İlke 17)** uyarınca finansal kuruluşlar; katı ağ mikro segmentasyonu, kriptografik erişim sınırları ve uçtan uca operasyonel dayanıklılık sağlamakla yükümlüdür.
+
+Geleneksel finansal mimarilerde güvenlik bölgeleri sadece kurum içi alt ağlara göre tasarlanır. Kurumsal bir DLT mimarisinde ise şu üç yeni gereksinimin hedeflenmesi şarttır:
+- **Sıfır Güven Konsorsiyum İletişimi:** İç çekirdek bankacılık ağlarını riske atmadan, dış banka eşleriyle güvenli P2P konsensüs trafiği yürütmek.
+- **Tier 0 Kriptografik İzolasyon:** Özel anahtar paylarını ve HSM imzalama kümelerini otomatik politika denetim motorlarının arkasında fiziksel ve mantıksal olarak yalıtmak.
+- **Gerçek Zamanlı Regülatör Denetimi:** Ulusal merkez bankalarına ve denetleyici kurumlara, konsensüs oy hakkı vermeden salt okunur gözlemci (observer) düğümleri üzerinden anlık denetim imkânı sunmak.
+
+Bu ünite, Modül 1 boyunca incelenen tehdit analizlerini üretime hazır bir **Hedef Mimari Çerçevesine** dönüştürür.
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 4 Katmanlı Kurumsal Güvenlik Bölgesi Modeli
+
+Savunma derinliğini sağlamak için kurumsal DLT altyapısı birbirinden kesin kurallarla ayrılmış 4 güvenlik katmanına bölünür:
+
+```text
+4 Katmanlı Kurumsal DLT Güvenlik Bölgelemesi:
+┌────────────────────────────────────────────────────────────────────────┐
+│ Tier 3: Core Banking, Orkestrasyon ve Kurumsal Yönetim (Kurumsal Ağ)   │
+│ Core Banking ESB, WebAuthn Niyet Doğrulama Geçidi, Kurumsal SIEM / EDR │
+└────────────────────────────────────┬───────────────────────────────────┘
+                                     │ (mTLS / Katı JSON-RPC)
+┌────────────────────────────────────▼───────────────────────────────────┐
+│ Tier 2: DMZ Giriş ve Sentry Katmanı (Kamu / Bankalararası Çevre)       │
+│ Hız Sınırlı RPC Gateway, Sentry Düğümleri, İşlem Relayer Servisleri   │
+└────────────────────────────────────┬───────────────────────────────────┘
+                                     │ (Dahili Özel P2P)
+┌────────────────────────────────────▼───────────────────────────────────┐
+│ Tier 1: Konsensüs Çekirdeği ve Onaylayıcı Ağı (Yalıtılmış Ağ)          │
+│ QBFT Onaylayıcı Düğümleri, Özel Konsensüs Ağı, Gözlemci Düğümler       │
+└────────────────────────────────────┬───────────────────────────────────┘
+                                     │ (Özel Donanımsal Hat / PKCS#11)
+┌────────────────────────────────────▼───────────────────────────────────┐
+│ Tier 0: Kök Güven ve Anahtar Saklama Bölgesi (Ultra Güvenli Enklav)    │
+│ FIPS 140-3 Seviye 3/4 HSM'ler, MPC-TSS Düğümleri, Politika Motorları   │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Tier 0: Kök Güven ve Anahtar Saklama Bölgesi
+* **Bileşenler:** FIPS 140-3 Seviye 3/4 Donanımsal Güvenlik Modülleri (HSM), MPC-TSS hesaplama düğümleri ve donanım destekli politika motorları.
+* **Ağ Kontrolleri:** Sıfır internet erişimi; tamamen izole VLAN; giriş sadece Tier 3 politika motorlarından statik sertifika sabitlemeli mTLS ile kabul edilir; dışa doğru (egress) bağlantı kesinlikle yasaktır.
+* **Güvenlik İşlevi:** Özel anahtar üretimi, eşik imza birleştirme ve donanımsal artan sayaç (monotonic counter) denetimi.
+
+#### Tier 1: Konsensüs Çekirdeği ve Onaylayıcı Ağı
+* **Bileşenler:** Konsorsiyum QBFT/IBFT onaylayıcı düğümleri ve düzenleyici otorite gözlemci düğümleri.
+* **Ağ Kontrolleri:** Genel IP adresi bulunmaz; özel VPC/VLAN içinde yer alır; Tier 3 kurumsal ağıyla doğrudan bağlantısı yoktur; dış eşlerle sadece Tier 2 Sentry düğümleri üzerinden konuşur.
+* **Güvenlik İşlevi:** Blok önerisi, Bizans oylaması, deterministik durum taahhüdü ve zincir üstü yürütme.
+
+#### Tier 2: DMZ Giriş ve Sentry Katmanı
+* **Bileşenler:** Sentry düğümleri, kamu/konsorsiyum P2P proxy sunucuları, işlem relayerları ve hız sınırlı JSON-RPC geçitleri.
+* **Ağ Kontrolleri:** Dış dünyaya veya bankalararası ağa bakan DMZ; durum korumalı NGFW ve WAF ile korunur; BGP RPKI doğrulamasını zorunlu kılar.
+* **Güvenlik İşlevi:** Paket temizleme, DDoS saldırılarını soğurma, P2P dedikodu filtreleme ve işlem sözdizimi doğrulaması.
+
+#### Tier 3: Core Banking, Orkestrasyon ve Kurumsal Yönetim
+* **Bileşenler:** Core Banking ödeme motorları (SWIFT ISO 20022 geçitleri), çift operatörlü WebAuthn niyet doğrulama servisleri ve birleşik SIEM/SOC toplayıcıları.
+* **Ağ Kontrolleri:** Bankanın iç kurumsal ağı; çok faktörlü kimlik doğrulama (MFA) ve ayrıcalıklı erişim yönetimi (PAM) ile korunur.
+* **Güvenlik İşlevi:** İş mantığı tetikleme, müşteri bakiye kontrolü, muhasebe mutabakatı ve güvenlik telemetrisi izleme.
+
+---
+
+### 2.2 Güven Sınırları ve Veri Akış Kuralları
+
+Güvenlik katmanları arasında hareket eden veriler dört temel sıfır güven kuralına uymak zorundadır:
+
+1. **Özel Anahtarlar İçin Tek Yönlü Kural:** Kriptografik özel anahtarlar ve MPC payları Tier 0 dışına asla çıkamaz. Tier 3'teki uygulamalar işlem yükünü imzalanmak üzere Tier 0'a iletir; Tier 0 sadece 64 baytlık dijital imzayı geri döndürür.
+2. **Kriptografik Niyet Doğrulama Geçidi:** Tier 3 sunucuları ele geçirilse dahi, WebAuthn/FIDO2 donanım anahtarı taşıyan yetkili insan operatörün imzası olmaksızın hiçbir işlem Tier 0 tarafından imzalanmaz.
+3. **Sentry Proxy Bariyeri:** Tier 1 onaylayıcıları dış konsorsiyum eşlerinden doğrudan TCP bağlantısı kabul etmez. Tüm P2P trafiği Tier 2 Sentry düğümlerince vekilleştirilir ve filtrelenir.
+4. **Düzenleyici Gözlemci Kanalı:** Merkez bankaları veya denetleyici otoriteler tarafından işletilen gözlemci düğümler Tier 1'de yer alır; oy kullanmadan gerçek zamanlı blok akışı alır, konsensüsün kilitlenmesine yol açamaz.
+
+---
+
+## 3. Referans Mimari Şeması: Kurumsal DLT Hedef Mimarisi
+
+Aşağıdaki şema, regüle bir kurumsal DLT ödeme platformunun uçtan uca üretim hedef mimarisini göstermektedir:
+
+```mermaid
+graph TB
+    subgraph Tier 3: Core Banking ve Yonetim [Kurumsal Bankacilik Bolgesi]
+        Operator[Yetkili Hazine Imzacilari]
+        CoreApp[Core Banking Odeme Motoru<br/>ISO 20022 pacs.008]
+        IntentGate[Kriptografik Niyet Dogrulama Gecidi<br/>FIDO2 / WebAuthn Dogrulamasi]
+        SOC[Kurumsal SIEM / SOC<br/>Splunk / Sentinel Telemetrisi]
+    end
+
+    subgraph Tier 0: Kok Guven Bolgesi [Ultra Guvenli Enklav]
+        PolicyEngine[Kriptografik Politika Motoru<br/>Hiz Limitleri ve Beyaz Listeler]
+        HSMCluster[FIPS 140-3 Seviye 3 HSM Kumesi<br/>secp256k1 & Ed25519 Imzalayicilar]
+    end
+
+    subgraph Tier 2: DMZ Giris Katmani [Konsorsiyum Cevre DMZ]
+        APIGW[WAF ve Hiz Sinirli API Gateway]
+        Relayer[Islem Relayer Servisi]
+        SentryA[Sentry Dugumu A<br/>mTLS Eş Proxy]
+        SentryB[Sentry Dugumu B<br/>mTLS Eş Proxy]
+    end
+
+    subgraph Tier 1: Konsensus Cekirdegi [Yalitimli Dogrulayici Agi]
+        Val1[QBFT Dogrulayici Dugum 1<br/>Ozel VPC]
+        RegObserver[Merkez Bankasi Gozlemci Dugumu<br/>Salt Okunur Denetim Akisi]
+    end
+
+    subgraph Harici Konsorsiyum
+        ExtValidators[Konsorsiyum Ortak Bankalari<br/>RPKI Dogrulamali BGP Agi]
+    end
+
+    Operator -->|1. FIDO2 Imzali Niyet| IntentGate
+    CoreApp -->|2. Odeme Yuku| IntentGate
+    IntentGate -->|3. Dogrulanmis Talimat| PolicyEngine
+    PolicyEngine -->|4. Onayli Islem Yuku| HSMCluster
+    HSMCluster -->|5. Kriptografik Imza| Relayer
+
+    Relayer -->|6. Imzali Ham Islem| APIGW
+    APIGW -->|7. Filtrelenmis Islem| SentryA
+    SentryA -->|8. Dahili P2P Iletim| Val1
+    
+    Val1 <===>|9. QBFT Konsensus Agi| ExtValidators
+    Val1 -.->|10. Blok Olay Akisi| RegObserver
+    
+    Val1 -.->|Telemetri Akisi| SOC
+    SentryA -.->|P2P NetFlow| SOC
+    PolicyEngine -.->|Imzalama Denetim Loglari| SOC
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-14.1** | **Düz Ağ Üzerinden Tier 0'a Yetkisiz Erişim** | Saldırgan Tier 3'teki bir web uygulamasını ele geçirip doğrudan HSM yönetim arayüzüne sızarak yetkisiz işlem imzalatır. | Fiziksel ve mantıksal katmanlama; araya Kriptografik Politika Motoru konulması; Tier 3'ten Tier 0'a doğrudan yönlendirmenin engellenmesi. | DORA Madde 9 (Mikro Segmentasyon); PCI-DSS Gereksinim 1 |
+| **TH-14.2** | **Açık Onaylayıcı IP'si Üzerinden Konsensüs Çökertme** | Saldırgan onaylayıcı IP'lerini tespit ederek hacimli DDoS başlatır; bankayı konsensüsten düşürerek takası durdurur. | Onaylayıcıların genel IP almadan Tier 2 Sentry düğümleri arkasına gizlenmesi; katı mTLS ve BGP RPKI filtrelemesi. | DORA Madde 11 (Dayanıklılık); CPMI-IOSCO PFMI İlke 17 |
+| **TH-14.3** | **İç API İhlali ile Otomatik Dolandırıcılık** | Çekirdek bankacılıktaki zararlı bir güncelleme sahte ödemeler üreterek imzalama hattına yollar ve likiditeyi boşaltır. | Eşik üstü tüm işlemlerde harici donanım tokenı (FIDO2) ile insan onayını zorunlu kılan Niyet Doğrulama Geçidi kullanımı. | ISO/IEC 27001 A.8.24; NIST CSF PR.AC-6 |
+| **TH-14.4** | **Katmanlar Arası İzinsiz Veri Sızdırma** | Kötü niyetli çalışan gizli P2P kanalları üzerinden MPC anahtar paylarını dışarı kaçırmaya çalışır. | Tier 0 ve Tier 1 üzerinde sadece beyaz listeli konsensüs protokollerine izin veren Derin Paket İncelemeli (DPI) çıkış filtreleri. | NIST CSF PR.PT-4; CCSS Seviye 3 |
+| **TH-14.5** | **Düzenleyici Denetiminde Konsensüs Kilitlenmesi** | Regülatör anlık denetim ister; banka regülatöre oy hakkı verir ve uluslararası denetim anlaşmazlıkları konsensüsü kilitler. | Oy hakkı olmayan, sadece kriptografik durum makbuzlarını ve denetim anahtarlarını dinleyen Tier 1 Gözlemci Düğümlerinin kurulması. | MiCA Madde 94; CPMI-IOSCO PFMI İlke 1 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Üretim tasarımı onaylarında ve DORA operasyonel dayanıklılık denetimlerinde bu kontrol listesini uygulayın:
+
+- [ ] **Katı Bölge Segmentasyonu:** Üretim ortamı Tier 0 (HSM), Tier 1 (Onaylayıcılar), Tier 2 (DMZ Sentry) ve Tier 3 (Core Banking) olarak yalıtıldı mı?
+- [ ] **Kriptografik Niyet Doğrulama Geçidi:** Her işlem, Tier 0'a gitmeden önce harici bir insan niyet doğrulama geçidinden (FIDO2/WebAuthn) geçiyor mu?
+- [ ] **Kriptografik Politika Motoru:** HSM/MPC kümesi; hız sınırlarını, zaman kilitlerini ve alıcı beyaz listelerini zorunlu kılan bir politika motorunun arkasında izole edildi mi?
+- [ ] **Genel IP'siz Onaylayıcı Düğümleri:** Tüm Tier 1 onaylayıcı düğümleri genel IP adresi olmaksızın konuşlandırıldı mı ve dış P2P trafiği tamamen Tier 2 Sentry düğümleri üzerinden mi akıyor?
+- [ ] **Birleşik SIEM Entegrasyonu:** Dört katmanın tamamı (mTLS logları, HSM imzalama kayıtları, P2P anomalileri, kontrat logları) kurumsal SOC'a kesintisiz telemetri aktarıyor mu?
+- [ ] **Oy Hakkı Olmayan Düzenleyici Gözlemcisi:** Konsensüs erişilebilirliğini riske atmadan yasal denetimi sağlamak için merkez bankalarına özel oy hakkı bulunmayan Tier 1 Gözlemci Düğümleri ayrıldı mı?
