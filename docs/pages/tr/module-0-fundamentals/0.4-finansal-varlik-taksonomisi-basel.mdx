@@ -1,0 +1,175 @@
+---
+title: "Ünite 0.4: Finansal Varlık Taksonomisi ve Basel Standartları (BCBS SCO60)"
+description: "Finansal dijital varlıkların kapsamlı sınıflandırması, MiCA regülasyonu uyumu, stablecoin de-peg bulaşma riski ve Basel Komitesi (BCBS SCO60) ihtiyati sermaye yeterliliği standartları."
+module: 0
+unit: "0.4"
+language: "tr"
+---
+
+# Ünite 0.4: Finansal Varlık Taksonomisi ve Basel Standartları (BCBS SCO60)
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+Küresel bir finans kurumu için dağıtık defter teknolojisi (DLT) üzerinde varlık ihraç etmek veya takas etmek, özünde **ihtiyati bilanço yönetimi ve yasal risk ağırlıklandırması** meselesidir. Blokzincir üzerindeki tüm dijital varlıklar eşit yaratılmamıştır: Yasal hak iddiası, rezerv varlık yapısı ve düzenleyici sınıflandırma; bir varlığın banka için kârlı bir enstrüman mı yoksa sermayeyi tüketen ölümcül bir bilanço yükümlülüğü mü olduğunu belirler.
+
+**Basel Bankacılık Denetim Komitesi'nin (BCBS SCO60)** kripto varlık çerçevesi uyarınca dijital varlıklar katı risk kategorilerine ayrılmıştır. Bir varlığın **Grup 1** (geleneksel risk ağırlığı) yerine **Grup 2** olarak sınıflandırılması banka bilançosu için yıkıcıdır: Grup 2 varlıkları **%1.250 risk ağırlığı cezasına** (bire bir Tier 1 çekirdek sermaye kesintisi) tabidir.
+
+Ayrıca Avrupa Birliği'nin **Kripto Varlık Piyasaları Tüzüğü (MiCA - Regulation EU 2023/1114)** uyarınca rezerv varlıkların ayrımı, ihraççı likiditesi ve nominal değerden (par value) anında geri ödeme hakları çok sıkı yasal çerçevelere bağlanmıştır.
+
+Bu ünite kurumsal dijital varlık taksonomisini inceler:
+- **Toptan ve Perakende CBDC:** Merkez Bankası'nın doğrudan yükümlülüğü olan dijital nakit.
+- **Tokenize Mevduatlar (Tokenized Deposits):** Mevduat sigortası korumasına sahip ticari banka parası.
+- **Stabil Paralar (Stablecoins - MiCA EMT ve ART):** Rezerv ayrımı ve bulaşma (contagion) riskine tabi e-para tokenları.
+- **Tokenize Menkul Kıymetler ve RWA:** Geleneksel sermaye piyasası kanunlarına tabi dijitalleştirilmiş menkul kıymetler.
+- **BCBS SCO60 Sermaye Kuralları:** %1.250 sermaye kesintisinden kaçınmak için gerekli teknik ve hukuki testler.
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 Kurumsal Dijital Varlık Taksonomisi
+
+```text
+DLT Üzerindeki Para ve Değer Sınıflandırması:
+├── Merkez Bankası Parası
+│   ├── Toptan CBDC (wCBDC): Sadece bankalararası mutabakat ve DvP için bankalara açık (Sıfır kredi riski).
+│   └── Perakende CBDC (rCBDC): Genel kamuya açık yasal ödeme aracı; dijital nakit ikamesi.
+├── Ticari Banka Parası
+│   └── Tokenize Mevduatlar: Regüle ticari bankaların yükümlülüğü. Ulusal Mevduat Garanti Şemaları
+│       (DGSD - 100 bin EUR'ya kadar) kapsamında korunur. Core Banking bakiyeleriyle anında takas edilebilir.
+└── Özel Yükümlülükler ve Sermaye Piyasası Araçları
+    ├── Elektronik Para Tokenları (MiCA EMT): Tek bir itibari paraya çıpalı, anında geri ödenebilir tokenlar.
+    ├── Varlık Referanslı Tokenlar (MiCA ART): Birden fazla varlık veya sepete çıpalı tokenlar.
+    └── Gerçek Dünya Varlıkları (RWA / Tokenize Menkul Kıymetler): Tahvil, hisse ve fonların DLT karşılığı.
+```
+
+Aşağıdaki karşılaştırma matrisi bu varlıkların kurumsal niteliklerini özetlemektedir:
+
+| Varlık Sınıfı | Hukuki Niteliği | İhraççı Kurum | Kredi / Karşı Taraf Riski | Düzenleyici Çerçeve | Zincir Üstü Standart |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Toptan CBDC (wCBDC)** | Merkez Bankası Yükümlülüğü | Ulusal Merkez Bankası (ECB, Fed vb.) | **Sıfır (Risksiz Varlık)** | Merkez Bankası Kuruluş Kanunu | Özel Alt Ağ / Canton / Besu |
+| **Tokenize Mevduat** | Ticari Banka Yükümlülüğü | Regüle Ticari Banka | İhraççı bankanın kredi riski (Mevduat Sigortası ile sınırlı) | Sermaye Gereksinimleri Direktifi (CRD V / CRR), DGSD | ERC-3643 / İzinli ERC-20 |
+| **Elektronik Para Tokenı (EMT)** | E-Para İhraççısına Karşı Talep | Regüle E-Para Kuruluşu (EMI) | Saklamacı banka ve rezerv likidite riski | MiCA Başlık III (Madde 48–58) | ERC-20 / ERC-3643 |
+| **Varlık Referanslı Token (ART)** | Sözleşmeye Dayalı Talep | Lisanslı ART İhraççısı | Rezerv sepeti oynaklığı ve ihraççı iflas riski | MiCA Başlık IV (Madde 16–47) | ERC-3643 |
+| **Tokenize Menkul Kıymet (RWA)** | Kaydi Menkul Kıymet | Regüle Özel Amaçlı Şirket (SPV) / Şirket | Dayanak varlık ihraççısının temerrüt riski | AB DLT Pilot Rejimi (Reg 2022/858), MiFID II | ERC-3643 (T-REX) |
+
+---
+
+### 2.2 Basel Komitesi Sermaye Standartları (BCBS SCO60)
+
+Basel Çerçevesi, bankaların kripto varlık risklerini sermaye yeterliliği açısından iki ana gruba ayırır:
+
+```text
+BCBS SCO60 Sınıflandırma Ağacı:
+├── Grup 1: Geleneksel Bankacılık Sermaye Rejimi
+│   ├── Grup 1a (Tokenize Geleneksel Varlıklar):
+│   │   └── Tokenize tahvil, hisse ve mevduatlar. Tokenize edilmemiş eşdeğeriyle aynı risk ağırlığı.
+│   └── Grup 1b (Nitelikli Stabil Paralar):
+│       └── "İtfa Riski Testi" ve "Denetim Testi"ni geçmek zorundadır.
+│       └── Dayanak rezerv varlıkların kredi kalitesine göre geleneksel risk ağırlığına tabi tutulur.
+└── Grup 2: Yüksek Riskli Teminatsız ve Uyumsuz Varlıklar
+    ├── Kapsam: Teminatsız kriptolar (BTC, ETH), algoritmik stabil paralar ve testleri geçemeyen Grup 1 varlıkları.
+    ├── Sermaye Cezası: %1.250 Risk Ağırlığı (Bire bir %100 Tier 1 Çekirdek Sermaye Kesintisi).
+    └── Niceliksel Limit: Toplam Grup 2 risk tutarı, bankanın Tier 1 Çekirdek Sermayesinin %2'sini ASLA GEÇEMEZ.
+```
+
+#### Grup 1b Uyumu İçin İki Zorunlu Test
+
+Stabil paraların banka bilançosunda %1.250'lik sermaye uçurumuna düşmesini engellemek için iki teknik ve hukuki testin sağlanması şarttır:
+
+1. **İtfa Riski Testi (The Redemption Risk Test):**
+   * İhraççı, tokenı her zaman nominal değerden ($1,00$) itibari paraya çevirmekle yasal olarak yükümlü olmalıdır.
+   * İtfa süresi 2 iş gününü aşamaz.
+   * **Baz Riski Eşiği (Basis Risk Threshold):** İkincil piyasa fiyatı ile itfa değeri arasındaki fark, normal piyasa koşullarında **10 baz puanı (%0,1)**, stres anında **20 baz puanı (%0,2)** aşamaz. Varlık piyasada bu eşiği aşacak şekilde de-peg olursa, otomatik olarak **Grup 2** statüsüne düşer.
+2. **Denetim ve Gözetim Testi (The Supervision/Regulation Test):**
+   * İhraççı ve rezerv saklamacıları, Basel temel bankacılık ilkelerine eşdeğer bir denetime tabi olmalıdır.
+   * Rezerv varlıklar, ihraççının genel alacaklılarının taleplerinden yasal olarak yalıtılmış (bankruptcy-remote) bir emanet yapısında tutulmalıdır.
+
+---
+
+### 2.3 Stabil Para Rezerv Ayrımı ve Bulaşma (Contagion) Mekaniği
+
+Mart 2023'te Silicon Valley Bank'ın (SVB) batması, ticari banka mevduatlarıyla desteklenen stabil paraların ciddi bir **bulaşma ve bankadan kaçış (bank run)** riski taşıdığını kanıtlamıştır. Circle'ın SVB'de tuttuğu 3,3 milyar dolarlık rezerv donmuş, USDC fiyatı 0,87 dolara gerileyerek merkeziyetsiz piyasalarda zincirleme tasfiye krizlerine yol açmıştır.
+
+```mermaid
+graph TD
+    subgraph Geleneksel Kirilgan Rezerv [SVB Bulasma Modeli]
+        S1[Stabil Para Ihraccisi] -->|%100 Rezerv| BankDep[Ticari Banka Mevduatlari]
+        BankDep -.->|Banka Batisi & Kriz| Halt[Likidite Donmasi & $0.87 De-Peg]
+    end
+
+    subgraph Kurumsal Iflas Korumali Yapi [Hedef MiCA / Basel Modeli]
+        S2[Regule EMT Ihraccisi] --> Trust[Iflastan Yalitimli Ozel Emanet Kumesi]
+        Trust --> R1[Merkez Bankasi Ters Repo: %60]
+        Trust --> R2[Kisa Vadeli Hazine Bonosu < 90 Gun: %30]
+        Trust --> R3[Cesitlendirilmis Tier-1 Ticari Nakit: %10]
+        Trust --> PoR[Zincir Ustu Kriptografik Rezerv Kaniti Kahini]
+    end
+```
+
+#### Mutabakat Kontratlarında De-Peg Bulaşma Kontrolleri
+Stabil paralar atomik DvP işlemlerinde nakit bacağı olarak kullanıldığında, gün içi bir de-peg olayı akıllı kontrat havuzlarının soyulmasına yol açabilir.
+* **Kontrol Mekanizması:** DvP mutabakat kontratı, merkeziyetsiz fiyat kahinlerini (Chainlink PoR vb.) **otomatik volatilite devre kesicisi** ile dinlemelidir:
+$$\text{Eğer } |\text{Fiyat}_{\text{StabilPara}} - 1.0000| > 0.0020 \quad (20\text{ baz puan}) \implies \text{DvP İşlemlerini Durdur}$$
+
+---
+
+## 3. Hedef Referans Mimari: Kurumsal İzinli Varlık İhracı (ERC-3643)
+
+Aşağıdaki şema, sermaye piyasası regülasyonlarına ve kimlik doğrulama gereksinimlerine tam uyumlu kurumsal token mimarisini (ERC-3643) göstermektedir:
+
+```mermaid
+graph TB
+    subgraph Regulasyon ve Kimlik Katmani [Zincir Ici / Zincir Disi Kopru]
+        KYC[Yetkili Kimlik Saglayici / KYC]
+        RegAuth[Ulusal Duzenleyici Otorite]
+        IDRegistry[ONCHAINID Kimlik Kayit Kontrati]
+    end
+
+    subgraph Token Akilli Kontrat Mimarisi [ERC-3643 Standarti]
+        Token[Kurumsal Token Kontrati<br/>Orn: Tokenize Tahvil / Mevduat]
+        CompRegistry[Moduler Uyum Motoru]
+        ClaimTopics[Kimlik Talepleri Kaydi<br/>Ulke, Nitelikli Yatirimci, Yaptirim]
+    end
+
+    subgraph Yatirimci Dugumleri
+        BankA[Toptan Banka A<br/>Gecerli ONCHAINID]
+        BankB[Toptan Banka B<br/>Gecerli ONCHAINID]
+        SanctionedParty[KYC'siz / Yaptirimli Varlik]
+    end
+
+    KYC -->|Dogrulanabilir Talep Uret| IDRegistry
+    RegAuth -->|Yaptirim Merkle Kokunu Yayinla| CompRegistry
+    
+    BankA -->|Token Transferi Baslat| Token
+    Token -->|1. Kimlik Taleplerini Sorgula| IDRegistry
+    Token -->|2. Uyum Kurallarini Islet| CompRegistry
+    
+    CompRegistry -->|Onaylandi| BankB
+    CompRegistry --x|Reddedildi: Gecersiz Talep| SanctionedParty
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Kontrol Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-04.1** | **%1.250 Sermaye Uçurumu (Baz Riski İhlali)** | Stabil paranın 20 baz puandan fazla değer kaybetmesi, düzenleyicinin varlığı otomatik Grup 2'ye atmasına ve banka çekirdek sermayesinin tükenmesine yol açar. | Gerçek zamanlı baz riski izleyicileri, otomatik pozisyon tasfiye ve likidite dengeleme akıllı kontratları. | BCBS SCO60.13; DORA Madde 10 (Anomali Tespiti) |
+| **TH-04.2** | **Rezervlerin Karışması ve Saklamacı İflası** | İhraççının rezervleri genel operasyon hesaplarında tutması; saklamacı iflasında rezervlerin tasfiye masasına takılması. | Bağımsız günlük kriptografik Rezerv Kanıtı (Proof of Reserve) ile denetlenen iflastan yalıtılmış (bankruptcy-remote) yasal emanet yapıları. | MiCA Madde 38 ve 54; CCSS Seviye 3 (Varlık Ayrımı) |
+| **TH-04.3** | **İkincil Piyasaya Yetkisiz Sızıntı** | Tokenize bir menkul kıymetin (RWA) ikincil piyasada yaptırımlı veya niteliksiz bir karşı tarafa transfer edilmesi. | Her transferde `canTransfer` fonksiyonu ile kimlik kaydını zorunlu kılan ERC-3643 / T-REX standartlarının kullanılması. | MiFID II Yatırımcı Koruması; FATF Tavsiye 16 |
+| **TH-04.4** | **Gecikmeli Fiyat Kahini ile Arbitraj Soygunu** | Hızlı de-peg anında DvP kontratının gecikmeli sabit fiyat kullanması nedeniyle saldırganların indirimli stabil para ile tam değerli tahvilleri alması. | En fazla 10 saniye kalp atışı (heartbeat) ve dinamik kayma (slippage) sınırlarına sahip çok kaynaklı kahin toplayıcıları. | MiCA Piyasa Manipülasyonu; NIST CSF PR.DS-1 |
+| **TH-04.5** | **Mahkeme Kararlı Elkoyma/İade İmkânsızlığı** | Mahkemenin hırsızlık veya hatalı transfer nedeniyle el koyma emri vermesi, ancak kontratta yönetici müdahale fonksiyonunun bulunmaması. | Çoklu imza ve timelock onayına bağlı standart uyumlu `forcedTransfer` ve `burn` fonksiyonlarının kontrata eklenmesi. | AB Mutabakat Kesinliği Direktifi; CPMI-IOSCO PFMI İlke 1 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Kurumsal dijital varlık projelerini onaylarken bu kontrol listesini uygulayın:
+
+- [ ] **Basel Sermaye Sınıflandırması Onayı:** Varlığın Grup 1a (tokenize geleneksel) veya Grup 1b (nitelikli stabil para) kriterlerini sağladığı hukuk ve risk komitelerince doğrulandı mı?
+- [ ] **Baz Riski Eşiği Otomasyonu:** Stabil paranın fiyatı itibari paradan $> 10$ baz puan (uyarı) veya $> 20$ baz puan (işlem durdurma) saptığında devre kesicileri tetikleyecek alarmlar kuruldu mu?
+- [ ] **İflastan Yalıtılmışlık (Bankruptcy Remoteness) Denetimi:** Bağımsız hukuk müşavirliği, rezervlerin ihraççının iflas masasına takılmayacak şekilde yalıtıldığını yazılı mütalaa ile onayladı mı?
+- [ ] **Gerçek Zamanlı Rezerv Kanıtı (PoR):** Varlık, zincir üstünde anlık arz kilitlemesi yapan kriptografik bir Proof of Reserve veri beslemesine entegre edildi mi?
+- [ ] **İzinli Token Standardı (ERC-3643):** Tokenize mevduat ve menkul kıymetlerde ham ERC-20 yerine ONCHAINID kimlik doğrulamalı izinli standartlar kullanıldı mı?
+- [ ] **Yasal Geri Alma Yönetişimi:** Akıllı kontrat, adli mercilerin el koyma ve dondurma kararlarını uygulayabilecek çoklu imzalı `freeze` ve `forcedTransfer` yetkilerine sahip mi?

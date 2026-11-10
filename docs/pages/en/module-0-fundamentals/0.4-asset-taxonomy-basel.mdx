@@ -1,0 +1,175 @@
+---
+title: "Unit 0.4: Financial Asset Taxonomy & Basel Standards (BCBS SCO60)"
+description: "Comprehensive classification of financial digital assets, MiCA regulation alignment, stablecoin de-pegging contagion, and Basel Committee (BCBS SCO60) prudential capital adequacy standards."
+module: 0
+unit: "0.4"
+language: "en"
+---
+
+# Unit 0.4: Financial Asset Taxonomy & Basel Standards (BCBS SCO60)
+
+## 1. Executive Summary & Business Context
+
+For a global financial institution, deploying assets on a distributed ledger is fundamentally an exercise in **prudential balance sheet management and regulatory risk weighting**. Not all digital assets are created equal: the legal claim, the backing reserve, and the regulatory classification dictate whether a digital asset is a viable institutional instrument or an existential balance-sheet liability.
+
+Under the **Basel Committee on Banking Supervision (BCBS SCO60)** prudential framework, digital assets are segregated into distinct risk categories. The difference between an asset qualifying as a **Group 1** asset (pass-through risk weighting) versus falling into **Group 2** is staggering: Group 2 exposures are hit with a **1,250% risk-weight penalty** (requiring a dollar-for-dollar Tier 1 capital deduction). 
+
+Furthermore, under the European Union's **Markets in Crypto-Assets Regulation (MiCA - Regulation EU 2023/1114)**, strict statutory boundaries govern reserve segregation, issuer liquidity, and mandatory redemption rights at par value.
+
+This unit deconstructs the institutional digital asset taxonomy:
+- **Wholesale & Retail CBDC:** Direct liabilities of the Central Bank.
+- **Tokenized Deposits:** Commercial bank money transferred to DLT with deposit insurance guarantees.
+- **Stablecoins (MiCA EMT vs. ART):** E-money and asset-referenced tokens subject to reserve contagion risks.
+- **Tokenized Securities & Real-World Assets (RWA):** Digitized capital market instruments governed by traditional securities laws.
+- **BCBS SCO60 Capital Rules:** The mathematical and structural hurdles required to avoid the 1,250% capital deduction.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 The Institutional Digital Asset Taxonomy
+
+```text
+The Money & Value Flower on DLT:
+├── Central Bank Money
+│   ├── Wholesale CBDC (wCBDC): Restricted to banks for interbank settlement & DvP. (Zero credit risk).
+│   └── Retail CBDC (rCBDC): General public legal tender; digital cash replacement.
+├── Commercial Bank Money
+│   └── Tokenized Deposits: Liabilities of regulated credit institutions. Covered by national Deposit
+│       Guarantee Schemes (DGSD - up to 100k EUR). Fungible with legacy core banking balances.
+└── Private Liabilities & Capital Market Instruments
+    ├── Stablecoins (MiCA EMT): Single-fiat pegged e-money tokens redeemable at par.
+    ├── Stablecoins (MiCA ART): Multi-asset or basket-pegged tokens.
+    └── Real-World Assets (RWA / Tokenized Securities): Debt, equity, and funds issued under DLT frameworks.
+```
+
+The comparative matrix below outlines the institutional attributes of these instruments:
+
+| Asset Class | Legal Nature | Issuing Entity | Credit / Counterparty Risk | Regulatory Framework | On-Chain Standard |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Wholesale CBDC** | Central Bank Liability | National Central Bank (e.g., ECB, Fed) | **Zero (Risk-Free Asset)** | Central Bank Statutory Law | Private Subnet / Canton / Besu |
+| **Tokenized Deposit** | Commercial Bank Liability | Regulated Commercial Bank | Counterparty risk of issuing bank (mitigated by Deposit Insurance) | Capital Requirements Directive (CRD V / CRR), DGSD | ERC-3643 / Permissioned ERC-20 |
+| **E-Money Token (EMT)** | Claim against E-Money Issuer | Regulated Electronic Money Institution (EMI) | Custodian & reserve asset liquidity risk | MiCA Title III (Articles 48–58) | ERC-20 / ERC-3643 |
+| **Asset-Referenced Token (ART)** | Contractual Claim | Licensed ART Issuer | Basket price volatility & reserve insolvency risk | MiCA Title IV (Articles 16–47) | ERC-3643 |
+| **Tokenized Securities (RWA)** | Dematerialized Security | Regulated Special Purpose Vehicle (SPV) / Corporate Issuer | Underlying issuer credit risk & liquidation risk | EU DLT Pilot Regime (Reg 2022/858), MiFID II | ERC-3643 (T-REX) |
+
+---
+
+### 2.2 The Basel Committee Framework (BCBS SCO60)
+
+The Basel Framework categorizes bank exposures to crypto-assets into two primary groups, each with profoundly different capital implications:
+
+```text
+BCBS SCO60 Classification Tree:
+├── Group 1: Eligible for Traditional Capital Treatment
+│   ├── Group 1a (Tokenized Traditional Assets):
+│   │   └── Dematerialized bonds, equities, tokenized deposits. Same risk weight as un-tokenized asset.
+│   └── Group 1b (Qualifying Stablecoins):
+│       └── Must pass the "Redemption Risk Test" and "Supervision Test".
+│       └── Subject to traditional banking book risk-weighting based on underlying reserve assets.
+└── Group 2: High-Risk Unbacked & Non-Compliant Assets
+    ├── Includes: Unbacked crypto (BTC, ETH), algorithmic stablecoins, and ANY Group 1 asset that fails tests.
+    ├── Capital Penalty: 1,250% Risk Weight (100% Tier 1 Capital Deduction).
+    └── Quantitative Exposure Limit: Total Group 2 exposures must NOT exceed 2% of Tier 1 Capital.
+```
+
+#### The Two Mandatory Tests for Group 1b Qualification
+
+To prevent stablecoins from triggering the 1,250% risk-weight cliff, the bank must prove the asset passes two technical and legal tests:
+
+1. **The Redemption Risk Test:**
+   * The issuer must have a legally enforceable obligation to redeem the token for fiat currency at par ($1.00$) at all times.
+   * The redemption period must not exceed 2 business days.
+   * **The Basis Risk Threshold:** The spread between the market price and the redemption value must not exceed **10 basis points (0.1%)** during normal market conditions and **20 basis points (0.2%)** under stress. If the market value deviates beyond this threshold, the asset automatically falls into **Group 2**.
+2. **The Supervision / Regulation Test:**
+   * The issuing entity and reserve custodians must be subject to prudential supervision equivalent to Basel core banking principles.
+   * Reserve assets must be bankruptcy-remote, insulated from the claims of the issuer's general creditors.
+
+---
+
+### 2.3 Stablecoin Reserve Segregation & Contagion Mechanics
+
+The collapse of Silicon Valley Bank (SVB) in March 2023 demonstrated that stablecoins backed by commercial bank deposits suffer from **contagion and run risk**. Circle held \$3.3 billion of USDC reserves at SVB. When SVB collapsed, USDC de-pegged to \$0.87, causing severe systemic liquidation cascades across automated market makers and clearing protocols.
+
+```mermaid
+graph TD
+    subgraph Traditional Fragile Reserve Structure [SVB Contagion Model]
+        S1[Stablecoin Issuer] -->|100% Reserves| BankDep[Commercial Bank Deposits]
+        BankDep -.->|Bank Run & Insolvency| Halt[Liquidity Freeze & De-Peg to $0.87]
+    end
+
+    subgraph Institutional Bankruptcy-Remote Structure [Target MiCA / Basel Model]
+        S2[Regulated EMT Issuer] --> Trust[Bankruptcy-Remote Trust Vault]
+        Trust --> R1[Central Bank Overnight Reverse Repo: 60%]
+        Trust --> R2[Short-Term Sovereign Debt < 90 Days: 30%]
+        Trust --> R3[Diversified Tier-1 Commercial Cash: 10%]
+        Trust --> PoR[On-Chain Cryptographic Proof of Reserve Oracle]
+    end
+```
+
+#### Technical Safeguards for De-Pegging Contagion in Settlement Contracts
+When stablecoins are used as the settlement currency in atomic DvP flows, an intraday de-pegging event can drain asset pools.
+* **Control Mechanism:** The settlement smart contract must ingest real-time decentralized oracle prices (e.g., Chainlink PoR & price feeds) with an **automated volatility circuit breaker**:
+$$\text{If } |\text{Price}_{\text{Stablecoin}} - 1.0000| > 0.0020 \quad (20\text{ bps}) \implies \text{Pause DvP Execution}$$
+
+---
+
+## 3. Reference Architecture: Compliant Institutional Asset Issuance (ERC-3643)
+
+The following diagram illustrates the institutional token architecture (ERC-3643) that enforces regulatory compliance and investor qualification on-chain:
+
+```mermaid
+graph TB
+    subgraph Regulatory & Identity Layer [Off-Chain / On-Chain Bridge]
+        KYC[Authorized Identity Provider / KYC]
+        RegAuth[Regulator / National Competent Authority]
+        IDRegistry[ONCHAINID Identity Registry Contract]
+    end
+
+    subgraph Token Smart Contract Architecture [ERC-3643 Standard]
+        Token[Institutional Token Contract<br/>e.g., Tokenized Bond / Deposit]
+        CompRegistry[Modular Compliance Engine]
+        ClaimTopics[Identity Claims Registry<br/>Country, Accredited, Sanctions]
+    end
+
+    subgraph Investor Nodes
+        BankA[Wholesale Bank A<br/>Valid ONCHAINID]
+        BankB[Wholesale Bank B<br/>Valid ONCHAINID]
+        SanctionedParty[Non-KYC / Sanctioned Entity]
+    end
+
+    KYC -->|Issue Verifiable Claim| IDRegistry
+    RegAuth -->|Publish Sanction Merkle Root| CompRegistry
+    
+    BankA -->|Transfer Token| Token
+    Token -->|1. Check Identity Claims| IDRegistry
+    Token -->|2. Evaluate Transfer Rules| CompRegistry
+    
+    CompRegistry -->|Approved| BankB
+    CompRegistry --x|Rejected: Missing Claim| SanctionedParty
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-04.1** | **The 1,250% Capital Cliff (Basis Risk Failure)** | A stablecoin de-pegs beyond 20 bps, triggering an automatic regulatory reclassification from Group 1b to Group 2, exhausting bank Tier 1 capital. | Integrate real-time algorithmic basis-risk monitors with automated off-boarding triggers and liquidity pool rebalancing contracts. | BCBS SCO60.13; DORA Art. 10 (Detection of Anomalies) |
+| **TH-04.2** | **Reserve Asset Commingling & Custody Bankruptcy** | Stablecoin issuer holds reserve funds in general operating accounts; issuer bankruptcy results in reserve clawback by liquidators. | Mandate legally verified, bankruptcy-remote statutory trusts with independent daily cryptographic Proof of Reserve (PoR) verification. | MiCA Art. 38 & 54; CCSS Level 3 (Key & Asset Segregation) |
+| **TH-04.3** | **Unpermissioned Secondary Market Leakage** | A tokenized security (RWA) is transferred to an unverified or sanctioned counterparty on a secondary liquidity pool. | Deploy ERC-3643 / T-REX standards with strict on-chain identity registry checks (`canTransfer`), preventing execution to non-verified addresses. | MiFID II Investor Protection; FATF Recommendation 16 |
+| **TH-04.4** | **Arbitrage Drain via Stale Settlement Oracle** | DvP smart contract uses a delayed fiat oracle during a rapid stablecoin de-peg, allowing predatory traders to buy discounted bonds at face value. | Implement multi-source oracle aggregators with maximum heartbeat limits ($\le 10$ seconds) and dynamic slippage bounds. | MiCA Market Manipulation Provisions; NIST CSF PR.DS-1 |
+| **TH-04.5** | **Court-Ordered Clawback Inability** | A court orders the restitution of stolen or mistakenly transferred digital securities, but the smart contract lacks admin recovery hooks. | Enforce standard-compliant `forcedTransfer` and `burn` functions governed by a multi-signatory regulatory quorum. | EU Settlement Finality Directive; CPMI-IOSCO PFMI Principle 1 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Review this checklist before greenlighting any institutional digital asset project or stablecoin integration:
+
+- [ ] **Basel Capital Classification Verification:** Has the asset passed legal and quantitative review confirming eligibility for Group 1a (tokenized traditional) or Group 1b (stablecoin)?
+- [ ] **Basis Risk Threshold Monitoring:** Are automated monitoring engines configured to trigger circuit breakers if stablecoin market price diverges by $> 10$ bps (warning) or $> 20$ bps (execution halt)?
+- [ ] **Bankruptcy Remoteness Audit:** Has external legal counsel provided written opinion that reserve assets are held in an insolvency-remote trust insulated from issuer claims?
+- [ ] **Real-Time Proof of Reserve:** Does the asset integrate an on-chain cryptographic Proof of Reserve feed with automated supply-minting locks?
+- [ ] **Permissioned Token Standard (ERC-3643):** Are tokenized securities and deposits built on permissioned standards with ONCHAINID verification rather than raw ERC-20?
+- [ ] **Regulatory Clawback Governance:** Does the token contract implement audited, timelocked `freeze` and `forcedTransfer` functions governed by an institutional multi-signature quorum for legal enforcement?
