@@ -1,0 +1,16 @@
+# Hyperledger Besu Enterprise Permissions Configuration
+# Enforces static Zero-Trust Enode whitelisting and bans dynamic P2P discovery
+
+# Inbound network permissioning: explicitly allowed Enode URIs
+nodes-allowlist = [
+  "enode://c35c3dec90306a4455733717e2d15dda175ec6995637e6d73738cf45e9b8701a00604dd642c5ea9830079317029d686144e11264c1f7ff84437096736bc3499b@172.20.0.10:30303",
+  "enode://6f8a80d14311c39f35f516fa6644a517231407d543760b722e50d68800a0769fab45188d3e3713b953d5873e7353200053e1994b57c04d23821023ac685040fa@172.20.0.11:30303",
+  "enode://9a2b53b70e42da57aa8872809876f699fb42d603700778b4008a29a604596add58ad5a2c4771c81f83cf4e1372d822616694fa498869a2db094e4299b0be1ae1@172.22.0.10:30303",
+  "enode://8a35e2396e987c645e54d662c12437ff86eb553a5c2d3a01a337a6b82377b5a8e0f9b6c00d45388c3a502c65a4639e782a210609be4d339b1a5a70659618b762@172.22.0.11:30303"
+]
+
+# Accounts allowed to submit transactions to the pool
+accounts-allowlist = [
+  "0xfe3b557e8fb62b89f4916b721be55ceb828dbd73",
+  "0x627306090abab3a6e1400e9345bc60c78a8bef57"
+]

@@ -1,0 +1,92 @@
+---
+title: "Modül 3 İncelemesi ve Argon Boşluk Analizi"
+description: "Modül 3'ün Argon'un orijinal müfredat temeline göre karşılaştırmalı denetimi, mimari geliştirmeler, çözülen kör noktalar ve kurumsal düğüm güvenliği uzantıları."
+module: 3
+unit: "3.R"
+language: "tr"
+---
+
+# Modül 3 İncelemesi: Argon Boşluk Analizi ve Kurul Geliştirmeleri
+
+## 1. Yönetici Özeti
+
+Bu inceleme modülü, tamamlanan **Modül 3'ü (Güvenli Altyapı ve Sıfır Güven Düğüm Operasyonları)** Argon'un temel müfredat şartnamesine göre denetler. **`blockchain-security-board`** uzmanlar heyetinin Ünite 3.1–3.4 genelindeki değerlendirmesi; Argon'un genel hatlarıyla düğüm operasyonlarını ele almasına rağmen, altyapıyı bir **hasmane konsensüs yürütme ortamı** yerine geleneksel bir web uygulaması barındırma katmanı olarak gördüğünü ortaya koymuştur.
+
+Aşağıda, yazım sürecinde **zaten değiştirdiğimiz** unsurların denetimi (çalıştırılabilir Laboratuvar 3 doğrulamamız dahil) ve ardından Kurul'un kurumsal doğrulayıcı kümelerini hacimsel DDoS, hipervizör bellek hırsızlığı ve yıkıcı çift imzalama/slashing tehditlerine karşı korumak için **farklı yapılmasını önerdiği** mimari adımlar sunulmuştur.
+
+---
+
+## 2. Fark Matrisi: Argon Temeli vs. Uygulanan Kurul Mimarisi
+
+| Ünite | Argon Orijinal Kapsamı | Argon Temelindeki Kör Nokta | Farklı Yaptığımız Şeyler (Uygulanan Değişiklikler) |
+| :--- | :--- | :--- | :--- |
+| **Ünite 3.1: Düğüm İzolasyonu ve Sentry Topolojileri** | Sentry düğüm kavramı, doğrulayıcı izolasyonu ve temel güvenlik duvarı kuralları. | Doğrulayıcı ve RPC'yi aynı süreçte çalışan yapılar olarak ele aldı; JSON-RPC DoS saldırılarının konsensüsü durdurmasını ve P2P açıklarının anahtar çalmasını göz ardı etti. | **4 Kurumsal Düğüm Arketipi** tanımlandı; doğrulayıcılar çift bacaklı sentry düğümlerine yalnızca dışa açılan tünellerle bağlı **hava boşluklu alt ağlara (`internal: true`)** alındı; imzalama anahtarları harici **Web3Signer servislerine** ayrıştırıldı. |
+| **Ünite 3.2: Sıfır Güven P2P ve eBPF Telemetrisi** | WireGuard/mTLS VPN, statik eşleşme ve Prometheus metrikleri. | Statik eşleşme tek başına ele geçirilmiş eş taklitlerini engelleyemez; metrik izleme çekirdek seviyesinde gerçek zamanlı süreç ve ağ engelleme gücüne sahip değildir. | **Çift Zarf mTLS 1.3** uygulandı; yetkisiz soket çağrılarında çekirdek içinde doğrudan `SIGKILL` gönderen **Tetragon eBPF çekirdek izleme motoru** devreye alındı; ana makine bütünlüğü için **TPM 2.0 PCR mühürleme** zorunlu kılındı. |
+| **Ünite 3.3: Gizli Bilişim ve Donanımsal TEE'ler** | Bulut barındırma (AWS/GCP/Azure) ve temel VM disk şifrelemesi. | Standart disk şifrelemesi ayrıcalıklı hipervizör yöneticilerine, kötü amaçlı bulut mühendislerine veya RAM dökümü saldırılarına karşı koruma sağlamaz. | **AWS Nitro Enclaves**, **Intel SGX/TDX** ve **AMD SEV-SNP** entegre edildi; KMS'in anahtarları yalnızca doğrulanmış silikon anklavlara teslim ettiği **Kriptografik Uzaktan Doğrulama (PCR 0/1/2)** uygulandı. |
+| **Ünite 3.4: Yüksek Erişilebilirlik, DR ve Slashing Koruması** | Aktif-pasif yük devretme, çok bölgeli yedekleme ve anlık görüntü kurtarma. | Standart aktif-pasif kümeleme (K8s/Corosync) geçici ağ kopmalarında **yıkıcı çift imzalamayı (equivocation)** tetikleyerek doğrulayıcıların kalıcı olarak cezalandırılmasına yol açar. | Koordinasyonsuz yük devretme yasaklandı; **Üç Kademeli Slashing Kilidi (Consul Raft + EIP-3076 + Donanımsal Monoton Sayaç Üstünlüğü)** kuruldu; **Güvenlik Bekleme Penceresi Kuralı ($T_{\text{wait}} \ge 2 \times T_{\text{round}}$)** zorunlu kılındı. |
+
+---
+
+## 3. Kurul Eleştirisi: Başka Neleri Farklı Yapmalıyız?
+
+Modül 3'ün gelişmiş tehdit istihbaratı ve uluslararası bankacılık gereksinimleri ışığında incelenmesi sonucunda Danışma Kurulu **dört yapısal genişletme** belirlemiştir:
+
+```mermaid
+graph TD
+    subgraph 1. Boşluk: Bellek Güvenli Sentry
+        RUST[P2P Ayrıştırma Sıfır Gün Açıkları<br/>Bellek Güvenli Rust Sentry Ön Filtreleme]
+    end
+    subgraph 2. Boşluk: BGP Rota Saldırıları
+        BGP[BGP Rota Gaspı<br/>Otonom Sistem RPKI ve Rota Dalgalanma Sönümleme]
+    end
+    subgraph 3. Boşluk: Çalışma Zamanı Doğrulama
+        ATTEST[Periyodik TEE Yeniden Doğrulaması<br/>Saatlik Anklav Durum Denetimi]
+    end
+    subgraph 4. Boşluk: Donanım Monoton Sayacı
+        MONO[HSM Monoton Sayaç Üstünlüğü<br/>Eski Blok Yüksekliklerinin Donanımda Reddi]
+    end
+
+    RUST & BGP & ATTEST & MONO --> Hardened[Modül 3.R İleri Düzey Sıkılaştırma]
+```
+
+### 3.1 Sentry Vekillerinde Bellek Güvenli P2P Ön Filtreleme
+* **Argon Temeli Neden Yetersiz Kaldı:** Java/Go istemcileri (Besu/Geth) çalıştıran sentry düğümleri karmaşık RLP ve devp2p paketlerini ayrıştırır. İstemci P2P yığınında bir bellek bozulması veya serileştirme hatası varsa sentry düğümleri ele geçirilebilir.
+* **Farklı Yaptığımız Şey:**
+  - Sentry düğümlerinin önüne paket çerçevelemesini doğrulayan, protokol geçişlerini denetleyen ve hatalı paketleri konsensüs motoruna ulaşmadan düşüren hafif ve bellek güvenli bir Rust ön vekili konuşlandırmak.
+
+### 3.2 BGP Rota Gaspı ve Önek Manipülasyon Savunması
+* **Argon Temeli Neden Yetersiz Kaldı:** Ünite 3.2 P2P iletişimini mTLS ile korur; ancak kötü niyetli bir otonom sistem banka IP öneklerini BGP üzerinden gasp ederse doğrulayıcılar eşlerinden kopar ve liveness (canlılık) kaybı yaşanır.
+* **Farklı Yaptığımız Şey:**
+  - Yetkisiz rota anonslarını derhal engellemek için veri merkezi sınırında **RPKI (Resource Public Key Infrastructure) Rota Başlangıç Doğrulaması (ROV)** ve **BGP Rota Dalgalanma Sönümleme (Flap Damping)** zorunlu kılmak.
+
+### 3.3 Çalışma Zamanında Periyodik TEE Yeniden Doğrulaması
+* **Argon Temeli Neden Yetersiz Kaldı:** Ünite 3.3 uzaktan doğrulamayı yalnızca önyükleme anında yürütür. Saldırgan sanal makineyi çalışma zamanında duraklatır veya belleği manipüle ederse ilk doğrulama geçerli kalmaya devam eder.
+* **Farklı Yaptığımız Şey:**
+  - **Saatlik Yeniden Doğrulama Taramaları**: KMS saatlik taze tek kullanımlık şifreler (nonce) ile anklavı sorgular. Anklav 5 saniye içinde geçerli bir silikon doğrulama belgesi sunamazsa KMS şifre çözme yetkilerini iptal eder ve anklav belleğindeki anahtarları anında sıfırlar (zeroize).
+
+### 3.4 Donanımsal Monoton Sayaç Üstünlüğü Kuralı
+* **Argon Temeli Neden Yetersiz Kaldı:** Bölünmüş beyin (split-brain) durumunda slashing veritabanı replikasyonu geride kalırsa yazılımsal kilitler çift imzalamaya izin verebilir.
+* **Farklı Yaptığımız Şey:**
+  - **Donanımsal Monoton Sayaç Üstünlüğü Kuralı**: FIPS 140-3 HSM veya Nitro Enclave içindeki fiziksel silikon sayaç nihai doğrudan otoritedir. Yazılım donanım sayacını ezemez; blok yüksekliği $H \le \text{Sayaç}_{\text{HW}}$ olan herhangi bir imzalama talebi donanım katmanında fiziksel olarak reddedilir.
+
+---
+
+## 4. Ek Tehdit ve Kontrol Maddeleri (Modül 3.R)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-3R.1** | **Konsorsiyum IP'lerinin BGP ile Gaspı** | Kötü niyetli transit operatörü banka IP öneklerini yönlendirerek blok yayılımını engeller ve turların kaçırılmasına yol açar. | RPKI Rota Başlangıç Yetkilendirmesi (ROA) uygulamak ve farklı Tier-1 sağlayıcılarla çoklu bağlantı (multi-homed) kurmak. | NIST SP 800-54; ISO/IEC 27001 A.8.20 |
+| **TH-3R.2** | **Çalışma Zamanında TEE Belleğinin Dondurulması** | Saldırgan anklav VM'ini duraklatıp hipervizör seviyesinde hata ayıklayıcı bağlayarak yazmaçları analiz eder. | Saatlik yeniden doğrulama denetimi uygulamak; VM duraklatıldığında bellek oto-sıfırlamasını tetikleyen nöbetçi mekanizma kurmak. | NIST SP 800-193; CCSS Seviye 3 |
+| **TH-3R.3** | **Sentry Üzerinde P2P Serileştirme İstismarı** | Kötü niyetli eş, istemcinin RLP ayrıştırıcı zafiyetini hedefleyen bozuk devp2p paketi gönderir. | DMZ sınırında devp2p çerçevelemesini denetleyen bellek güvenli Rust filtreleme vekilleri konuşlandırmak. | ISO/IEC 27001 A.8.28; DORA Madde 9 |
+| **TH-3R.4** | **Yük Devretmede Slashing Replikasyon Gecikmesi** | Slashing veritabanı replikasyon gecikmesi nedeniyle yedek sunucu birincilin zaten önerdiği blok yüksekliğini yeniden imzalar. | İmza yetkilendirmesini veritabanından bağımsız olarak doğrudan HSM içindeki donanımsal monoton sayaca bağlamak. | DORA Madde 11; CPMI-IOSCO İlke 17 |
+
+---
+
+## 5. Güncellenmiş Modül 3 Ana Onay Kontrol Listesi
+
+Ünite 3.1–3.4 kontrol listelerine ek olarak, bu dört ileri düzeyi doğrulayın:
+
+- [ ] **BGP RPKI ROV Koruması:** Konsorsiyum sentry açık IP duyuruları Tier-1 yönlendiricilerde RPKI Rota Başlangıç Doğrulaması ile korunuyor mu?
+- [ ] **Saatlik Çalışma Zamanı Anklav Doğrulaması:** KMS sistemi anklav imzalayıcıya saatlik sorgu göndererek geçerli donanım belgesi alınamadığında anahtarları iptal ediyor mu?
+- [ ] **Donanımsal Monoton Sayaç Üstünlüğü:** Konsensüs blok imzalaması geriye doğru gitmeyi fiziksel olarak reddeden dahili bir HSM monoton sayacına bağlanmış mı?
+- [ ] **Bellek Güvenli P2P Ön Filtreleme:** Çevre ağ girişinde devp2p paketlerini çekirdek düğümlere ulaşmadan önce denetleyen bellek güvenli vekiller devrede mi?

@@ -1,0 +1,212 @@
+---
+title: "Ünite 3.3: Gizli Bilişim ve Donanımsal TEE Güvenli Ortamları"
+description: "Donanım tabanlı Güvenilir Yürütme Ortamları (TEE: AWS Nitro, Intel SGX/TDX, AMD SEV-SNP), Kriptografik Uzaktan Doğrulama (PCR 0/1/2) ve Kurumsal Doğrulayıcılar İçin Bellek Şifreleme."
+module: 3
+unit: "3.3"
+language: "tr"
+---
+
+# Ünite 3.3: Gizli Bilişim ve Donanımsal TEE Güvenli Ortamları
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Genel bulut (public cloud) ve ortak barındırma (co-location) veri merkezlerinde finansal kurumlar temel bir mimari ikilemle karşılaşır: Bir kurum, altyapıyı sağlayan bulut sağlayıcısına, hipervizör yöneticilerine veya ayrıcalıklı sistem operatörlerine güvenmek zorunda kalmadan yüksek erişilebilirlikli konsensüs doğrulayıcılarını, anahtar imzalama servislerini ve gizlilik korumalı akıllı sözleşme düğümlerini nasıl çalıştırabilir?
+
+Geleneksel yazılımsal güvenlik önlemleri (işletim sistemi sıkılaştırması, konteyner izolasyonu ve rol tabanlı erişim kontrolü), fiziksel sunucuya veya hipervizör seviyesine erişimi olan saldırganlara karşı yetersiz kalır:
+- Kötü niyetli bir bulut mühendisi veya ele geçirilmiş bir hipervizör çekirdeği (KVM/ESXi), fiziksel RAM dökümünü (RAM dump) alarak şifrelenmemiş doğrulayıcı özel anahtarlarını, MPC anahtar parçalarını veya emir defteri verilerini doğrudan bellekten çalabilir.
+- Fiziksel sunucu veri yollarına takılan donanımsal dinleyiciler veya "cold-boot" saldırıları ile DRAM üzerindeki veriler açık metin (cleartext) olarak çekilebilir.
+- Kötü amaçlı bir bulut ana makinesi, doğrulayıcı fark etmeksizin sanal makine içerisindeki konsensüs durumunu veya işlem sıralamasını manipüle edebilir.
+
+**Gizli Bilişim (Confidential Computing)**, güveni idari personelden ve hipervizör katmanından alıp silikon seviyesinde donanımsal korumalara aktararak bu tehdidi ortadan kaldırır: **Güvenilir Yürütme Ortamları (TEE - Trusted Execution Environments)** ve **Donanımsal Bellek Şifreleme (Memory Encryption)**.
+
+**DORA (Madde 9 ve Madde 13)** ile **NIST SP 800-193 (Platform Ürün Yazılımı Dayanıklılığı)** uyarınca küresel finansal kurumlar; **AWS Nitro Enclaves**, **Intel SGX/TDX** ve **AMD SEV-SNP** gibi donanımsal TEE teknolojilerini **Kriptografik Uzaktan Doğrulama (Remote Attestation)** ile birleştirerek anahtar imzalama mantığının ana işletim sisteminden ve bulut sağlayıcısından tamamen izole bir şekilde çalışmasını sağlar.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 Silikon Tabanlı Gizli Bilişim Paradigmaları
+
+Kurumsal dijital varlık mimarilerinde her biri farklı güvenlik sınırları ve ödünleşimler sunan üç temel donanımsal TEE yaklaşımı kullanılır:
+
+```text
+Gizli Bilişim Silikon Mimarileri:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Teknoloji / Sağlayıcı         │ İzolasyon Sınırı              │ Tehdit Modeli ve Temel Kullanım│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 1. AWS Nitro Enclaves         │ Hipervizörden izole CPU & RAM │ Sıfır kalıcı disk, harici ağ  │
+│    (Özel Nitro ASIC/Kartı)    │ Yalnızca Vsock iletişimi      │ yok, Web3Signer imzalayıcı    │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 2. Intel SGX / TDX            │ Enclave Page Cache (EPC) veya │ Süreç seviyesinde anklav (SGX)│
+│    (Software Guard / TDX)     │ Bellek Şifreleme Motoru(MKTME)│ veya tam VM şifreleme (TDX)   │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 3. AMD SEV-SNP                │ Donanımla şifrelenmiş misafir │ Tüm düğümün gizli durumu,     │
+│    (Secure Nested Paging)     │ Hipervizör bellek gözetleme ve│ KVM hipervizör bellek kilidi, │
+│                               │ yeniden oynatma koruması      │ Canton/Besu tam düğüm anklavı │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+#### Bellek Şifreleme Motoru (MEE) Çalışma Mantığı:
+Donanımsal bellek şifreleme motorları doğrudan CPU önbelleği (cache) ile bellek denetleyicisi arasında yer alır. Önbellek satırları DRAM'e yazılırken MEE, 64 baytlık veriyi önyükleme sırasında donanımda üretilen geçici bir anahtarla AES-128 veya AES-256-XTS kullanarak şifreler. Fiziksel veri yolu dinlemeleri veya hipervizör DMA okumaları yalnızca anlamsız şifreli metin elde eder.
+
+---
+
+### 2.2 Dış İmzalı Sistemler İçin AWS Nitro Enclaves Mimarisi
+
+Kurumsal bulut dağıtımlarında doğrulayıcı imzalama anahtarları, konsensüs istemcisini çalıştıran standart EC2 örneğinde asla bulunmamalıdır. Bunun yerine imzalama servisi izole bir **AWS Nitro Enclave** içinde çalıştırılır:
+
+```mermaid
+graph TB
+    subgraph Ana EC2 Sunucusu [Güvensiz Ana Makine Ortamı]
+        HostOS[Ana Linux İşletim Sistemi<br/>Güvenilmeyen Hipervizör/Sistem Yöneticisi]
+        BesuNode[Konsensüs Doğrulayıcı Düğümü<br/>Besu/P2P/Konsensüs Motoru]
+        ProxyDaemon[Yerel Vsock Vekil Servisi<br/>Doğrudan IP Yönlendirmesi Yok]
+    end
+
+    subgraph AWS Nitro Enclave [Silikon İzolasyonlu Donanım Sınırı]
+        EnclaveOS[Sıkılaştırılmış Minimalist Çekirdek]
+        SignerApp[Web3Signer İmzalama Motoru<br/>Sıfır Harici Ağ / Kalıcı Disk Yok]
+        EnclaveKey[Doğrulayıcı Özel Anahtarı / MPC Payı<br/>Şifreli Donanım RAM'inde Mühürlü]
+    end
+
+    subgraph Donanımsal Güven Kökü [AWS Nitro Güvenlik Çipi]
+        NitroASIC[Nitro Donanım Güvenlik Kartı<br/>Silikon Ölçüm ve Doğrulama Motoru]
+    end
+
+    BesuNode -->|İmzalama Talebi| ProxyDaemon
+    ProxyDaemon <==>|AF_VSOCK Güvenli Veri Yolu<br/>CID:Port Kanalı| SignerApp
+    SignerApp <--> EnclaveKey
+    NitroASIC -.->|PCR Hash'lerini Ölçer ve İmzalar| SignerApp
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class EnclaveOS,SignerApp,EnclaveKey,NitroASIC secure;
+```
+
+#### Enclave İzolasyonunun Temel İlkeleri:
+1. **Sıfır Dış Ağ Erişimi:** Enclave'in harici ağ arayüzü yoktur (IPv4/IPv6 yığını bulunmaz). Yalnızca ana EC2 sunucusuna bağlı yerel sanal soket (`AF_VSOCK`) üzerinden iletişim kurar.
+2. **Kalıcı Depolama Yoktur:** Enclave sanal diske sahip değildir. Anahtar malzemesi kriptografik anahtar türetme törenleriyle dinamik olarak yüklenir veya uzaktan doğrulama ile KMS'den çekilir.
+3. **Etkileşimli Erişim Engellenmiştir:** SSH, kabuk (bash) ve konsol bağlantıları tamamen devre dışıdır. Enclave kodu deterministiktir.
+
+---
+
+### 2.3 Uzaktan Doğrulama (Remote Attestation): Kod Bütünlüğünün Silikonla Kanıtlanması
+
+Uzaktan Doğrulama, harici bir sistemin (ör. Çekirdek Bankacılık, KMS veya konsorsiyum üyeleri), özel anahtarları teslim etmeden önce belirli bir programın kurcalanmamış gerçek bir TEE içinde çalıştığını matematiksel olarak doğrulamasını sağlayan mekanizmadır:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant KMS as Kurumsal KMS / HSM (Anahtar Saklayıcı)
+    participant Enclave as Enclave İmzalama Servisi (TEE)
+    participant Silicon as Donanım Güvenlik Modülü / Nitro ASIC
+
+    Note over Enclave,Silicon: Önyükleme ve Ölçüm Aşaması
+    Silicon->>Silicon: Enclave İmajını, Çekirdeği ve Uygulamayı Ölç
+    Silicon->>Silicon: Platform Yapılandırma Kayıtlarını Hesapla (PCR 0, 1, 2)
+    
+    Note over Enclave,KMS: Uzaktan Doğrulama Töreni
+    Enclave->>Silicon: Doğrulama Belgesi Talep Et [Enclave Geçici Genel Anahtarı]
+    Silicon->>Silicon: PCR'ları ve Geçici Anahtarı Silikon Kök Sertifikasıyla İmzala
+    Silicon-->>Enclave: Donanım İmzalı Doğrulama Belgesini Dön
+    Enclave->>KMS: Doğrulama Belgesi + Anahtar Çözme Talebi Gönder
+
+    Note over KMS: Kriptografik Doğrulama
+    KMS->>KMS: İmzayı Silikon Kök CA (AWS/AMD/Intel) ile Doğrula
+    KMS->>KMS: PCR 0 == Beklenen İmzalı İkili Kod Hash'i mi?
+    KMS->>KMS: PCR 1 == Beklenen Çekirdek Hash'i mi?
+    KMS->>KMS: PCR 2 == Beklenen Uygulama Hash'i mi?
+
+    alt Doğrulama Başarılı
+        KMS->>KMS: Doğrulayıcı Anahtarını Enclave'in Geçici Genel Anahtarıyla Şifrele
+        KMS-->>Enclave: Şifreli Metni Gönder [AES-GCM-256]
+        Enclave->>Enclave: Anahtarı Şifreli RAM'de Çöz; İmzalamaya Hazır
+    else PCR Eşleşmedi veya Geçersiz Donanım İmzası
+        KMS--xEnclave: REDDET! Enclave Kodu Değiştirilmiş veya Sahte Donanım!
+    end
+```
+
+#### Enclave İçinde Platform Yapılandırma Kayıtları (PCR'lar):
+* **PCR 0 (EIF Hash'i):** Tüm Enclave İmaj Dosyasının (uygulama, çekirdek ve bağımlılıklar) SHA-384 özetidir.
+* **PCR 1 (Çekirdek ve Önyükleyici Hash'i):** Enclave işletim sistemi çekirdeğinin ve initrd'nin SHA-384 özetidir.
+* **PCR 2 (Uygulama Hash'i):** Enclave içinde çalışan uygulamanın SHA-384 özetidir.
+* **PCR 8 (Ana IAM Rolü):** Yalnızca yetkilendirilmiş ana makine IAM rolünün anklavı başlatabilmesini sağlar.
+
+---
+
+### 2.4 Gizlilik Korumalı Akıllı Sözleşmeler ve TEE Uygulamaları
+
+Doğrulayıcı anahtar imzalamanın ötesinde TEE'ler, gizlilik odaklı finansal işlemler (karanlık havuzlar / dark pools, gizli emir eşleştirme ve Corda/DAML/Canton platformlarındaki gizli durum geçişleri) için mimari temel oluşturur:
+
+```text
+Enclave Tabanlı Gizli Durum Yürütme:
+1. İşlem Gönderimi: Kullanıcı şifrelenmiş emri gönderir [Enc(Emir, EnclavePubKey)].
+2. Enclave Alımı: Enclave emri donanımla izole edilmiş bellekte çözer.
+3. Durum Doğrulama: İş mantığı bakiye gizliliğini bozmadan doğrulamayı yapar.
+4. Takas Taahhüdü: Enclave şunları üretir:
+   a) Açık durum geçiş kanıtı veya imzalı durum güncellemesi.
+   b) Yetkili taraflar için şifrelenmiş bakiye güncellemeleri.
+5. Zincir Üstü Kesinlik: Konsensüs, doğrulayıcılar işlem detaylarını görmeden durumu kesinleştirir.
+```
+
+---
+
+## 3. Referans Mimari: Kurumsal Enclave Destekli Doğrulayıcı
+
+Aşağıdaki diyagram, AWS Nitro Enclave tabanlı imzalayıcı ile izole Hyperledger Besu doğrulayıcısının entegrasyonunu gösterir:
+
+```mermaid
+graph TB
+    subgraph Kurumsal Bulut Hesabı [AWS Üretim VPC'si]
+        subgraph Ana EC2 Örneği [c6i.2xlarge - Konsensüs Sunucusu]
+            BesuConsensus[Hyperledger Besu Düğümü<br/>QBFT Konsensüs İstemcisi<br/>Özel Anahtar Bulunmaz]
+            VsockProxy[nitro-cli vsock vekili<br/>Port 5000 Köprüsü]
+        end
+
+        subgraph Nitro Enclave Sınırı [İzole Silikon Anklavı]
+            EnclaveApp[Enclave İmzalama Motoru<br/>EIP-3076 Slashing Koruması]
+            AttestationClient[Uzaktan Doğrulama Motoru<br/>PCR 0/1/2 Doğrulaması]
+            EphemeralStore[Bellek İçi Mühürlü Anahtar Saklama<br/>Diske Yazım Yok]
+        end
+
+        subgraph Harici Güvenlik Servisleri [Kurumsal Güvenlik Çekirdeği]
+            EnterpriseKMS[AWS KMS / CloudHSM<br/>PCR Kuralına Bağlı Anahtar Dağıtımı]
+            SIEMCollector[SOC SIEM Log Toplayıcı<br/>Vsock Denetim Günlüğü]
+        end
+    end
+
+    BesuConsensus <-->|Yerel IPC / HTTP| VsockProxy
+    VsockProxy <==>|AF_VSOCK Port 5000| EnclaveApp
+    EnclaveApp <--> AttestationClient
+    EnclaveApp <--> EphemeralStore
+
+    AttestationClient -.->|PCR Kısıtlı KMS Çözme Talebi| EnterpriseKMS
+    EnclaveApp -.->|İmzalı Denetim Kayıtları| SIEMCollector
+
+    classDef enclave fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class EnclaveApp,AttestationClient,EphemeralStore enclave;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-33.1** | **Hipervizör Bellek Dökümü (RAM Dump) Saldırısı** | Kötü niyetli bulut operatörü sunucu belleğini kopyalayarak doğrulayıcı özel anahtarlarını veya MPC paylarını çalar. | AWS Nitro Enclaves / AMD SEV-SNP bellek şifrelemesi uygulamak; anahtarları yalnızca şifreli RAM içinde tutmak. | DORA Madde 9 (Mikro-segmentasyon); NIST SP 800-193 |
+| **TH-33.2** | **Enclave İmaj Kodunun Değiştirilmesi** | Kötü niyetli çalışan imzalama servisi kodunu derleme öncesi manipüle ederek anahtarları dışarı sızdırır. | KMS anahtar dağıtım politikalarında katı PCR 0 uzaktan doğrulaması zorunlu kılmak; hash eşleşmezse anahtar açılmaz. | ISO/IEC 27001 A.8.28; CCSS Seviye 3 |
+| **TH-33.3** | **Vsock Üzerinde Ortadaki Adam (MitM) Saldırısı** | Ana makinedeki saldırgan vsock trafiğini dinleyerek blok başlıklarını değiştirir veya sahte imza talebi iletir. | Vsock üzerinden geçici anahtarlarla uzaktan doğrulanmış iç mTLS tüneli kurmak. | DORA Madde 13; NIST SP 800-52 |
+| **TH-33.4** | **Doğrulama Belgesi Yeniden Oynatma Saldırısı** | Saldırgan eski bir geçerli doğrulama belgesini ele geçirerek KMS'den yetkisiz anahtar çözme talep eder. | KMS tarafından sağlanan tek kullanımlık kriptografik nonce kullanımını zorunlu kılmak. | NIST SP 800-57 Bölüm 1; CCSS 1.05 |
+| **TH-33.5** | **Mikromimari Yan Kanal (Side-Channel) Sızıntısı** | Saldırgan paylaşımlı CPU çekirdekleri üzerinde Spectre/Meltdown önbellek zamanlama analizleri yürütür. | Enclave'lere hyperthreading paylaşımı olmayan adanmış fiziksel CPU çekirdekleri atamak; çekirdek izolasyonu uygulamak. | CIS Benchmark Seviye 2; ISO/IEC 27001 A.8.20 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Mimari incelemelerde ve TEE denetimlerinde bu kontrolleri doğrulayın:
+
+- [ ] **Donanımsal Enclave İzolasyonu:** Doğrulayıcı imzalama anahtarları diske yazılmaksızın donanımsal TEE'ler (AWS Nitro, Intel SGX/TDX, AMD SEV-SNP) içinde izole edilmiş mi?
+- [ ] **PCR Kısıtlı Anahtar Dağıtımı:** Kurumsal KMS / HSM, anahtarları açmadan önce PCR 0, PCR 1 ve PCR 2 uzaktan doğrulama kanıtlarını kriptografik olarak doğruluyor mu?
+- [ ] **Enclave İçinde Sıfır Ağ Yığını:** Enclave harici ağ arayüzlerinden tamamen arındırılmış ve yalnızca `AF_VSOCK` üzerinden mi iletişim kuruyor?
+- [ ] **Nonce Bağlı Doğrulama:** Yeniden oynatma saldırılarını önlemek için tüm uzaktan doğrulama taleplerinde KMS kaynaklı taze kriptografik nonce kullanılıyor mu?
+- [ ] **Adanmış Fiziksel Çekirdekler:** Enclave CPU çekirdekleri güvenilmeyen süreçlerle hyperthreading paylaşımı yapmayan bağımsız fiziksel çekirdeklere atanmış mı?
+- [ ] **Deterministik ve Tekrarlanabilir Derleme:** Enclave İmaj Dosyası (EIF), doğrulanabilir PCR 0 özetini garanti eden deterministik CI/CD boru hatlarında mı derleniyor?

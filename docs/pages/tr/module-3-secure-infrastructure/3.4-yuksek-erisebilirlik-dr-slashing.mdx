@@ -1,0 +1,213 @@
+---
+title: "Ünite 3.4: Yüksek Erişilebilirlik, Olağanüstü Durum Kurtarma ve Slashing Koruması"
+description: "BFT konsensüsünde aktif-pasif yük devretme tuzakları, EIP-3076 slashing koruması değişim standardı, donanımsal monoton sayaçlar, dağıtık kilitler ve finansal doğrulayıcılar için felaket kurtarma."
+module: 3
+unit: "3.4"
+language: "tr"
+---
+
+# Ünite 3.4: Yüksek Erişilebilirlik, Olağanüstü Durum Kurtarma ve Slashing Koruması
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Geleneksel kurumsal finans bilişiminde Yüksek Erişilebilirlik (HA - High Availability) ve Olağanüstü Durum Kurtarma (DR - Disaster Recovery) mimarileri evrensel olarak **Aktif-Pasif Kümeleme (Active-Passive Clustering)** ve otomatik yük devretmeye (failover) dayanır: Birinci sunucu (Node A) sağlık kontrollerine 5 saniye yanıt vermezse, Kubernetes veya Pacemaker gibi bir orkestratör aynı kimlik bilgileriyle derhal İkinci sunucuyu (Node B) ayağa kaldırır.
+
+Bu standart TradFi aktif-pasif yaklaşımını kurumsal blokzincir doğrulayıcılarına uygulamak **operasyonel bir felakettir**.
+
+Proof-of-Stake ve Bizans Hata Toleranslı (QBFT / IBFT 2.0 / Istanbul) konsensüs protokollerinde:
+- Geçici bir ağ kesintisi Node A'yı izleme servisinden izole ederse, orkestratör yük devretmeyi tetikler ve Node B'yi başlatır.
+- Node A ve Node B aynı doğrulayıcı özel imzalama anahtarına sahipse ve aynı konsensüs turunda çalışıyorsa, aynı blok yüksekliğinde birbiriyle çelişen iki farklı blok başlığı önerir veya onaylar.
+- Bu durum—**Çift İmzalama (Double-Signing)** veya **İkircikli Davranış (Equivocation)** olarak bilinir—ağ tarafından matematiksel olarak kesin bir Bizans saldırısı olarak algılanır. Halka açık PoS ağlarında bu durum anında slashing (milyonlarca dolarlık teminatın müsadere edilmesi ve ağdan kalıcı ihraç) ile sonuçlanır. İzinli QBFT konsorsiyumlarında ise geri döndürülemez durum ayrışmasına, düğümün otomatik yasaklanmasına veya ağın kilitlenmesine yol açar.
+
+**DORA (Madde 11 ve Madde 12 - BİT Sürekliliği ve Testleri)** gerekliliklerini karşılarken çift imzalamayı önlemek için finansal kurumlar körü körüne yapılan otomatik yük devretmeleri terk etmeli; **Kriptografik Olarak Zorlanan Slashing Koruması**, **Donanımsal Monoton Sayaçlar** ve **Güvenlik Bekleme Pencereleri** mimarilerini benimsemelidir.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 Aktif-Pasif Yük Devretmede Çift İmzalama (Equivocation) Tehlikesi
+
+Konsensüs protokolleri, doğrulayıcıların kesin olarak tek bir blok geçmişine bağlı kalmasını şart koşar. BFT konsensüsünde çift imzalamanın matematiksel tanımı şöyledir:
+
+$$\text{Equivocation}(v) \iff \exists \; B_1 \neq B_2 \; \text{öyle ki} \; \text{Sign}(v, H, R, B_1) \land \text{Sign}(v, H, R, B_2)$$
+
+Burada $v$ doğrulayıcı kimliği, $H$ blok yüksekliği, $R$ konsensüs turu ve $B_1, B_2$ iki farklı blok adayıdır.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Net as Konsorsiyum P2P Ağı
+    participant NodeA as Birincil Doğrulayıcı (Düğüm A)
+    participant Watchdog as Bulut Orkestratörü (K8s/Corosync)
+    participant NodeB as İkincil Doğrulayıcı (Düğüm B - Yedek)
+
+    Note over NodeA,Net: Normal QBFT Konsensüs İşleyişi
+    NodeA->>Net: 500. Blok 0. Tur Önerisini İmzala ve Yayınla (Aday B1)
+
+    Note over NodeA,Watchdog: Geçici Ağ Bölünmesi (Split-Brain)
+    Watchdog-xNodeA: Sağlık kontrolü zaman aşımına uğradı! (Node A izole, ama çalışıyor)
+    Watchdog->>NodeB: Acil Aktif Yük Devretmeyi Tetikle!
+    
+    Note over NodeB: Düğüm B aynı özel anahtarla başlatılır
+    NodeB->>Net: 500. Blok 0. Tur Önerisini İmzala ve Yayınla (Aday B2)
+
+    Note over Net: Yıkıcı Çift İmzalama (Equivocation) Gerçekleşti!
+    Net--xNet: Çift İmza Yakalandı: Sign(v, 500, B1) != Sign(v, 500, B2)
+    Net->>Net: DOĞRULAYICIYI CEZALANDIR (SLASH)! Banka A'yı Konsorsiyumdan İhraç Et!
+```
+
+#### Basit Kalp Atışı (Heartbeat) Kontrolleri Neden Yetersizdir?
+Dağıtık ağlarda "ping'e yanıt vermemek", sunucunun "öldüğü" anlamına gelmez. Doğrulayıcı sunucu yoğun bir bellek temizleme (GC pause), CPU doygunluğu veya asimetrik güvenlik duvarı kesintisi yaşıyorsa, dış izleme servisine kapalı olsa bile konsensüs mesajları imzalamaya ve P2P ağına yaymaya devam edebilir. Bu nedenle kriptografik kilit mekanizması olmaksızın otomatik aktif-pasif yük devretme uygulanması kesinlikle yasaktır.
+
+---
+
+### 2.2 EIP-3076: Slashing Koruması Değişim Standardı
+
+Göçler (migration) veya felaket anlarında çift imzalamayı önlemek amacıyla Ethereum ve kurumsal istemciler **EIP-3076 (Slashing Protection Interchange Format)** standardını uygular.
+
+EIP-3076, doğrulayıcının tarihsel imzalama geçmişini kaydeden standart bir JSON şeması tanımlar:
+
+```json
+{
+  "metadata": {
+    "interchange_format_version": "5",
+    "genesis_validators_root": "0x043db0d4a13f6c81a2d6779a32204ed65b5b9647f4d257fecdae2d8443877113"
+  },
+  "data": [
+    {
+      "pubkey": "0xb84508a99e080665030154231ab2eb585d1a4542139cf843614a71ba41ec7067d2164ad2e78ee03ced07e003d303e23a",
+      "signed_blocks": [
+        {
+          "slot": "1000",
+          "signing_root": "0x4ff6f743a43f3b40e45394ff615bf104dc36051c23318e88615e01154e1a81ac"
+        },
+        {
+          "slot": "1001",
+          "signing_root": "0x98150392348a1b2e650154231ab2eb585d1a4542139cf843614a71ba41ec7067"
+        }
+      ],
+      "signed_attestations": [
+        {
+          "source_epoch": "30",
+          "target_epoch": "31",
+          "signing_root": "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef"
+        }
+      ]
+    }
+  ]
+}
+```
+
+#### EIP-3076 Değişmez Güvenlik Kuralları:
+1. **Blok Önerisi Monotonluğu:** Bir doğrulayıcı, daha önce $S' \ge S$ yüksekliğinde bir blok imzaladıysa, $S$ yüksekliğindeki yeni bir bloğu asla imzalayamaz.
+2. **Kapsayan Oy Reddi:** Bir doğrulayıcı, daha önce imzaladığı dönemleri çevreleyen veya onlar tarafından çevrelenen hiçbir tasdik (attestation) mesajını imzalayamaz ($S_1 < S_2 \land T_2 < T_1$).
+
+---
+
+### 2.3 Üç Kademeli Slashing Savunma Mimarisi
+
+Veri merkezi sınırları genelinde sıfır çift imza garantisi sağlamak için kurumsal kurumlar **Üç Kademeli Slashing Kilidi** mimarisini devreye alır:
+
+```text
+Üç Kademeli Slashing Savunma Hiyerarşisi:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Kademe                        │ Mekanizma                     │ Uygulama Kapsamı              │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 1. Kademe: Dağıtık Konsensüs  │ Consul Raft / etcd Kiralama   │ Sunucular arasında karşılıklı │
+│    Kilidi (Yazılımsal)        │ Dinamik kalp atışı & fencing  │ dışlama (Mutual Exclusion)    │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 2. Kademe: Dış İmzalayıcı DB  │ Web3Signer PostgreSQL         │ Tüm istemciler genelinde      │
+│    (Durumsal Veritabanı)      │ ACID işlemsel kilitler        │ EIP-3076 kurallarının icrası  │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 3. Kademe: Donanımsal Monoton │ FIPS 140-3 HSM / Nitro TEE    │ Donanım monoton yazmacı;      │
+│    Sayaç (Silikon Koruması)   │ Fiziksel silikon sayaç        │ Geriye düşürülmesi imkansız   │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+#### Donanımsal Monoton Sayacın Üstünlüğü:
+Veritabanı replikasyonu kopsa bile, imzalama anahtarı her imzada donanımsal monoton sayacın artırılmasını şart koşan bir HSM içinde kilitliyse:
+$$\text{Sayaç}_{t+1} > \text{Sayaç}_t$$
+Orkestrasyon sistemi yanlışlıkla aynı anda on farklı doğrulayıcı başlatsa dahi, HSM donanımı blok yüksekliği kesinlikle fiziksel sayaçtan büyük olmayan hiçbir işlemi imzalamayı kabul etmez.
+
+---
+
+### 2.4 Olağanüstü Durum Kurtarma İçin Güvenlik Bekleme Penceresi Kuralı
+
+Birincil veri merkezinin tamamen çökmesi durumunda ikincil merkezin devreye girmesi gerekir. Birincil düğümün tamamen sustuğunu ve ağda başka mesaj yayınlayamayacağını matematiksel olarak garanti etmek için felaket kurtarma senaryolarında **Güvenlik Bekleme Penceresi Kuralı (Safety Wait Window Rule)** uygulanır:
+
+$$T_{\text{wait}} \ge 2 \times T_{\text{round\_timeout}} + \Delta_{\text{network\_drift}}$$
+
+```text
+Felaket Kurtarma Yük Devretme Akışı:
+1. Birincil Uyarı: Birincil Veri Merkezi sinyalleri kesilir.
+2. Çevreleme (Fencing): Orkestratör birincil merkezin enerjisini keser (STONITH).
+3. Güvenlik Bekleme Penceresi: T_wait süresince beklenir (en az 2 tam konsensüs turu, 60-120s).
+   - Birincil sunucudan çıkmış olabilecek uçtaki blokların konsorsiyuma ulaşıp kesinleştiği garanti edilir.
+4. EIP-3076 Aktarımı: Replikasyon veritabanından en son imzalanmış blok yüksekliği doğrulanır.
+5. İkincil Başlatma: İkincil Doğrulayıcı doğrulanmış taban yükseklik H > H_birincil ile başlatılır.
+```
+
+---
+
+## 3. Referans Mimari: Kurumsal DR ve Slashing Koruma Kümesi
+
+Aşağıdaki diyagram, kurumsal bir QBFT doğrulayıcı kümesi için bölgeler arası aktif-yedek mimariyi gösterir:
+
+```mermaid
+graph TB
+    subgraph Birincil Veri Merkezi [DC-1: Aktif Bölge Frankfurt]
+        NodePrimary[Birincil Besu Doğrulayıcı<br/>Kiralama Sahibi]
+        Web3SignerPrimary[Birincil Web3Signer Servisi<br/>PostgreSQL Slashing DB]
+        HSMPrimary[Thales Luna FIPS HSM<br/>Donanımsal Monoton Sayaç]
+    end
+
+    subgraph İkincil Veri Merkezi [DC-2: Yedek Bölge Dublin]
+        NodeStandby[Yedek Besu Doğrulayıcı<br/>Pasif Beklemede]
+        Web3SignerStandby[Yedek Web3Signer Servisi<br/>Okuma-Replikasyon DB]
+        HSMSecondary[Yedek FIPS HSM<br/>Senkron Monoton Durum]
+    end
+
+    subgraph Dağıtık Konsensüs Hakemi [Consul Çok Bölgeli Raft]
+        ConsulLock[Consul Liderlik Kilidi<br/>TTL: 10s Otomatik Fencing]
+    end
+
+    ConsulLock ===>|Aktif Liderlik Kilidi| NodePrimary
+    ConsulLock -.->|Kilit Yok: Blokeli| NodeStandby
+
+    NodePrimary <--> Web3SignerPrimary
+    Web3SignerPrimary <--> HSMPrimary
+
+    Web3SignerPrimary -.->|Senkron Slashing Günlük Replikasyonu| Web3SignerStandby
+    NodeStandby <--> Web3SignerStandby
+    Web3SignerStandby <--> HSMSecondary
+
+    classDef primary fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef standby fill:#fff3e0,stroke:#e65100,stroke-width:2px;
+    class NodePrimary,Web3SignerPrimary,HSMPrimary primary;
+    class NodeStandby,Web3SignerStandby,HSMSecondary standby;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-34.1** | **Otomatik K8s Yük Devretmesinde Çift İmza** | Geçici ağ kopmasında izleme aracı yük devretme yaparak iki aktif imzalayıcı oluşturur ve çift imza tetiklenir. | Koordinasyonsuz yük devretmeyi yasaklamak; Consul Raft dağıtık kilidi ve donanımsal monoton sayaç zorunlu kılmak. | DORA Madde 11 (İş Sürekliliği); CPMI-IOSCO İlke 17 |
+| **TH-34.2** | **Sistem Çökmesinde Slashing DB Veri Kaybı** | İmzalayıcı çöker; bellekteki blok yüksekliği diske yazılamaz ve yeniden başlayan imzalayıcı aynı yüksekliği tekrar imzalar. | Eşzamanlı disk yazımı (`fsync=always`) ve HSM içinde donanımsal monoton sayaç zorunlu kılmak. | NIST SP 800-57 Bölüm 1; ISO/IEC 27001 A.8.14 |
+| **TH-34.3** | **Göç Sırasında Eski EIP-3076 İçe Aktarımı** | Operatör eski tarihli bir slashing dosyası aktarır; yeni imzalanan bloklar dosyada olmadığı için çift imza oluşur. | EIP-3076 dosyalarını kriptografik doğrulamadan geçirmek; zaman damgası $T_{\text{wait}}$ değerinden eskiyse düğümü başlatmamak. | DORA Madde 12; CCSS Seviye 3 |
+| **TH-34.4** | **Konsorsiyum Ağ Bölünmesi (Split-Brain)** | Ağ bölünmesi konsorsiyumu ikiye ayırır ve her iki parça da durumu bağımsız ilerletmeye çalışır. | QBFT $3F+1$ doğrulayıcı kuralı ($N \ge 4$) uygulamak; salt çoğunluk yoksa konsensüsü dondurarak durum ayrışmasını önlemek. | CPMI-IOSCO İlke 8; NIST CSF RC.RP-1 |
+| **TH-34.5** | **Uçtaki Bloklar Kesinleşmeden Erken DR Başlatma** | Birincil sunucudan çıkan son bloklar henüz ağda dolaşırken ikincil merkez erkenden imza atmaya başlar. | İkincil merkezi başlatmadan önce zorunlu Güvenlik Bekleme Penceresi ($T_{\text{wait}} \ge 2 \times T_{\text{round}}$) kuralını işletmek. | DORA Madde 11; ISO 22301 BCMS |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Yüksek erişilebilirlik ve felaket kurtarma incelemelerinde bu kontrolleri doğrulayın:
+
+- [ ] **Fencing Olmadan Otomatik Devretme Yasağı:** Otomatik aktif-pasif yük devretme dağıtık kilit (Consul/etcd) ve STONITH güç kesme mekanizmasına bağlanmış mı?
+- [ ] **Donanımsal Monoton Sayaç:** Konsensüs imzalama anahtarları FIPS 140-3 HSM veya Nitro TEE içindeki fiziksel monoton sayaçlara mühürlü mü?
+- [ ] **EIP-3076 Standardına Uyum:** Dış imzalayıcı sistem, herhangi bir öneriyi imzalamadan önce EIP-3076 slashing koruması kurallarını doğruluyor mu?
+- [ ] **Eşzamanlı Slashing Günlük Yazımı:** Slashing veritabanı elektrik kesintilerine karşı `fsync=always` yapılandırmasıyla eşzamanlı kayıt tutuyor mu?
+- [ ] **Güvenlik Bekleme Penceresi Kuralı:** Belgelenmiş DR prosedürlerinde ikincil imzalayıcı başlatılmadan önce zorunlu bekleme penceresi ($T_{\text{wait}} \ge 2 \times T_{\text{round}}$) işletiliyor mu?
+- [ ] **Konsensüs Quorum Matematiksel Dayanıklılığı:** Konsorsiyum doğrulayıcı sayısı $N = 3F + 1$ kuralına uygun mu ve $F$ adede kadar düğüm kaybında ağın durması önlenmiş mi?

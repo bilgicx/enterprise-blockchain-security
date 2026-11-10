@@ -57,8 +57,10 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | **Unit 3.1** | Node Isolation & Sentry Node Topologies / Düğüm İzolasyonu ve Sentry Topolojisi | 🟢 | 🟢 | 🟢 | Sprint 4 |
 | **Unit 3.2** | Zero-Trust P2P, mTLS & eBPF Telemetry / Zero-Trust İletişim ve eBPF Güvenliği | 🟢 | 🟢 | 🟢 | Sprint 4 |
-| **Unit 3.3** | Confidential Computing (TEEs: Nitro/SGX/SEV) / Gizli Bilişim ve Güvenli Ortamlar | ⚪ | ⚪ | ⚪ | Sprint 4 |
-| **Unit 3.4** | High Availability, DR & Slashing Protection / Yüksek Erişilebilirlik ve Slashing Koruması | ⚪ | ⚪ | ⚪ | Sprint 4 |
+| **Unit 3.3** | Confidential Computing (TEEs: Nitro/SGX/SEV) / Gizli Bilişim ve Güvenli Ortamlar | 🟢 | 🟢 | 🟢 | Sprint 4 |
+| **Unit 3.4** | High Availability, DR & Slashing Protection / Yüksek Erişilebilirlik ve Slashing Koruması | 🟢 | 🟢 | 🟢 | Sprint 4 |
+
+*Note: All Module 3 architectural review enhancements (Memory-Safe Rust Sentry, BGP RPKI ROV, Periodic Hourly Enclave Re-Attestation, Hardware Monotonic Counter Supremacy) are fully integrated into Units 3.1–3.4. Historical review audit is archived in `docs/archive/reviews/3.R-*`.*
 
 ---
 
@@ -100,7 +102,7 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | Lab ID | Name | Focus | Stack | Status |
 | :--- | :--- | :--- | :--- | :---: |
 | **Lab 2** | `lab-02-mpc-intent-binding` | Cryptographic Intent Binding & MPC Signing Policy | Python / WebAuthn / MPC Mock | 🟢 |
-| **Lab 3** | `lab-03-besu-sentry-cluster` | 4-Node Besu Cluster with Sentry Node & mTLS | Docker Compose / Hyperledger Besu | ⚪ |
+| **Lab 3** | `lab-03-besu-sentry-cluster` | 4-Node Besu Cluster with Sentry Node & mTLS | Docker Compose / Hyperledger Besu | 🟢 |
 | **Lab 4** | `lab-04-erc3643-verification` | ERC-3643 Compliance Token Invariant Testing & Halmos | Foundry / Solidity / Halmos | ⚪ |
 | **Lab 6** | `lab-06-siem-circuit-breaker` | Mempool Anomaly Ingestion & Automated Circuit Breaker | Python / OpenSearch / Web3.py | ⚪ |
 
@@ -112,3 +114,4 @@ The foundational review modules auditing the curriculum against Argon's baseline
 * `0.R-module-0-review-argon-comparison.mdx` (EN / TR)
 * `1.R-module-1-review-argon-comparison.mdx` (EN / TR)
 * `2.R-module-2-review-argon-comparison.mdx` (EN / TR)
+* `3.R-module-3-review-argon-comparison.mdx` (EN / TR)

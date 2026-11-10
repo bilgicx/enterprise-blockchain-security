@@ -1,0 +1,212 @@
+---
+title: "Unit 3.3: Confidential Computing & Hardware TEEs"
+description: "Hardware-enforced Trusted Execution Environments (TEEs: AWS Nitro, Intel SGX/TDX, AMD SEV-SNP), Cryptographic Remote Attestation (PCR 0/1/2), and Memory Encryption for Institutional Validators and Signers."
+module: 3
+unit: "3.3"
+language: "en"
+---
+
+# Unit 3.3: Confidential Computing & Hardware TEEs
+
+## 1. Executive Summary & Business Context
+
+In public cloud and co-located multi-tenant data centers, financial institutions face a fundamental architectural dilemma: how can an institution run high-availability consensus validators, key-signing daemons, and privacy-preserving smart contract nodes without trusting the underlying cloud infrastructure provider, hypervisor operators, or privileged host administrators?
+
+Standard software hardening (OS hardening, containerization, and role-based access control) fails to protect against adversaries with physical or hypervisor-level access:
+- A rogue cloud engineer or compromised hypervisor kernel (KVM/ESXi) can dump physical RAM, extracting unencrypted private validator keys, MPC share fragments, or plain-text trade orders directly from memory.
+- A "cold-boot" memory attack or hardware bus interposer physically attached to the server backplane can siphon DRAM lines in cleartext.
+- A malicious cloud host can covertly tamper with the consensus state or transaction ordering inside the guest VM without the validator noticing.
+
+**Confidential Computing** resolves this threat by shifting trust from administrative and hypervisor layers to silicon-enforced hardware protections: **Trusted Execution Environments (TEEs)** and **Hardware-Enforced Memory Encryption**.
+
+Under **DORA (Article 9 & Article 13)** and **NIST SP 800-193 (Platform Firmware Resiliency)**, global financial institutions leverage hardware TEEs—including **AWS Nitro Enclaves**, **Intel SGX/TDX**, and **AMD SEV-SNP**—coupled with **Cryptographic Remote Attestation** to guarantee that validator signing logic and confidential state execute in an unalterable, cryptographically verifiable enclave isolated from the host OS and cloud provider.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 Silicon-Enforced Confidential Computing Paradigms
+
+Institutional digital asset architectures utilize three primary hardware TEE implementations, each offering distinct security boundaries and trade-offs:
+
+```text
+Confidential Computing Silicon Architectures:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Technology / Provider        │ Isolation Boundary            │ Threat Model & Key Use Case   │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 1. AWS Nitro Enclaves         │ Hypervisor-isolated CPU & RAM │ Zero persistent storage, zero │
+│    (Custom Nitro ASIC/Card)   │ Vsock communication only      │ external network, Web3Signer  │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 2. Intel SGX / TDX            │ Enclave Page Cache (EPC) or   │ Process-level enclaves (SGX)  │
+│    (Software Guard / Trust Domain) Memory Encryption Engine (MKTME)│ or whole-VM encryption (TDX)  │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 3. AMD SEV-SNP                │ Hardware-encrypted guest VM   │ Full-node confidential state, │
+│    (Secure Nested Paging)     │ Hypervisor memory snooping/   │ KVM hypervisor memory lock,   │
+│                               │ replay protection             │ Canton/Besu full node enclaves│
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+#### Memory Encryption Engine (MEE) Mechanics:
+Hardware memory encryption engines sit directly between the CPU cache and the memory controller. Whenever cache lines are flushed to DRAM, the MEE encrypts the 64-byte payload using AES-128 or AES-256-XTS with a transient key generated on-chip at boot. Any physical bus tapping or hypervisor DMA read returns high-entropy ciphertext.
+
+---
+
+### 2.2 AWS Nitro Enclaves for Out-of-Process Signers
+
+In institutional cloud deployments, validator signing keys must never exist within the standard EC2 instance running the consensus client. Instead, the signing daemon runs inside an **AWS Nitro Enclave**:
+
+```mermaid
+graph TB
+    subgraph Primary EC2 Host [Untrusted Host Environment]
+        HostOS[Parent Linux Host OS<br/>Untrusted Hypervisor/Host Admin]
+        BesuNode[Consensus Validator Node<br/>Besu/P2P/Consensus Engine]
+        ProxyDaemon[Local Vsock Proxy Daemon<br/>No Direct IP Routing]
+    end
+
+    subgraph AWS Nitro Enclave [Silicon-Isolated Hardware Boundary]
+        EnclaveOS[Hardened Minimalist Enclave Kernel]
+        SignerApp[Web3Signer Signing Engine<br/>Zero External Network / No Storage]
+        EnclaveKey[Validator Private Key / MPC Share<br/>Sealed in Hardware-Encrypted RAM]
+    end
+
+    subgraph Hardware Root of Trust [AWS Nitro Security Chip]
+        NitroASIC[Nitro Hardware Security Card<br/>Silicon Measurement & Attestation Engine]
+    end
+
+    BesuNode -->|Signing Request| ProxyDaemon
+    ProxyDaemon <==>|AF_VSOCK Secure Bus<br/>CID:Port Channel Only| SignerApp
+    SignerApp <--> EnclaveKey
+    NitroASIC -.->|Measures & Signs PCR Hashes| SignerApp
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class EnclaveOS,SignerApp,EnclaveKey,NitroASIC secure;
+```
+
+#### Enclave Isolation Properties:
+1. **Zero External Networking:** The enclave has no network interface (no IPv4/IPv6 stack). It communicates solely through an internal virtual socket (`AF_VSOCK`) attached to the parent EC2 host.
+2. **Zero Persistent Storage:** The enclave has no virtual disks. Any key material must be injected dynamically via cryptographic key-derivation ceremonies or unsealed from AWS KMS using remote attestation.
+3. **No Interactive Access:** SSH, bash shells, and interactive consoles are completely disabled. The enclave code is entirely deterministic.
+
+---
+
+### 2.3 Remote Attestation: Silicon Verification of Code Integrity
+
+Remote Attestation is the cryptographic mechanism allowing an external party (e.g., Core Banking, KMS, or consortium members) to mathematically verify that a specific program is running inside an authentic, untampered TEE before releasing signing keys:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant KMS as Enterprise KMS / HSM (Key Custodian)
+    participant Enclave as Enclave Signing Daemon (TEE)
+    participant Silicon as Hardware Security Module / Nitro ASIC
+
+    Note over Enclave,Silicon: Boot & Measurement Phase
+    Silicon->>Silicon: Measure Enclave Image, Kernel, & Application
+    Silicon->>Silicon: Compute Platform Configuration Registers (PCR 0, 1, 2)
+    
+    Note over Enclave,KMS: Remote Attestation Ceremony
+    Enclave->>Silicon: Request Attestation Document [Enclave Public Key Ephemeral]
+    Silicon->>Silicon: Sign PCRs + Ephemeral Key with Silicon Root CA
+    Silicon-->>Enclave: Return Hardware-Signed Attestation Document
+    Enclave->>KMS: Present Attestation Document + Key Decryption Request
+
+    Note over KMS: Cryptographic Attestation Verification
+    KMS->>KMS: Verify Signature against Silicon Root CA (AWS/AMD/Intel)
+    KMS->>KMS: Verify PCR 0 == Expected Signed Binary Hash
+    KMS->>KMS: Verify PCR 1 == Expected Kernel Hash
+    KMS->>KMS: Verify PCR 2 == Expected Application Hash
+
+    alt Attestation Verification Succeeded
+        KMS->>KMS: Encrypt Validator Key under Enclave Ephemeral Public Key
+        KMS-->>Enclave: Return Ciphertext [AES-GCM-256]
+        Enclave->>Enclave: Decrypt Key in Hardware-Encrypted RAM; Ready to Sign
+    else PCR Mismatch or Invalid Silicon Signature
+        KMS--xEnclave: REJECT! Enclave Code Tampered or Fraudulent Hardware!
+    end
+```
+
+#### Platform Configuration Registers (PCRs) in Enclaves:
+* **PCR 0 (EIF Hash):** SHA-384 hash of the entire Enclave Image File (application, kernel, and dependencies).
+* **PCR 1 (Kernel & Bootloader Hash):** SHA-384 hash of the enclave OS kernel and initrd.
+* **PCR 2 (Application Hash):** SHA-384 hash of the application executable running inside the enclave.
+* **PCR 8 (Parent IAM Role):** Validates that only the authorized parent instance role can launch the enclave.
+
+---
+
+### 2.4 Confidential Smart Contracts & Privacy-Preserving Enclaves
+
+Beyond validator key signing, TEEs provide the architectural backbone for confidential financial execution (such as privacy-preserving order matching, dark pools, and confidential tokenization in Corda, DAML/Canton, and Secret Network):
+
+```text
+Enclave-Based Confidential State Execution:
+1. Transaction Submission: User submits encrypted payload [Enc(Order, EnclavePubKey)].
+2. Enclave Ingestion: Enclave decrypts order inside hardware-isolated memory.
+3. State Verification: Business logic checks account balance without leaking amounts.
+4. Settlement Commitment: Enclave produces:
+   a) Plaintext zero-knowledge state proof or signed state transition.
+   b) Encrypted balance updates for authorized counterparties.
+5. On-Chain Finality: DLT consensus commits the transition without validators ever seeing trade details.
+```
+
+---
+
+## 3. Reference Architecture: Institutional Enclave-Backed Validator
+
+The following diagram details the production integration of an AWS Nitro Enclave signer with an isolated Hyperledger Besu validator:
+
+```mermaid
+graph TB
+    subgraph Enterprise Cloud Account [AWS Production VPC]
+        subgraph Parent EC2 Instance [c6i.2xlarge - Consensus Host]
+            BesuConsensus[Hyperledger Besu Node<br/>QBFT Consensus Client<br/>No Validator Keys]
+            VsockProxy[nitro-cli vsock proxy<br/>Port 5000 Bridge]
+        end
+
+        subgraph Nitro Enclave Boundary [Isolated Silicon Enclave]
+            EnclaveApp[Enclave Signer Engine<br/>EIP-3076 Slashing Protection]
+            AttestationClient[Attestation Engine<br/>PCR 0/1/2 Verification]
+            EphemeralStore[In-Memory Sealed Key Store<br/>Zero Disk Persistence]
+        end
+
+        subgraph External Security Services [Enterprise Core]
+            EnterpriseKMS[AWS KMS / CloudHSM<br/>Key Release Policy tied to PCRs]
+            SIEMCollector[SOC SIEM Log Shipper<br/>Vsock Audit Collector]
+        end
+    end
+
+    BesuConsensus <-->|Local IPC / HTTP| VsockProxy
+    VsockProxy <==>|AF_VSOCK Port 5000| EnclaveApp
+    EnclaveApp <--> AttestationClient
+    EnclaveApp <--> EphemeralStore
+
+    AttestationClient -.->|PCR-Restricted KMS Decrypt| EnterpriseKMS
+    EnclaveApp -.->|Signed Audit Records| SIEMCollector
+
+    classDef enclave fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class EnclaveApp,AttestationClient,EphemeralStore enclave;
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-33.1** | **Host Hypervisor RAM Dump Attack** | Rogue cloud operator dumps physical host memory, stealing private validator keys or MPC key shares. | Enforce AWS Nitro Enclaves / AMD SEV-SNP memory encryption; keys exist only in hardware-encrypted enclave RAM. | DORA Art. 9 (Microsegmentation); NIST SP 800-193 |
+| **TH-33.2** | **Code Tampering in Enclave Image** | Malicious insider modifies the signing daemon code before enclave build to log signatures or bypass rules. | Enforce strict PCR 0 remote attestation on KMS key release policies; any code modification alters the hash and halts key release. | ISO/IEC 27001 A.8.28; CCSS Level 3 |
+| **TH-33.3** | **Enclave Man-in-the-Middle on Vsock** | Attacker on parent host intercepts vsock communication to alter proposed block headers or inject fake signing requests. | Enforce internal mTLS over vsock with ephemeral key generation attested during initialization handshake. | DORA Art. 13; NIST SP 800-52 |
+| **TH-33.4** | **Replay Attack on Attestation Document** | Adversary captures an earlier legitimate attestation document to fraudulently request key release. | KMS enforces cryptographic nonce binding; attestation documents must contain fresh challenge nonces issued by KMS. | NIST SP 800-57 Part 1; CCSS 1.05 |
+| **TH-33.5** | **Microarchitectural Side-Channel Siphoning** | Attacker executes Spectre/Meltdown or speculative execution cache timing attacks against shared CPU cores. | Allocate dedicated CPU threads (no hyperthreading core sharing) to enclaves; enable core isolation and cache partition flags. | CIS Benchmark Level 2; ISO/IEC 27001 A.8.20 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Verify these Confidential Computing and TEE controls during architectural audits:
+
+- [ ] **Hardware Enclave Isolation:** Are validator signing keys isolated inside hardware TEEs (AWS Nitro, Intel SGX/TDX, AMD SEV-SNP) with zero disk persistence?
+- [ ] **PCR-Restricted Key Release:** Does the enterprise KMS / HSM enforce cryptographic remote attestation policies verifying PCR 0, PCR 1, and PCR 2 before unsealing signing keys?
+- [ ] **Zero Network Stack in Enclaves:** Is the enclave configured with zero external network interfaces, restricting all host communication strictly to `AF_VSOCK`?
+- [ ] **Nonce-Bound Attestation Challenges:** Do all attestation document requests incorporate cryptographic nonces provided by the KMS to prevent replay attacks?
+- [ ] **Dedicated Hardware Threads:** Are enclave CPU cores assigned dedicated physical cores without sharing hyperthreaded siblings with untrusted host processes?
+- [ ] **Reproducible Enclave Builds:** Is the Enclave Image File (EIF) built using deterministic, reproducible CI/CD pipelines to guarantee verifiable PCR 0 hashes?

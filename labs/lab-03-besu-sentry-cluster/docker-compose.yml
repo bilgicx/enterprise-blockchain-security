@@ -1,0 +1,171 @@
+version: '3.8'
+
+services:
+  # ==============================================================================
+  # DMZ SENTRY NODES (Dual-Homed: P2P Transit DMZ <-> Validator Subnet)
+  # ==============================================================================
+  sentry-1:
+    image: hyperledger/besu:24.1.0
+    container_name: sentry-1
+    restart: unless-stopped
+    networks:
+      - sentry-dmz
+      - validator-net
+    ports:
+      - "30303:30303/tcp"
+      - "30303:30303/udp"
+    environment:
+      - BESU_LOGGING=INFO
+    command:
+      - --network=dev
+      - --p2p-enabled=true
+      - --p2p-host=sentry-1
+      - --p2p-port=30303
+      - --discovery-enabled=false
+      - --permissions-nodes-config-file=/opt/besu/permissions_config.toml
+      - --data-path=/opt/besu/data
+    volumes:
+      - ./genesis.json:/opt/besu/genesis.json:ro
+      - ./permissions_config.toml:/opt/besu/permissions_config.toml:ro
+
+  sentry-2:
+    image: hyperledger/besu:24.1.0
+    container_name: sentry-2
+    restart: unless-stopped
+    networks:
+      - sentry-dmz
+      - validator-net
+    ports:
+      - "30304:30303/tcp"
+      - "30304:30303/udp"
+    environment:
+      - BESU_LOGGING=INFO
+    command:
+      - --network=dev
+      - --p2p-enabled=true
+      - --p2p-host=sentry-2
+      - --p2p-port=30303
+      - --discovery-enabled=false
+      - --permissions-nodes-config-file=/opt/besu/permissions_config.toml
+      - --data-path=/opt/besu/data
+    volumes:
+      - ./genesis.json:/opt/besu/genesis.json:ro
+      - ./permissions_config.toml:/opt/besu/permissions_config.toml:ro
+
+  # ==============================================================================
+  # DEDICATED READ-ONLY RPC GATEWAY (Client Ingress DMZ)
+  # ==============================================================================
+  rpc-gateway:
+    image: hyperledger/besu:24.1.0
+    container_name: rpc-gateway
+    restart: unless-stopped
+    networks:
+      - client-net
+      - sentry-dmz
+    ports:
+      - "8545:8545"
+    command:
+      - --network=dev
+      - --rpc-http-enabled=true
+      - --rpc-http-host=0.0.0.0
+      - --rpc-http-port=8545
+      - --rpc-http-api=ETH,NET,WEB3
+      - --data-path=/opt/besu/data
+    volumes:
+      - ./genesis.json:/opt/besu/genesis.json:ro
+
+  # ==============================================================================
+  # AIR-GAPPED QBFT VALIDATORS (Private Validator Subnet - ZERO Inbound WAN Access)
+  # ==============================================================================
+  validator-1:
+    image: hyperledger/besu:24.1.0
+    container_name: validator-1
+    restart: unless-stopped
+    networks:
+      - validator-net
+    command:
+      - --network=dev
+      - --genesis-file=/opt/besu/genesis.json
+      - --data-path=/opt/besu/data
+      - --p2p-enabled=true
+      - --discovery-enabled=false
+      - --rpc-http-enabled=false
+      - --rpc-ws-enabled=false
+    volumes:
+      - ./genesis.json:/opt/besu/genesis.json:ro
+      - ./permissions_config.toml:/opt/besu/permissions_config.toml:ro
+
+  validator-2:
+    image: hyperledger/besu:24.1.0
+    container_name: validator-2
+    restart: unless-stopped
+    networks:
+      - validator-net
+    command:
+      - --network=dev
+      - --genesis-file=/opt/besu/genesis.json
+      - --data-path=/opt/besu/data
+      - --p2p-enabled=true
+      - --discovery-enabled=false
+      - --rpc-http-enabled=false
+      - --rpc-ws-enabled=false
+    volumes:
+      - ./genesis.json:/opt/besu/genesis.json:ro
+      - ./permissions_config.toml:/opt/besu/permissions_config.toml:ro
+
+  validator-3:
+    image: hyperledger/besu:24.1.0
+    container_name: validator-3
+    restart: unless-stopped
+    networks:
+      - validator-net
+    command:
+      - --network=dev
+      - --genesis-file=/opt/besu/genesis.json
+      - --data-path=/opt/besu/data
+      - --p2p-enabled=true
+      - --discovery-enabled=false
+      - --rpc-http-enabled=false
+      - --rpc-ws-enabled=false
+    volumes:
+      - ./genesis.json:/opt/besu/genesis.json:ro
+      - ./permissions_config.toml:/opt/besu/permissions_config.toml:ro
+
+  validator-4:
+    image: hyperledger/besu:24.1.0
+    container_name: validator-4
+    restart: unless-stopped
+    networks:
+      - validator-net
+    command:
+      - --network=dev
+      - --genesis-file=/opt/besu/genesis.json
+      - --data-path=/opt/besu/data
+      - --p2p-enabled=true
+      - --discovery-enabled=false
+      - --rpc-http-enabled=false
+      - --rpc-ws-enabled=false
+    volumes:
+      - ./genesis.json:/opt/besu/genesis.json:ro
+      - ./permissions_config.toml:/opt/besu/permissions_config.toml:ro
+
+# ==============================================================================
+# NETWORK MICROSEGMENTATION (DORA Article 9 Microsegmentation Architecture)
+# ==============================================================================
+networks:
+  sentry-dmz:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+  client-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.21.0.0/16
+  validator-net:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.22.0.0/16

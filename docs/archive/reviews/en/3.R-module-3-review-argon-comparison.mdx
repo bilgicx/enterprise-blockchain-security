@@ -1,0 +1,92 @@
+---
+title: "Module 3 Review & Argon Gap Analysis"
+description: "Comparative audit of Module 3 against Argon's original curriculum baseline, detailing architectural enhancements, resolved blind spots, and advanced institutional node security extensions."
+module: 3
+unit: "3.R"
+language: "en"
+---
+
+# Module 3 Review: Argon Gap Analysis & Board Enhancements
+
+## 1. Executive Summary
+
+This review module audits the completed **Module 3 (Secure Infrastructure & Zero-Trust Node Operations)** against Argon's baseline curriculum specification. Convening the **`blockchain-security-board`** across Units 3.1–3.4 revealed that while Argon's outline covered standard node operations and cloud deployment, it treated node infrastructure primarily as traditional web application hosting rather than an **adversarial consensus execution environment**.
+
+Below is the audit of **what we already changed** during authoring (including our companion runnable Lab 3 implementation), followed by **what the Board recommends doing differently** to harden institutional validator clusters against volumetric DDoS, hypervisor memory extraction, and catastrophic equivocation/slashing.
+
+---
+
+## 2. Delta Matrix: Argon Baseline vs. Implemented Board Architecture
+
+| Unit | Argon Original Scope | Identified Blindspot in Argon Baseline | What We Did Differently (Implemented Changes) |
+| :--- | :--- | :--- | :--- |
+| **Unit 3.1: Node Isolation & Sentry Topologies** | Sentry node concept, validator node isolation, and basic firewall rules. | Treated validator and RPC as colocated processes; failed to address JSON-RPC DoS halting QBFT consensus or P2P RLP parser zero-days compromising keys. | Formalized the **4 Enterprise Node Archetypes**; placed validators in **air-gapped subnets (`internal: true`)** with outbound-only P2P tunnels to dual-homed sentries; decoupled signing keys into external **Web3Signer daemons**. |
+| **Unit 3.2: Zero-Trust P2P & eBPF Telemetry** | WireGuard/mTLS VPN, static node peering, and Prometheus metrics. | Static peering alone fails against compromised peer spoofing; metrics monitoring lacks real-time kernel-level process and network enforcement. | Implemented **Double-Envelope mTLS 1.3**; deployed **Tetragon eBPF kernel tracing** with automated in-kernel `SIGKILL` on unauthorized socket calls; mandated **TPM 2.0 PCR sealing** for host boot integrity. |
+| **Unit 3.3: Confidential Computing & TEEs** | Cloud hosting (AWS/GCP/Azure) and basic VM disk encryption. | Standard disk encryption fails against privileged hypervisor administrators, rogue cloud engineers, or RAM dump exploits. | Integrated **AWS Nitro Enclaves**, **Intel SGX/TDX**, and **AMD SEV-SNP**; enforced **Cryptographic Remote Attestation (PCR 0/1/2)** where KMS releases signing keys only to verified silicon enclaves. |
+| **Unit 3.4: HA, DR & Slashing Protection** | Active-passive failover, multi-region backup, and snapshot recovery. | Standard active-passive clustering (K8s/Corosync) triggers **fatal double-signing (equivocation)** during transient network splits, permanently slashing validators. | Banned uncoordinated failover; instituted the **Three-Tier Slashing Lock (Consul Raft + EIP-3076 + Hardware Monotonic Counter Supremacy)**; mandated the **Safety Wait Window Rule ($T_{\text{wait}} \ge 2 \times T_{\text{round}}$)**. |
+
+---
+
+## 3. Board Critique: What Else Should We Do Differently?
+
+Upon evaluating Module 3 against advanced nation-state threat models and cross-regional banking requirements, the Advisory Board identified **four structural extensions**:
+
+```mermaid
+graph TD
+    subgraph Gap 1: Memory-Safe Sentry
+        RUST[P2P Parser Zero-Days<br/>Memory-Safe Rust Sentry Pre-Filtering]
+    end
+    subgraph Gap 2: BGP Route Leaks
+        BGP[BGP Route Hijacking<br/>Autonomous System RPKI & Route Flap Damping]
+    end
+    subgraph Gap 3: Runtime Attestation
+        ATTEST[Periodic TEE Re-Attestation<br/>Hourly Enclave State Verification]
+    end
+    subgraph Gap 4: Hardware Monotonic Supremacy
+        MONO[HSM Monotonic Supremacy<br/>Physical Silicon Rejection of Stale Heights]
+    end
+
+    RUST & BGP & ATTEST & MONO --> Hardened[Module 3.R Advanced Node Hardening]
+```
+
+### 3.1 Memory-Safe P2P Pre-Filtering on Sentry Proxies
+* **Why Argon's Baseline Falls Short:** Sentry nodes running Java/Go clients (Besu/Geth) parse complex RLP and devp2p framing. If a memory corruption zero-day or deserialization gadget exists in the client P2P stack, sentries can be compromised.
+* **What We Do Differently:**
+  - Deploy a lightweight, memory-safe Rust pre-proxy (e.g., in front of Besu sentries) that validates framing, enforces protocol state transitions, and drops malformed packets before passing them to the consensus engine.
+
+### 3.2 BGP Route Hijacking & Prefix Anomaly Defense
+* **Why Argon's Baseline Falls Short:** Unit 3.2 secures P2P transport with mTLS, but if a rogue autonomous system hijacks BGP routes for consortium IPs, validators become isolated from peers, causing liveness failure.
+* **What We Do Differently:**
+  - Mandate **RPKI (Resource Public Key Infrastructure) Route Origin Validation (ROV)** and **BGP Route Flap Damping** at the perimeter data center edge to immediately reject unauthorized route advertisements.
+
+### 3.3 Periodic Runtime TEE Re-Attestation
+* **Why Argon's Baseline Falls Short:** Unit 3.3 performs remote attestation at boot time. If an adversary compromises memory during runtime or pauses the VM, the initial attestation remains valid.
+* **What We Do Differently:**
+  - Enforce **Hourly Runtime Re-Attestation Sweeps**: The KMS challenges the enclave hourly with a fresh nonce. If the enclave fails to return a valid silicon attestation document within 5 seconds, the KMS revokes encryption tokens and the enclave zeroizes its in-memory keys.
+
+### 3.4 Hardware Monotonic Counter Supremacy Rule
+* **Why Argon's Baseline Falls Short:** In a split-brain failover, if the slashing database software replica is out-of-sync, software locks can permit double signing.
+* **What We Do Differently:**
+  - Institutionalize the **Hardware Monotonic Counter Supremacy Rule**: The FIPS 140-3 HSM or Nitro Enclave silicon monotonic counter is the ultimate source of truth. Software cannot override the silicon counter; any signing request at height $H \le \text{Counter}_{\text{HW}}$ is physically rejected at the hardware layer.
+
+---
+
+## 4. Supplemental Threat & Control Additions (Module 3.R)
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-3R.1** | **BGP Prefix Hijack of Consortium Sentry IPs** | Rogue transit AS advertises bank IP prefixes, blackholing block propagation and forcing missed validator rounds. | Enforce RPKI Route Origin Authorization (ROA) and multi-homed BGP peering across diverse Tier-1 transit providers. | NIST SP 800-54; ISO/IEC 27001 A.8.20 |
+| **TH-3R.2** | **Runtime TEE Memory Freezing** | Attacker suspends enclave VM and uses hypervisor debugging to inspect registers. | Enforce periodic hourly re-attestation nonces; configure TEE memory watchdog to trigger auto-zeroization on VM pause. | NIST SP 800-193; CCSS Level 3 |
+| **TH-3R.3** | **P2P Deserialization Exploit on Sentry** | Malicious peer sends malformed devp2p payload exploiting client RLP parser vulnerability. | Deploy memory-safe Rust pre-filtering proxies at DMZ perimeter to sanitize devp2p framing. | ISO/IEC 27001 A.8.28; DORA Art. 9 |
+| **TH-3R.4** | **Replication Lag Double-Sign in DR Failover** | Slashing database replica lag causes standby signer to sign height already proposed by primary. | Bind signing authorization strictly to hardware monotonic counters inside HSMs, bypassing software replication state. | DORA Art. 11; CPMI-IOSCO Principle 17 |
+
+---
+
+## 5. Updated Module 3 Master Sign-Off Checklist
+
+In addition to the checklists in Units 3.1–3.4, verify these four advanced controls:
+
+- [ ] **BGP RPKI ROV Enforcement:** Are consortium sentry public IP announcements protected by RPKI Route Origin Authorizations at Tier-1 transit routers?
+- [ ] **Periodic Runtime Enclave Re-Attestation:** Does the KMS execute hourly attestation challenge-response sweeps against the enclave signer, revoking keys if attestation is missing?
+- [ ] **Hardware Monotonic Counter Supremacy:** Is consensus block signing unconditionally gated by an internal HSM monotonic counter that refuses decrementing?
+- [ ] **Memory-Safe P2P Pre-Scrubbing:** Does the perimeter ingress stack deploy memory-safe proxies to inspect and validate devp2p framing before reaching core nodes?
