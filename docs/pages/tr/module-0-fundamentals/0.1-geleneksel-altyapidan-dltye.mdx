@@ -1,0 +1,147 @@
+---
+title: "Ünite 0.1: Geleneksel Finansal Altyapıdan DLT'ye Geçiş"
+description: "Muhabir bankacılık, Nostro/Vostro hesap yapılarının dekonstrüksiyonu ve kurumsal dağıtık defterlerde atomik DvP/PvP mutabakat mimarisi."
+module: 0
+unit: "0.1"
+language: "tr"
+---
+
+# Ünite 0.1: Geleneksel Finansal Altyapıdan DLT'ye Geçiş
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+On yıllardır uluslararası bankalararası takas ve toptan finansal piyasalar, çok katmanlı ve parçalı bir muhabir bankacılık (correspondent banking) ağı üzerinden işletilmektedir. Bu geleneksel modelde **finansal mesajlaşma** (SWIFT MT/MX ISO 20022 aracılığıyla) ile **bakiye mutabakatı (settlement)** birbirinden tamamen ayrılmıştır.
+
+Banka A, sınır ötesindeki Banka B'ye fon aktardığında veya menkul kıymet teslim ettiğinde:
+- Ödeme talimatı, asenkron mesajlaşma ağları üzerinden aracı muhabir bankalar zincirini dolaşır.
+- Gerçek bakiye değişimleri, ikili **Nostro** ("sizdeki paramız") ve **Vostro** ("bizdeki paranız") hesap kayıtları üzerinden gerçekleştirilir.
+- Nihai mutabakat çoğunlukla **T+1** veya **T+2** gün döngüsünde, Merkezi Karşı Taraflar (CCP) veya Merkez Bankası Gerçek Zamanlı Brüt Mutabakat (RTGS) sistemleri aracılığıyla tamamlanır.
+
+Bu yapısal ayrışma, finansal sistemde çok kritik riskler doğurur:
+1. **Anapara / Mutabakat Riski (Herstatt Riski):** Taraflardan birinin varlığı veya dövizi teslim etmesine rağmen, iflas eden karşı tarafın karşılık bacağını teslim edememesi riski.
+2. **Kilitli Likidite (Trapped Liquidity):** Küresel bankaların gün içi likiditeyi garanti altına almak için dünya çapındaki Nostro hesaplarında milyarlarca dolarlık ön fonlama (pre-funding) tamponu tutmak zorunda kalması.
+3. **Mutabakat (Reconciliation) Yükü ve Operasyonel Maliyet:** Birbirinden bağımsız defterler arasındaki tutarsızlıkların gün sonu manuel incelemeler, kayıt düzeltmeleri ve karmaşık muhasebe süreçleri gerektirmesi.
+
+Kurumsal Dağıtık Defter Teknolojisi (Enterprise DLT), **iletişim katmanı ile bakiye mutabakatını tek bir atomik durum geçişinde (atomic state transition) birleştirerek** bu paradigmayı temelden dönüştürür. Atomik Teslimat Karşılığı Ödeme (Delivery versus Payment - DvP) ve Ödeme Karşılığı Ödeme (Payment versus Payment - PvP) sayesinde iki bacak aynı anda gerçekleşir: Ya her iki transfer geri dönülemez şekilde tamamlanır ya da işlem bütünüyle iptal edilir (revert).
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 Geleneksel Bankacılık Tesisatı: Nostro, Vostro ve Asenkron Mutabakat
+
+Geleneksel bankacılıkta tek bir küresel merkezi defter bulunmaz. Örneğin, ING (Amsterdam) Tokyo'daki bir bankayla ticari bir mutabakat gerçekleştirmek istediğinde:
+1. ING, doğrudan Japon bankasının merkez bankasındaki hesabından çekim yapamaz.
+2. ING, ABD veya Avrupa'daki muhabir bankasına SWIFT MT103 veya pacs.008 mesajıyla talimat verir.
+3. Muhabir banka, ING'nin Nostro defterini ve karşı tarafın Vostro defterini günceller.
+4. Gün sonunda net borç ve alacaklar takas merkezleri (Euroclear, DTCC, CLS gibi) üzerinden brütleştirilerek veya netleştirilerek kapatılır.
+
+```text
+[Banka A] --(SWIFT MT103 Mesajı)--> [Muhabir Banka] --(Gün Sonu Netleştirme)--> [Takas Merkezi / CCP]
+    |                                      |                                                |
+(Müşteri Hesabını                     (Nostro/Vostro                                  (T+1 / T+2
+ Borçlandırır)                        Kayıtlarını Günceller)                         Nihai Mutabakat)
+```
+
+Mesajlaşmanın mutabakattan saatler veya günler önce gerçekleşmesi nedeniyle finansal kurumlar ciddi ikame maliyeti riski (replacement cost risk), likidite maliyeti ve karşı taraf kredi riski taşır.
+
+---
+
+### 2.2 Atomik Mutabakat Mekaniği: DvP ve PvP
+
+Atomik mutabakat, menkul kıymetin veya dijital varlığın transferi ile fon transferinin birbirine matematiksel ve koşullu olarak bağlanmasıdır.
+
+Ödemeler ve Piyasa Altyapıları Komitesi (CPMI-IOSCO), kurumsal DLT mimarilerine doğrudan eşlenen 3 temel DvP modeli tanımlar:
+
+| CPMI-IOSCO Modeli | Geleneksel Finans Uygulaması | Kurumsal DLT Karşılığı | Güvenlik ve Likidite Karakteristiği |
+| :--- | :--- | :--- | :--- |
+| **Model 1 (Brüt-Brüt)** | Hem varlık hem nakit bacağının gerçek zamanlı brüt mutabakatı. | Tek bir akıllı kontrat işlemi içinde her iki token kaydının eşzamanlı atomik durum güncellemesi. | **Sıfır anapara riski.** Her işlem bacağı için anlık tam likidite gerektirir. |
+| **Model 2 (Brüt-Net)** | Varlık transferlerinin gün boyu brüt, nakit bacağının gün sonunda net olarak mutabakatı. | Varlık tokenlarının zincir üzerinde anlık atomik kilitlenmesi, nakit bacağının akıllı kontrat emanetinde periyodik netleştirilmesi. | Orta seviye likidite verimliliği. Nakit netleştirme aralığında iflası önlemek için teminatlı emanet (escrow) gerektirir. |
+| **Model 3 (Net-Net)** | Belirli periyotlarda hem varlık hem nakit yükümlülüklerinin toplu net mutabakatı. | Periyodik toplu açık artırma (batch auction) kontratının çok taraflı netleştirilmiş durum güncellemesi. | En yüksek likidite verimliliği; ancak işlem sıralama ve hata izolasyonunda yüksek mimari karmaşıklık. |
+
+#### Tek Defter DvP vs. Zincirler Arası Atomik Takaslar
+
+1. **Tek Defter DvP (Model 1 - Hedef Mimari):**
+   Hem tokenize nakit bacağı (Tokenized Deposit veya Wholesale CBDC) hem de tokenize menkul kıymet bacağı aynı izinli defterde (veya Canton Network gibi birleşik alt ağ yapısında) yer aldığında atomiklik sanal makine ve konsensüs durum geçişi seviyesinde garanti edilir:
+   $$\text{Durum}_{t+1} = f(\text{Durum}_t, \text{İşlem}_{\text{DvP}})$$
+   Eğer nakit transferi başarısız olursa (yetersiz bakiye, yaptırım engeli veya geçersiz imza), akıllı kontrat işlemi tamamen geri döner (revert), varlık bakiye kayıtları hiç değişmemiş gibi kalır.
+
+2. **Zincirler Arası DvP (HTLC vs. Noter/Relayer Doğrulamalı Emanet):**
+   Varlık DLT A Ağında, nakit bacağı ise DLT B Ağında (veya API ile geleneksel RTGS'de) olduğunda:
+   - **Hash Time-Locked Contracts (HTLC):** Ortak bir gizli anahtar $S$ ve bunun özeti $H = \text{SHA256}(S)$ kullanılır. Taraflar varlıkları her iki zincirde $H$ ile kilitler ve zaman aşımı limitleri ($T_1 > T_2$) koyar. $S$ anahtarının B ağında açığa çıkması, A ağındaki fonları otomatik çözer.
+     *Kurumsal Kısıt:* Zaman aşımı saldırılarına (griefing), front-running riskine ve zaman farkı nedeniyle bir tarafın anahtarı öğrenip diğerinin süreyi kaçırması riskine açıktır.
+   - **Relayer / Noter Doğrulamalı Atomik Taahhüt:** İzinli bir konsorsiyum noter kümesi veya şifreleme motoru (Chainlink CCIP vb.), her iki ağdaki yürütme kanıtlarını doğrulayarak eşik imzalı (threshold signature) atomik onay üretir.
+
+---
+
+### 2.3 Mutabakat Kesinliği: Olasılıksal vs. Deterministik
+
+Finansal regülasyonlarda mutabakat kesinliği (Settlement Finality), bir işlemin geri dönülemez, koşulsuz hale geldiği ve iflas masası taleplerinden korunduğu anı ifade eder.
+
+```text
+Konsensüs Kesinlik Modelleri:
+├── Olasılıksal (Probabilistic - PoW / Standart PoS)
+│   └── Çatallanma (fork) mümkündür; kesinlik blok derinliği arttıkça %100'e asimptotik yaklaşır.
+│   └── Toptan bankacılık için KABUL EDİLEMEZ (SFD yönergelerine aykırıdır).
+└── Deterministik (BFT / QBFT / IBFT 2.0 / Canton / Corda Notary)
+    └── Sıfır çatallanma toleransı; blok onaylandığı veya noter imzaladığı anda anında kesinlik.
+    └── Toptan finansal sistemler için ZORUNLUDUR.
+```
+
+* **Hukuki Kesinlik:** **AB Mutabakat Kesinliği Direktifi (Directive 98/26/EC - SFD)** gibi yasal çerçevelerle belirlenir. SFD kapsamında yetkili bir sisteme girilen transfer emirleri, katılımcı hakkında iflas davası açılsa dahi geçerlidir ve geri alınamaz.
+* **Teknik Kesinlik:** Durum geçişinin matematiksel olarak yeniden düzenlenemeyeceği (re-org yapılamayacağı) garantisidir. Kurumsal DLT mimarileri, yetkili onaylayıcıların (validators) çoğunluk imzasıyla blok kapattığı **deterministik konsensüs motorlarını (QBFT veya Raft)** kullanmak zorundadır.
+
+---
+
+## 3. Hedef Referans Mimari ve Veri Akışı (Reference Architecture)
+
+Aşağıdaki şema, geleneksel muhabir bankacılık ile kurumsal DLT atomik DvP mutabakatını karşılaştırmaktadır:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    rect rgb(240, 243, 246)
+    Note over Banka A, Takas: Geleneksel Muhabir Modeli (T+1 / T+2 Çok Adımlı)
+    Banka A->>Banka B: SWIFT pacs.008 (Ödeme Talimatı)
+    Banka A->>Muhabir Banka: Müşteri Hesabı Borçlandır / Nostro Fonla
+    Muhabir Banka->>Takas: Gün Sonu Toplu Netleştirme için Gönder
+    Takas-->>Banka B: Net Mutabakat Onayı (T+1 / T+2)
+    Note over Banka A, Banka B: Anapara ve Karşı Taraf Risk Penceresi (Saatler - Günler)
+    end
+
+    rect rgb(235, 247, 238)
+    Note over Banka A, Banka B: Kurumsal DLT Atomik Mutabakat (T+0 Anlık Kesinlik)
+    Banka A->>DvP Kontratı: Tokenize Nakit Emanetini Onayla (Çoklu İmza)
+    Banka B->>DvP Kontratı: Menkul Kıymet Token Emanetini Onayla
+    DvP Kontratı->>Uyum Motoru: Mutabakat Öncesi Yaptırım ve Beyaz Liste Kontrolü
+    Uyum Motoru-->>DvP Kontratı: Uyum Kanıtı Onaylandı
+    DvP Kontratı->>Konsensüs Katmanı: Atomik Takas Gerçekleştir (Tek Durum Geçişi)
+    Konsensüs Katmanı-->>Banka A: Menkul Kıymet Teslim Edildi (Nihai)
+    Konsensüs Katmanı-->>Banka B: Nakit Hesaba Geçti (Nihai)
+    end
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Kontrol Mekanizması | Regülasyon Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-01.1** | **Bacak Eşzamansızlığı (Çapraz Zincir Atomik Başarısızlık)** | Nakit bacağı B ağında çalışır ancak varlık transferi A ağında ağ kopması veya gaz tükenmesiyle başarısız olur. Karşı taraf tam anapara kaybına uğrar. | İki aşamalı taahhüt (2PC) durum doğrulaması ve deterministik kriptografik zaman aşımı kilitleri. Ham HTLC yerine eşik noter onayı kullanılması. | DORA Madde 9 (Koruma ve Önleme); CPMI-IOSCO PFMI Prensip 8 |
+| **TH-01.2** | **Blok Zincir Çatallanması / Mutabakat İptali (Re-org)** | Olasılıksal ağda yaşanan zincir çatallanması, mutabakatın gerçekleştiği bloğu siler; muhasebe kayıtları ile defter arasında açık oluşur. | Sıfır çatallanma garantili Bizans Hata Toleranslı (BFT/QBFT) konsensüs zorunluluğu. Çekirdek bankacılığa bildirim öncesi kriptografik kesinlik sertifikası aranması. | AB Mutabakat Kesinliği Direktifi (98/26/EC); ISO 27001 A.8.24 |
+| **TH-01.3** | **Mutabakat Öncesi Likidite Kilitleme Saldırısı (Griefing)** | Kötü niyetli aktör, karşı bacağı tamamlamayarak karşı tarafın likiditesini DvP emanet kontratında saatlerce kilitler ve likidite krizi yaratır. | Katı parametreli zaman kilitleri ve taahhüdünü yerine getirmeyen tarafa cezai kesinti (slashing / penalty bond) uygulayan akıllı kontratlar. | DORA Madde 10 (Anomali Tespiti); BCBS Likidite Riski Çerçevesi |
+| **TH-01.4** | **Çekirdek Bankacılık Asenkron Senkronizasyon Kopması** | DLT üzerinde DvP anında tamamlanır ancak bankanın iç Core Banking sistemi mesaj kuyruğundaki kayıp nedeniyle bakiyeyi güncelleyemez. | Core Banking ile DLT relayer arasında işlem hash'i ile eşleşen idempotent transactional outbox deseni uygulanması. | ISO/IEC 27001 A.8.15 (Günlük Kaydı); DORA Madde 11 (Müdahale ve Kurtarma) |
+| **TH-01.5** | **MEV / Mutabakatı Öne Geçirme (Front-Running)** | Onaylayıcı veya harici gözlemci mempool'daki bekleyen DvP işlemini görerek piyasa fiyatını manipüle eder veya emrin önüne kendi işlemini koyar. | Özel eşler arası işlem havuzları (private mempools), eşik şifrelemeli işlem gönderimi (Threshold Encryption) veya mempool'suz ağlar (Canton / Corda). | MiCA Piyasa Kötüye Kullanımı Hükümleri; NIST CSF PR.DS-1 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Tasarım onay (Design Sign-off) toplantılarında DLT mutabakat projelerini incelerken bu kontrol listesini uygulayın:
+
+- [ ] **Konsensüs Determinizmi:** Defter altyapısı, sıfır çatallanma ile anlık kesinlik sunan deterministik bir konsensüs algoritması (QBFT, IBFT 2.0, Raft vb.) kullanıyor mu?
+- [ ] **Hukuki Kesinlik Uyumu:** Hukuk ekibi, işlem onayının AB Mutabakat Kesinliği Direktifi (98/26/EC) veya ilgili ulusal mevzuat kapsamında nihai ve bağlayıcı olduğunu doğruladı mı?
+- [ ] **Atomik İptal (Atomic Abort) Garantisi:** Herhangi bir koşul (uyum engeli, yetki eksikliği, bakiye yetersizliği) sağlanmadığında işlemin hiçbir teminatı rehin bırakmadan tek adımda tamamen iptal edildiği doğrulandı mı?
+- [ ] **Zaman Kilidi Güvenlik Sınırları:** Çapraz ağ veya emanet tabanlı DvP işlemlerinde zaman aşımı parametreleri ($T_{\text{timeout}}$), piyasa dalgalanma riskine ve anlaşmazlık çözümüne uygun kalibre edildi mi?
+- [ ] **İdempotent Çekirdek Bankacılık Entegrasyonu:** Olay dinleyici servisler (event listeners), mükerrer bakiye yüklemesini önlemek için işlem özeti deduplication ve outbox kayıtlarına sahip mi?
+- [ ] **Mempool Gizliliği:** Toptan mutabakat işlemlerinin önceden sızdırılmasını veya MEV manipülasyonunu engellemek için genel mempool kullanımından kaçınıldı mı?
