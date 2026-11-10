@@ -1,0 +1,92 @@
+---
+title: "Modül 6 İncelemesi ve Argon Boşluk Analizi"
+description: "Modül 6'nın Argon'un orijinal müfredat temeline göre karşılaştırmalı denetimi, mimari geliştirmeler, çözülen kör noktalar ve kurumsal SecOps uzantıları."
+module: 6
+unit: "6.R"
+language: "tr"
+---
+
+# Modül 6 İncelemesi: Argon Boşluk Analizi ve Kurul Geliştirmeleri
+
+## 1. Yönetici Özeti
+
+Bu inceleme modülü, tamamlanan **Modül 6'yı (SecOps, İzleme ve Olay Müdahalesi)** Argon'un temel müfredat şartnamesine göre denetler. **`blockchain-security-board`** uzmanlar heyetinin Ünite 6.1–6.4 genelindeki değerlendirmesi; Argon'un genel SecOps araçlarını (Grafana, uyarılar, müdahale planları, KYT) sıralamasına rağmen, blokzincir operasyonlarını geleneksel bulut uygulama izlemesi olarak gördüğünü ve **blok seviyesinde makine hızında müdahale gerektiren hasmane mücadele ortamını** göz ardı ettiğini ortaya koymuştur.
+
+Aşağıda, yazım sürecinde **zaten değiştirdiğimiz** unsurların denetimi (çalıştırılabilir Laboratuvar 6 doğrulamamız dahil) ve ardından Kurul'un kurumsal SOC birimlerini makine hızındaki istismarlara, sınır ötesi varlık kaçırma operasyonlarına ve DORA Madde 17 ihlallerine karşı korumak için **farklı yapılmasını önerdiği** mimari adımlar sunulmuştur.
+
+---
+
+## 2. Fark Matrisi: Argon Temeli vs. Uygulanan Kurul Mimarisi
+
+| Ünite | Argon Orijinal Kapsamı | Argon Temelindeki Kör Nokta | Farklı Yaptığımız Şeyler (Uygulanan Değişiklikler) |
+| :--- | :--- | :--- | :--- |
+| **Ünite 6.1: Birleşik SIEM Telemetrisi** | Düğüm CPU/bellek panelleri, temel Grafana alarmları ve blok gezgini indekslemesi. | Standart EDR zincir üstü kasa boşaltılırken hiçbir anomali görmez; blok gezginleri çekirdek seviyesindeki soket çağrılarını izleyemez. | **4 Katmanlı Telemetri Yığını** (eBPF çekirdek, P2P konsensüs, FIPS HSM syslog, zincir üstü ABI olayları) kuruldu; **Elastic Common Schema (ECS)** formatına çevrildi; **Sigma tespit kuralları** yazıldı. |
+| **Ünite 6.2: İşlem Öncesi KYT ve Emanetler** | Gelen yatırımlarda işlem sonrası uyumluluk taraması. | İşlem sonrası tarama OFAC/AB yaptırımları altında kusursuz hukuki sorumluluk yaratır ve banka bilançosunu kirletir. | MPC imzası öncesi **İşlem Öncesi KYT kapısı** kuruldu; şifreli TRISA üzerinden **FATF Seyahat Kuralı (IVMS101)** entegre edildi; **İki Aşamalı Akıllı Sözleşme Uyum Emanetleri** modellendi. |
+| **Ünite 6.3: Otomasyonlu Devre Kesiciler** | Yönetici tarafından elle çağrılan basit OpenZeppelin `Pausable` kontratı. | İnsan tepki süresi (15–30 dk) 8 saniyelik reentrancy saldırılarına karşı yetersizdir; global kilitlenme tasfiye krizlerine yol açar. | Otonom nöbetçi botlu (Forta) **ERC-7265 Devre Kesiciler** uygulandı; **Cerrahi Asimetrik Duraklatma** tasarlandı; **İki Kademeli Flaş Dondurma Yönetişimi** (30 dk oto-erime vs. soğuk çoklu imza) kuruldu. |
+| **Ünite 6.4: Olay Müdahale ve Adli Bilişim** | Genel olay kontrol listeleri ve olay sonrası rapor şablonu. | Panik anında sunucuyu yeniden başlatmak uçucu RAM delillerini siler; yasal sürelerin kaçırılması ağır cezalar doğurur. | **6 Aşamalı DLT Olay Müdahale Yaşam Döngüsü** kuruldu; canlı RAM için **LiME Sıfır Yeniden Başlatma Kuralı** zorunlu kılındı; otomatik **DORA Madde 17 Bildirim planları (< 4 saat SLA)** ve tatbikatlar uygulandı. |
+
+---
+
+## 3. Kurul Eleştirisi: Başka Neleri Farklı Yapmalıyız?
+
+Modül 6'nın gelişmiş tehdit vektörleri ışığında incelenmesi sonucunda Danışma Kurulu **dört yapısal genişletme** belirlemiştir:
+
+```mermaid
+graph TD
+    subgraph 1. Boşluk: Gölge Yürütme
+        SIM[Sıfır Gün Mempool Kaçırma<br/>İşlem Öncesi Simülasyon ve Gölge Çatallama]
+    end
+    subgraph 2. Boşluk: VASP İptali
+        OCSP[Ele Geçirilmiş Karşı VASP<br/>Otomatik VASP Sertifika İptali ve CRL Doğrulama]
+    end
+    subgraph 3. Boşluk: Mikro-Quorum
+        MICRO[Gece Yarısı Quorum Gecikmesi<br/>Flaş Dondurmayı 6 Saat Uzatan Bölgesel Mikro-Quorum]
+    end
+    subgraph 4. Boşluk: Formal Temizleme
+        ERAD[Eksik Zafiyet Giderme Riski<br/>Sembolik Testlerle Matematiksel Temizleme Kanıtı]
+    end
+
+    SIM & OCSP & MICRO & ERAD --> Hardened[Modül 6.R İleri Düzey SecOps Sıkılaştırma]
+```
+
+### 3.1 İşlem Öncesi Simülasyon ve Gölge Yürütme
+* **Argon Temeli Neden Yetersiz Kaldı:** Ünite 6.1 işlemleri genel mempool'a girdikten sonra inceler. Gelişmiş saldırganlar ve MEV arayıcıları özel röleler (Flashbots) kullanarak genel mempool izlemesini tamamen by-pass eder.
+* **Farklı Yaptığımız Şey:**
+  - **Gölge Çatal Yürütmesi (Shadow Fork Execution)**: SOC, yüksek değerli işlemleri ağa yayınlamadan önce yerel sanal bir çatalla simüle eder; işlemin kurumsal değişmezleri bozmayacağını önceden doğrular.
+
+### 3.2 Karşı VASP Sertifikalarının Otomatik İptali (OCSP / CRL Doğrulaması)
+* **Argon Temeli Neden Yetersiz Kaldı:** Ünite 6.2 statik Seyahat Kuralı beyaz listelerine dayanır. Karşı VASP'ın anahtarları çalınırsa saldırgan sahte IVMS101 kimlikleri imzalayabilir.
+* **Farklı Yaptığımız Şey:**
+  - **Gerçek Zamanlı OCSP ve CRL Denetimi**: Seyahat Kuralı motoru her işlemde karşı VASP'ın X.509 sertifika durumunu kök makamdan sorgular; iptal edilmiş VASP'lar anında engellenir.
+
+### 3.3 Flaş Dondurma Süresini Uzatmak İçin Bölgesel 2-of-3 Mikro-Quorum'lar
+* **Argon Temeli Neden Yetersiz Kaldı:** Ünite 6.3 3-of-5 soğuk çoklu imza devreye girmezse 1. Kademe dondurmayı 30 dakika sonra kaldırır. Gece 03:00'te farklı saat dilimlerindeki yöneticileri 30 dakikada toplamak zor olabilir.
+* **Farklı Yaptığımız Şey:**
+  - **Bölgesel Mikro-Quorum Modeli**: Nöbetçi bölgesel operasyon ekibi (2-of-3 yerel görevli), derinlemesine inceleme için yumuşak dondurmayı tek seferlik 6 saat uzatma yetkisine sahip olur.
+
+### 3.4 Sözleşmeyi Açmadan Önce Matematiksel Zafiyet Giderme Kanıtı
+* **Argon Temeli Neden Yetersiz Kaldı:** Ünite 6.4 yama uygulandıktan sonra sözleşmeyi tekrar açar. Geçmiş DeFi olaylarında yamalanan sözleşmeler dakikalar içinde ikincil bir açıkla tekrar soyulmuştur.
+* **Farklı Yaptığımız Şey:**
+  - **Matematiksel Temizleme İspatı**: 2. Kademe sert kilit kaldırılmadan önce yeni bayt kodunun ilgili saldırı vektörüne karşı bağışık olduğu Halmos veya Certora CVL ile matematiksel olarak kanıtlanmalıdır.
+
+---
+
+## 4. Ek Tehdit ve Kontrol Maddeleri (Modül 6.R)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-6R.1** | **Özel Röle ile Mempool İzlemesini Aşma** | Saldırgan Flashbots özel RPC kullanarak mempool izlemesine takılmadan kasayı boşaltır. | Yerel çatallarda işlemleri önceden simüle eden gerçek zamanlı gölge yürütme motorları kurmak. | DORA Madde 10; NIST CSF DE.AE-02 |
+| **TH-6R.2** | **Ele Geçirilmiş Karşı VASP ile Sahte Kimlik** | Çalınan VASP anahtarıyla sahte IVMS101 imzalanarak uyum kapılarından geçilmesi. | Gelen tüm Seyahat Kuralı mesajlarında gerçek zamanlı OCSP/CRL sertifika doğrulamasını zorunlu kılmak. | FATF Tavsiye 16; ISO/IEC 27001 A.8.24 |
+| **TH-6R.3** | **Quorum Gecikmesinde Saldırının Yeniden Başlaması**| 30 dakikalık yumuşak dondurma yöneticiler toplanamadan biter ve saldırgan kalan fonları alır. | Nöbetçi bölgesel 2-of-3 mikro-quorum'lara dondurmayı 6 saat uzatma yetkisi vermek. | DORA Madde 11; CPMI-IOSCO İlke 17 |
+| **TH-6R.4** | **Sözleşme Açıldıktan Sonra İkincil İstismar** | Kurum eksik yama yükler; saldırgan sistem açılır açılmaz kalan bakiyeyi boşaltır. | Kilit kaldırılmadan önce bayt kodunun matematiksel temizleme ispatını (Halmos/Certora) şart koşmak. | DORA Madde 12; CCSS Seviye 3 |
+
+---
+
+## 5. Güncellenmiş Modül 6 Ana Onay Kontrol Listesi
+
+Ünite 6.1–6.4 kontrol listelerine ek olarak, bu dört ileri düzeyi doğrulayın:
+
+- [ ] **Gölge Çatal İşlem Simülasyonu:** SecOps boru hattı yüksek tutarlı mutabakat işlemlerini ağa vermeden önce gölge çatalla simüle ediyor mu?
+- [ ] **Gerçek Zamanlı VASP Sertifika Denetimi:** Seyahat Kuralı geçidi karşı kurum sertifikalarını OCSP/CRL ile anlık doğruluyor mu?
+- [ ] **Bölgesel 2-of-3 Dondurma Uzatma Quorum'u:** Mesai dışı krizlerde flaş dondurmayı 6 saat uzatabilen operasyonel mikro-quorum tanımlı mı?
+- [ ] **Formal Zafiyet Giderme Kanıtı:** Olay sonrası kurtarma politikası kilitleri açmadan önce yamalı bayt kodunun formal ispatını zorunlu kılıyor mu?

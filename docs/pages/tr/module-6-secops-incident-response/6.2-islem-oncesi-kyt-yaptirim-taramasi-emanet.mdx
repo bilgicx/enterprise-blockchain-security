@@ -1,0 +1,239 @@
+---
+title: "Ünite 6.2: İşlem Öncesi KYT, Yaptırım Taraması ve DvP Uyum Emanetleri"
+description: "İşlem öncesi vs. işlem sonrası izleme mimarisi, Chainalysis/TRM gerçek zamanlı risk puanlaması, FATF Seyahat Kuralı (Tavsiye 16 / IVMS101) ve akıllı sözleşme DvP uyumluluk emanetleri."
+module: 6
+unit: "6.2"
+language: "tr"
+---
+
+# Ünite 6.2: İşlem Öncesi KYT, Yaptırım Taraması ve DvP Uyum Emanetleri
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Bireysel kripto para ekosisteminde uyumluluk izleme süreçleri neredeyse tamamen **işlem sonrası (post-transaction)** mantıkla yürütülür: Bir kullanıcı borsaya fon yatırır ve dakikalar veya saatler sonra bir arka plan işi gönderici adresi tarar. Fonlar bir karanlık ağ pazarından veya mikserden gelmişse borsa hesabı geriye dönük olarak dondurur.
+
+Kurumsal bankacılık ve sermaye piyasalarında **işlem sonrası tarama kabul edilemez bir yasal ve regülatif fiyaskodur**:
+- **OFAC, AB Yaptırım Haritası ve BM Güvenlik Konseyi rejimleri** kapsamında, yaptırımlı bir kişi veya cüzdanla işlem gerçekleştirmek bankanın bilerek hareket edip etmediğine veya hesabı sonradan dondurup dondurmadığına bakılmaksızın **kusursuz hukuki ve cezai sorumluluk (strict liability)** doğurur.
+- **FATF 16 Nolu Tavsiye Kararı (Seyahat Kuralı - Travel Rule)** ve **AB Fon Transferleri Yönetmeliği (TFR - AB 2023/1113 Sayılı Yönetmelik)** uyarınca Kripto Varlık Hizmet Sağlayıcıları (CASP) ve bankalar; işlem yürütülürken veya öncesinde gönderici ve alıcı kimlik verilerini eşzamanlı olarak karşı kuruma iletmek zorundadır.
+- Yasa dışı bir işlem değiştirilemez bir blokzincire yazıldığı anda, bankanın bilançosu hukuken karıştırılamaz veya transfer edilemez kirli fonlarla lekelenmiş olur.
+
+Bulaşma riskini tamamen ortadan kaldırmak için finansal kurumlar, **İşlem Öncesi KYT (İşlemini Tanı - Know-Your-Transaction)** boru hatlarını **Akıllı Sözleşme Uyum Emanetleri (Compliance Escrows)** ile birleştirir: İşlemler, gerçek zamanlı yaptırım taraması, Seyahat Kuralı veri değişimi (IVMS101) ve AML risk puanlaması tamamlanana kadar atomik bir karantina emanetinde bekletilir.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 İşlem Öncesi vs. İşlem Sonrası Mimari Karşılaştırması
+
+```text
+Uyumluluk Tarama Mimarilerinin Karşılaştırması:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Özellik                       │ İşlem Sonrası (Bireysel Web3) │ İşlem Öncesi (Kurumsal Düzey) │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Yürütme Zamanlaması           │ Blok oluştuktan sonra         │ Zincire yayınlanmadan önce    │
+│                               │ (Saatler veya günler sonra)   │ (Alt-saniye mempool kapısı)   │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Bilanço Kirlenme Riski        │ ÇOK YÜKSEK: Kirli fonlar      │ SIFIR: Riskli işlemler        │
+│                               │ banka bilançosuna girer       │ deftere yazılmadan reddedilir │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Düzenleyici Savunma           │ Zayıf: OFAC cezalarına açık   │ Güçlü: Kanıtlanabilir önleyici│
+│                               │ (Kusursuz sorumluluk)         │ teknik kontroller             │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Seyahat Kuralı Uyumu          │ Asenkron / Parçalı            │ IVMS101 ile mutabakatla tam   │
+│                               │ (AB TFR Madde 14 ihlali)      │ eşzamanlı veri aktarımı       │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+---
+
+### 2.2 İşlem Öncesi KYT Kapısı ve Yaptırım Taraması Akışı
+
+Kurumsal saklama katmanı herhangi bir işlemi imzalamadan önce ödeme motoru gerçek zamanlı blokzincir analitiği API'lerini (Chainalysis KYT, TRM Labs, Elliptic) sorgular:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Trader as Kurumsal Trader
+    participant CoreBank as Çekirdek Bankacılık Ödeme Motoru
+    participant KYT as Gerçek Zamanlı KYT API (Chainanalysis/TRM)
+    participant TravelRule as Seyahat Kuralı Protokolü (Notabene/TRISA)
+    participant MPC as Tier 0 MPC İmzalama Motoru
+
+    Trader->>CoreBank: Giden Mutabakat Talebini İlet [Karşı Tarafa 5M €]
+    
+    par Paralel İşlem Öncesi Kontroller
+        CoreBank->>KYT: 1. Hedef Adresi Tara [0xKarsiTaraf]
+        KYT-->>CoreBank: Risk Puanını Dön (Örn: 2/10 Temiz, Kategori: Düzenlemeye Tabi Kurum)
+    and Seyahat Kuralı Veri Değişimi
+        CoreBank->>TravelRule: 2. Karşı VASP'ı Sorgula; IVMS101 Verisini Gönder
+        TravelRule-->>CoreBank: Karşı VASP ve Alıcı Kimliği Doğrulandı
+    end
+
+    alt Risk Puanı < Eşik (Temiz) & Seyahat Kuralı Doğrulandı
+        CoreBank->>MPC: 3. Eşik İmzalaması İçin İşlemi Gönder
+        MPC-->>CoreBank: İmzalanmış Blokzincir İşlemini Dön
+        CoreBank->>CoreBank: İşlemi Konsorsiyum Sentry Düğümüne Yayınla
+    else Lekeli Adres / OFAC Eşleşmesi / Seyahat Kuralı Reddi
+        CoreBank--xMPC: REDDET! İmzalamayı Durdur!
+        CoreBank->>CoreBank: Emri Karantinaya Al; MASAK/FIU Şüpheli İşlem Bildirimi (SAR) Tetikle!
+    end
+```
+
+#### Risk Puanlama Eşikleri:
+* **0–3 Puan (Düşük Risk - Düzenlemeye Tabi Borsa/Banka):** Anında otomatik doğrudan işleme (Straight-Through Processing - STP).
+* **4–6 Puan (Orta Risk - Barındırılmayan Cüzdan / P2P Borsa):** Otomatik ikincil inceleme; karşı taraf cüzdan sahiplik kanıtı talep edilir (Satoshi testi veya EIP-712 kriptografik sahiplik imzası).
+* **7–10 Puan (Yüksek/Kritik Risk - Karanlık Ağ, Mikser, Fidye Yazılımı, OFAC):** Anında katı engelleme; işlem iptal edilir; yetkili Mali İstihbarat Birimine (MASAK / FIU) otomatik Şüpheli İşlem Bildirimi (SAR) iletilir.
+
+---
+
+### 2.3 FATF Seyahat Kuralı ve IVMS101 Mesajlaşma Standardı
+
+FATF Tavsiye 16 ve AB TFR uyarınca CASP'lar arasında 1.000 €'yu aşan transferlerde **interVASP Mesajlaşma Standardı (IVMS101)** veri paketi aktarılmalıdır:
+
+```json
+{
+  "originator": {
+    "originatorPersons": [
+      {
+        "naturalPerson": {
+          "name": {
+            "nameIdentifier": [
+              { "primaryIdentifier": "Yılmaz", "secondaryIdentifier": "Mehmet" }
+            ]
+          },
+          "geographicAddress": [
+            { "streetName": "Büyükdere Cad. 100", "townName": "İstanbul", "country": "TR" }
+          ],
+          "nationalIdentification": {
+            "nationalIdentifier": "TR-TC-12345678901",
+            "nationalIdentifierType": "RAID"
+          }
+        }
+      }
+    ],
+    "accountNumber": "0xAliceKurumsalKasaAdresi"
+  },
+  "beneficiary": {
+    "beneficiaryPersons": [
+      {
+        "legalPerson": {
+          "name": {
+            "nameIdentifier": [
+              { "legalName": "Banque de Paris SA" }
+            ]
+          },
+          "countryOfRegistration": "FR"
+        }
+      }
+    ],
+    "accountNumber": "0xBobTakasKasaAdresi"
+  }
+}
+```
+
+IVMS101 veri yükü, karşı VASP sertifikalarını doğrulayan mTLS tünelleri üzerinde **uçtan uca şifreli protokollerle** (TRISA / Notabene / Sygna) iletilir.
+
+---
+
+### 2.4 Akıllı Sözleşme DvP Uyum Emanetleri (Compliance Escrows)
+
+Uyumluluğu doğrudan *zincir üstünde* icra etmek için mutabakat mimarileri **İki Aşamalı Uyum Emanet Sözleşmesi** kullanır:
+
+```solidity
+function initiateSettlement(
+    bytes32 tradeId,
+    address recipient,
+    uint256 amount,
+    bytes32 travelRuleHash
+) external onlyAuthorizedTrader {
+    // 1. Aşama: Varlıkları uyum emanetine kilitle (Karantina)
+    token.transferFrom(msg.sender, address(this), amount);
+    
+    escrows[tradeId] = Escrow({
+        sender: msg.sender,
+        recipient: recipient,
+        amount: amount,
+        travelRuleHash: travelRuleHash,
+        status: EscrowStatus.PENDING_COMPLIANCE,
+        lockTimestamp: block.timestamp
+    });
+
+    emit EscrowLocked(tradeId, msg.sender, recipient, amount, travelRuleHash);
+}
+
+function releaseSettlement(bytes32 tradeId, bytes memory complianceAttestation) external onlyComplianceOracle {
+    Escrow storage e = escrows[tradeId];
+    require(e.status == EscrowStatus.PENDING_COMPLIANCE, "Beklemede degil");
+    
+    // 2. Aşama: Kriptografik uyum imzasını doğrula
+    require(verifyAttestation(tradeId, e.travelRuleHash, complianceAttestation), "Gecersiz uyum kaniti");
+
+    e.status = EscrowStatus.CLEARED;
+    token.transfer(e.recipient, e.amount);
+    emit EscrowFinalized(tradeId, e.recipient, e.amount);
+}
+```
+
+Karantina sürecinde oracle bir yaptırım eşleşmesi bildirirse, emanet sözleşmesi `seizeToCustody()` fonksiyonunu çalıştırarak fonları yasal müsadere havuzuna kilitler.
+
+---
+
+## 3. Referans Mimari: Kurumsal İşlem Öncesi Uyum Mesh Ağı
+
+```mermaid
+graph TB
+    subgraph Kurumsal Mutabakat Girişi [Çekirdek Bankacılık]
+        PaymentEngine[Ödeme Orkestratörü]
+        TravelRuleClient[Seyahat Kuralı İstemcisi<br/>TRISA / Notabene Ağ Geçidi]
+    end
+
+    subgraph Gerçek Zamanlı Tarama Servisleri [Uyum İstihbaratı]
+        KYTService[Chainanalysis KYT / TRM Labs API]
+        SanctionsEngine[OFAC / AB Yaptırım Listesi Motoru]
+    end
+
+    subgraph İşlem Yetkilendirme [Kriptografik Çekirdek]
+        PolicyEngine[Saklama Politika Motoru]
+        MPCSigner[Tier 0 MPC İmzalama Kümesi]
+    end
+
+    subgraph Dağıtık Defter [Konsorsiyum Ağı]
+        ComplianceEscrow[DvP Uyum Emanet Sözleşmesi]
+        SettlementToken[ERC-3643 Düzenlenmiş Token]
+    end
+
+    PaymentEngine -->|1. Hedef Adres| KYTService & SanctionsEngine
+    PaymentEngine -->|2. Karşı VASP Kimliği| TravelRuleClient
+    KYTService & SanctionsEngine & TravelRuleClient -->|Uyum Onay Bileti| PolicyEngine
+    PolicyEngine -->|İmzalamayı Onayla| MPCSigner
+    MPCSigner -->|İşlemi Gönder| ComplianceEscrow
+    ComplianceEscrow <--> SettlementToken
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class PolicyEngine,MPCSigner,ComplianceEscrow secure;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-62.1** | **OFAC Yaptırımlı Kişiyle Doğrudan Takas** | Yasaklı cüzdana para aktarılması sonucu bankaya milyonlarca dolarlık ceza ve dava açılması. | MPC imzası öncesi zorunlu işlem öncesi KYT sorgusu çalıştırmak; risk > 6 ise imzayı reddetmek. | OFAC Düzenlemeleri; AB Yaptırımları; DORA Madde 9 |
+| **TH-62.2** | **AB Fon Transferi Yönetmeliği (TFR) İhlali** | Transferin IVMS101 veri paketi olmadan yürütülmesi sonucu AB TFR Madde 14 ihlali oluşması. | Karşı VASP onaylı Seyahat Kuralı bileti olmadan transferi kesinlikle serbest bırakmamak. | AB Yönetmeliği 2023/1113; FATF Tavsiye 16 |
+| **TH-62.3** | **Barındırılmayan Cüzdan Adresi Sahteciliği** | Saldırganın kurumsal adresi gizlemek için özel unhosted cüzdan beyanında bulunması. | EIP-712 meydan okuma imzası veya mikro-ödeme ile cüzdan mülkiyetinin kanıtlanmasını şart koşmak. | FATF Sanal Varlık Rehberi; EBA Kriterleri |
+| **TH-62.4** | **Mikser Tozu ile Bilanço Kirlenmesi** | Saldırganın banka adresine Tornado Cash'ten 0.01 ETH göndererek adresi kirletmesi. | Akıllı sözleşme uyum emanetleri kurmak: gelen fonları otomatik karantinaya alıp temizlik onayı aramak. | ISO/IEC 27001 A.8.24; CPMI-IOSCO İlke 17 |
+| **TH-62.5** | **İşlem Öncesi KYT API Kesintisi** | Tarama sağlayıcısının çökmesi sonucu ödeme motorunun sistemi by-pass edip etmeyeceği ikilemi. | "Kapalı-Başarısız" (Fail-Closed) kuralı uygulamak: API yanıt vermiyorsa işlem kuyrukta bekletilir, asla atlanmaz. | DORA Madde 11; NIST CSF PR.PT-01 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Uyum ve operasyon incelemelerinde bu kontrolleri doğrulayın:
+
+- [ ] **Katı İşlem Öncesi Tarama:** Giden tüm blokzincir işlemleri kriptografik imza atılmadan *önce* gerçek zamanlı KYT API'lerince denetleniyor mu?
+- [ ] **Kapalı-Başarısız (Fail-Closed) Mimari:** Tarama servislerine ulaşılamadığında ödeme motoru transferleri otomatik olarak durduruyor mu?
+- [ ] **Seyahat Kuralı IVMS101 Entegrasyonu:** Yasal eşiği (1.000 €) aşan transferlerde karşı VASP'lar ile şifreli IVMS101 veri iletişimi yapılıyor mu?
+- [ ] **Barındırılmayan Cüzdan Mülkiyet Doğrulaması:** Bireysel cüzdanlara yapılan çıkışlar kriptografik sahiplik doğrulamasına (EIP-712) tabi mi?
+- [ ] **Zincir Üstü Karantina Emanetleri:** Gelen transferler nihai mutabakat öncesi akıllı sözleşme emanetinde bekletilip kontrol ediliyor mu?
+- [ ] **Otomasyonlu Şüpheli İşlem Bildirimi (SAR):** Ağır yaptırım eşleşmelerinde yetkili Mali İstihbarat Birimine otomatik SAR taslağı hazırlanıyor mu?

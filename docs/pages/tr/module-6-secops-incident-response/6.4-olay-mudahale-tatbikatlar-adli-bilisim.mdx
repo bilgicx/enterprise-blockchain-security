@@ -1,0 +1,214 @@
+---
+title: "Ünite 6.4: Olay Müdahale Planları, Masaüstü Tatbikatlar ve Adli Bilişim"
+description: "6 aşamalı DLT olay müdahale yaşam döngüsü, müdahalesiz canlı bellek adli bilişimi (LiME sıfır yeniden başlatma kuralı), zincir üstü varlık takibi, DORA Madde 17 yasal bildirim planları ve üst yönetim masaüstü tatbikatları."
+module: 6
+unit: "6.4"
+language: "tr"
+---
+
+# Ünite 6.4: Olay Müdahale Planları, Masaüstü Tatbikatlar ve Adli Bilişim
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Bir finansal kuruluşun dağıtık defter altyapısına bir siber saldırı gerçekleştiğinde, olay müdahale komutanı birbiriyle çelişen yoğun baskılar altında hareket etmek zorundadır:
+- **Anlık Finansal Kanama:** Dijital varlıklar bloklar arasında makine hızında hareket eder; geçen her dakika fonların kalıcı olarak tasfiye edilmesi riskini katlar.
+- **Katı Yasal Bildirim Süreleri:** **DORA (Madde 17 - Büyük BİT Olaylarının Bildirilmesi)** uyarınca kurumlar; büyük bir olayı sınıflandırdıktan sonra **en geç 4 saat içinde denetleyici otoriteye İlk Bildirim**, 72 saat içinde Ara Rapor ve bir ay içinde Nihai Kök Neden Analizi sunmak zorundadır. Bu sürelerin kaçırılması ağır idari para cezaları ve kamuya açık kınama doğurur.
+- **Delil Koruma İkilemi:** Panik anında deneyimsiz mühendisler ele geçirilmiş doğrulayıcı sunucusunu yeniden başlatır (reboot) ve özel anahtarların nasıl çalındığını kanıtlayacak tüm uçucu RAM delillerini kalıcı olarak yok eder.
+
+Bu ünite; **6 Aşamalı DLT Olay Müdahale Yaşam Döngüsünü**, müdahalesiz canlı RAM adli bilişimini (**LiME sıfır yeniden başlatma zorunluluğu**), zincir üstü varlık takibini, borsa acil durum dondurma ağlarını ve üst yönetim masaüstü tatbikatlarını kurar.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 6 Aşamalı DLT Olay Müdahale Yaşam Döngüsü
+
+**NIST SP 800-61 Rev. 2** standardının blokzincir işlemlerinin kesinliğine uyarlanması:
+
+```text
+6 Aşamalı DLT Olay Müdahale Yaşam Döngüsü:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Aşama                         │ Geleneksel Bilişim Odağı      │ Kurumsal DLT Uzmanlaşması     │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 1. Hazırlık                   │ Yedekler ve planlar           │ Acil durum gaz fonları, çoklu │
+│                               │                               │ imza quorum'ları, gölge hesap │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 2. Tespit ve Analiz           │ SIEM korelasyonu, öncelik     │ Mempool anomali alarmı, ABI   │
+│                               │                               │ olay çözümü, köprü hacim takibi│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 3. Sınırlandırma (Containment)│ Ağ fişini çekme, VM izolasyonu│ ERC-7265 flaş dondurma, sentry│
+│                               │                               │ güvenlik duvarı düşürme       │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 4. Ortadan Kaldırma           │ Zararlı yazılımı silme        │ Akıllı sözleşmeyi duraklatma, │
+│                               │                               │ anahtar iptali, yama dağıtımı │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 5. Kurtarma                   │ Yedekten dönme, trafiği açma  │ ERC-3643 recoveryAddress,     │
+│                               │                               │ aşamalı kilit açma, likidite  │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 6. Olay Sonrası ve Regülasyon │ Alınan dersler toplantısı     │ DORA Madde 17 nihai dosyası,  │
+│                               │                               │ zincir üstü adli iade takibi  │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+---
+
+### 2.2 Uçucu Bellek (RAM) Adli Bilişimi: Sıfır Yeniden Başlatma Kuralı
+
+Bir doğrulayıcı veya sentry sunucusunda yetkisiz sızıntı tespit edildiğinde, **sunucuyu yeniden başlatmak veya kapatmak kesinlikle yasaktır**:
+- Canlı sunucu belleğinde (RAM); aktif kriptografik oturum anahtarları, şifrelenmemiş geçici MPC payları, P2P bağlantı tabloları ve bellek içi kök kullanıcı yazılımları (rootkits) bulunur.
+- Sunucuyu kapatmak DRAM üzerindeki tüm veriyi silerek adli tıp ve adli makamların ihtiyaç duyduğu kesin delilleri yok eder.
+
+```bash
+# LiME (Linux Memory Extractor) ile Canlı RAM Çıkarımı
+# Süreçleri kesintiye uğratmadan salt-okunur adli konsol üzerinden çalıştırılır
+
+# 1. Ham çıktı formatında LiME çekirdek modülünü yükle
+insmod /opt/forensics/lime-6.1.0.ko "path=/mnt/forensic_vault/validator_ram.lime format=raw"
+
+# 2. Alınan bellek dökümünün SHA-256 hash'ini anında hesapla
+sha256sum /mnt/forensic_vault/validator_ram.lime > /mnt/forensic_vault/validator_ram.lime.sha256
+
+# 3. Bellekte iz bırakmamak için LiME modülünü kaldır
+rmmod lime
+```
+
+RAM görüntüsü alındıktan sonra sunucu hipervizör seviyesinde ağdan tamamen koparılır (güvenlik grubu kuralı `0.0.0.0/0` trafiğini engeller); böylece sanal makinenin dondurulmuş hali yargı incelemesi için korunur.
+
+---
+
+### 2.3 Zincir Üstü Adli Takip ve Borsa Alarm Ağı (Exchange Beacon)
+
+Sunucu adli incelemesi yürütülürken olay müdahale ekibi **Zincir Üstü İzolasyon ve Varlık Takibini** anında başlatır:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant IR as Banka Olay Müdahale Ekibi
+    participant Tracing as Zincir Analitik Motoru (Chainalysis/TRM)
+    participant Beacons as Borsa Alarm Ağı (Binance, Coinbase, Kraken)
+    participant Authorities as Adli Makamlar / MASAK / Interpol
+
+    Note over IR,Tracing: 1. Aşama: Gerçek Zamanlı Akış Kümeleme
+    IR->>Tracing: Saldırı İşlemini İşaretle: 0x3a4b... (Kasa Boşaltıldı)
+    Tracing->>Tracing: Saldırgan Cüzdanlarını Kümele; Çok Adımlı Transferleri İzle
+    Tracing-->>IR: Saldırgan 5.000.000 EURT varlığı 4 farklı cüzdana dağıtıyor
+
+    Note over IR,Beacons: 2. Aşama: Borsalara Acil Kara Liste Çağrısı
+    IR->>Beacons: Kriptografik Acil Durdurma Çağrısı Gönder [EIP-712 İmzalı Beyan]
+    Beacons->>Beacons: Otomatik Giriş Taraması: Saldırgan Cüzdanlarını İşaretle
+    
+    alt Saldırgan Fonları Merkezi Borsaya Aktarırsa
+        Beacons->>Beacons: GİRİŞ YAKALANDI! Para Çekimini Dondur!
+        Beacons-->>IR: Borsadaki Hesap Kilitlendi; 4,2M € Güvenceye Alındı!
+        IR->>Authorities: Uluslararası Adli Yardım (MLAT) El Koyma Kararını İlet
+    else Saldırgan Merkeziyetsiz Miksere Geçerse
+        IR->>Authorities: Yaptırımlı Adres Etiketiyle Kırmızı Bülten Bildirimi Yap
+    end
+```
+
+---
+
+### 2.4 DORA Madde 17 Yasal Bildirim Takvimi
+
+DORA, küresel bankacılıktaki en katı olay bildirim takvimini dayatır:
+
+```text
+DORA Madde 17 Zorunlu Bildirim Takvimi:
+┌───────────────────────┬───────────────────────┬───────────────────────────────────────┐
+│ Aşama                 │ Yasal Son Tarih       │ Zorunlu Düzenleyici Bildirim Kapsamı  │
+├───────────────────────┼───────────────────────┼───────────────────────────────────────┤
+│ 1. İlk Bildirim       │ Olay sınıflandıktan   │ Olayın gerçekleştiği bilgisi, ilk     │
+│    (Initial Notice)   │ sonra en geç 4 SAAT   │ etki tahmini, kritik hizmet kesintisi │
+├───────────────────────┼───────────────────────┼───────────────────────────────────────┤
+│ 2. Ara Rapor          │ İlk bildirimden       │ Detaylı durum raporu, kök neden       │
+│    (Intermediate)     │ sonra en geç 72 SAAT  │ hipotezi, etkilenen müşteri hesapları │
+├───────────────────────┼───────────────────────┼───────────────────────────────────────┤
+│ 3. Nihai Rapor        │ Olay çözüldükten      │ Eksiksiz Kök Neden Analizi (RCA),     │
+│    (Final Report)     │ sonra en geç 1 AY     │ kesin finansal zarar, uygulanan yama  │
+└───────────────────────┴───────────────────────┴───────────────────────────────────────┘
+```
+
+Olay planı, 4 saatlik yasal sürenin kaçırılmasını önlemek amacıyla önceden hukukça onaylanmış standart bildirim şablonlarını içermelidir.
+
+---
+
+### 2.5 Habersiz Üst Yönetim Masaüstü Tatbikatları
+
+Kriz ortamında test edilmemiş bir plan kağıt parçasından farksızdır. Kurumsal standartlar yılda iki kez **Habersiz Kriz Simülasyonları** yapılmasını zorunlu kılar:
+
+```text
+Kurumsal DLT Kriz Simülasyon Senaryosu:
+1. Tetikleme: Pazar gecesi 03:00'te Beyaz Takım habersiz bir alarm enjekte eder:
+   "Konsensüs Tur Hatası + Birincil DvP Kasasından 25M $ Anormal Çıkış".
+2. Toplanma: Olay komutanı, nöbetçi SOC lideri, Saklama Başkanı ve Hukuk Müşaviri 15 dakika içinde şifreli kriz masasında toplanır.
+3. 1. Canlı Müdahale: "Otomatik devre kesici tetiklendi, ancak 3-of-5 çoklu imza yetkililerine ulaşılamıyor. Sınırlandırma protokolünüz nedir?"
+4. 2. Canlı Müdahale: "Yasal süre işliyor: DORA Madde 17 4 saatlik ilk bildirimine son 120 dakika. Taslağı düzenleyiciye sunun."
+5. Değerlendirme: Başarı karnesi; Tespit Süresi, Yetkili Toplanma Hızı, Yasal Uyum ve Varlık Kurtarma Başarısı üzerinden puanlanır.
+```
+
+---
+
+## 3. Referans Mimari: Kurumsal Olay Müdahale Komuta Mesh Ağı
+
+```mermaid
+graph TB
+    subgraph Tespit ve Telemetri [Gözetim Girişi]
+        SIEMAlert[SIEM Büyük Olay Alarmı]
+        OnChainSentinel[Otonom Mempool Nöbetçisi]
+    end
+
+    subgraph Olay Komuta Masası [Şifreli Kriz Mesh Ağı]
+        IncidentCommander[Olay Komutanı<br/>CISO / SecOps Lideri]
+        LegalCounsel[Hukuk ve Uyum Masası]
+        ForensicLead[Adli Bilişim ve Müdahale Lideri (DFIR)]
+    end
+
+    subgraph Teknik Sınırlandırma [Yürütme Rayları]
+        LiMEEngine[LiME Canlı RAM Döküm Motoru<br/>Sıfır Yeniden Başlatma Kuralı]
+        CircuitBreaker[ERC-7265 Sert Duraklatma]
+        ExchangeBeacon[Borsa Alarm Ağı Protokolü]
+    end
+
+    subgraph Yasal Düzenleyici Çıktı [DORA Bildirimleri]
+        DORA4H[DORA Madde 17 İlk Bildirim<br/>SLA: < 4 Saat]
+        DORA72H[DORA Madde 17 Ara Rapor<br/>SLA: < 72 Saat]
+    end
+
+    SIEMAlert & OnChainSentinel --> IncidentCommander
+    IncidentCommander --> ForensicLead & LegalCounsel
+
+    ForensicLead --> LiMEEngine
+    IncidentCommander --> CircuitBreaker
+    ForensicLead --> ExchangeBeacon
+
+    LegalCounsel --> DORA4H
+    LegalCounsel --> DORA72H
+
+    classDef command fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class IncidentCommander,LegalCounsel,ForensicLead command;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-64.1** | **Yeniden Başlatma ile RAM Delillerinin Silinmesi** | Panikle sunucunun kapatılması, uçucu RAM delillerini ve sıfır gün izlerini yok eder. | Katı sıfır yeniden başlatma kuralı uygulamak; LiME modülüyle canlı RAM görüntüsü almak. | NIST SP 800-86; ISO/IEC 27037 |
+| **TH-64.2** | **DORA Madde 17 4 Saatlik Sürenin Kaçırılması** | İlk bildirimin yasal sürede yapılamaması sonucu regülatif ceza ve itibar kaybı. | Önceden onaylanmış yasal bildirim şablonları ve otomatik olay sınıflandırma ağaçları tutmak. | DORA Madde 17; EBA Kriterleri |
+| **TH-64.3** | **Çapraz Zincir Varlıkların Kaçırılması** | Saldırgan fonları merkezi borsalara aktarıp fiat'a çevirmeden önce donduramamak. | Büyük borsalara 5 dakika içinde EIP-712 imzalı otomatik Borsa Alarmı iletmek. | CPMI-IOSCO İlke 17; FATF Rehberi |
+| **TH-64.4** | **Kriz İletişiminin Sızması ile Banka Hücumu** | Şifrelenmemiş kriz yazışmalarının basına sızması sonucu kurumda kitlesel mevduat çıkışı yaşanması. | Kaybolan mesaj özellikli bant dışı şifreli kriz kanalları (Signal/Wire) kullanmak. | DORA Madde 14; ISO/IEC 27001 A.5.26 |
+| **TH-64.5** | **Acil Anahtar Rotasyonunun Başarısız Olması** | Çalınan anahtarın rotasyon töreni tatbik edilmediği için saldırganın işlem imzalamayı sürdürmesi. | Yılda iki kez tatbikatla denetlenen ERC-3643 `recoveryAddress` mekanizmasını uygulamak. | CCSS 1.05; DORA Madde 11 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Olay müdahale ve adli bilişim denetimlerinde bu kontrolleri doğrulayın:
+
+- [ ] **Belgelenmiş DLT Olay Müdahale Planı:** Kurum dijital varlıkların dinamiklerine uyarlanmış 6 aşamalı NIST IR planına sahip mi?
+- [ ] **Sıfır Yeniden Başlatma Adli Kuralı:** Tüm sunucular acil yeniden başlatmayı yasaklayan ve LiME RAM döküm araçlarını hazır tutan bir protokole bağlı mı?
+- [ ] **DORA Madde 17 Şablonları:** 4 saat içinde ilk bildirimin yapılmasını güvenceye alan ön onaylı yasal şablonlar hazır mı?
+- [ ] **Borsa Alarm Ağı Entegrasyonu:** SOC ekibi büyük kripto para borsaları ve takas merkezleriyle doğrudan acil dondurma kanallarına sahip mi?
+- [ ] **Bant Dışı Kriz İletişimi:** Üst yönetim kriz yönetimi için izole ve şifreli harici iletişim araçları (Signal/Wire) tahsis edilmiş mi?
+- [ ] **Yılda İki Kez Habersiz Tatbikat:** Kurum yılda en az iki kez habersiz canlı DLT kriz masaüstü tatbikatı icra ediyor mu?

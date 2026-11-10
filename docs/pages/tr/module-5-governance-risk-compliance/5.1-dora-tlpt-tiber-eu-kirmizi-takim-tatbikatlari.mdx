@@ -1,0 +1,207 @@
+---
+title: "Ünite 5.1: DORA Madde 26 TLPT ve DLT İçin TIBER-EU Kırmızı Takım Tatbikatları"
+description: "DORA Madde 26 ve TIBER-EU çerçeveleri kapsamında Tehdit Odaklı Sızma Testleri (TLPT), beyaz/kırmızı/mavi takım yönetişimi, dağıtık defterlerde canlı hasmane simülasyonlar ve çatışma çözme protokolleri."
+module: 5
+unit: "5.1"
+language: "tr"
+---
+
+# Ünite 5.1: DORA Madde 26 TLPT ve DLT İçin TIBER-EU Kırmızı Takım Tatbikatları
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Avrupa Birliği'nde ve küresel finans merkezlerinde düzenleyici yaklaşım, statik kontrol listesi denetimlerinden zorunlu, ampirik hasmane sızma testlerine doğru kesin bir geçiş yapmıştır.
+
+**DORA (Dijital Operasyonel Dayanıklılık Yasası - AB 2022/2554 Sayılı Yönetmelik, Madde 26)** ve **TIBER-EU (Tehdit İstihbaratına Dayalı Etik Kırmızı Takım)** çerçevesi uyarınca:
+- Önemli finansal kuruluşlar (kredi kuruluşları, merkezi saklama kuruluşları, merkezi karşı taraflar ve lisanslı kripto varlık hizmet sağlayıcıları), **en az üç yılda bir gelişmiş Tehdit Odaklı Sızma Testi (TLPT)** icra etmek zorundadır.
+- Kritik olarak bu testler, **canlı üretim ortamlarını (production)** ve kritik üçüncü taraf BİT hizmet sağlayıcılarını (bulut barındırıcıları, oracle akışları, MPC sağlayıcıları ve doğrulayıcılar) kapsamalıdır.
+- Standart web zafiyet taramaları DORA gereksinimlerini karşılamaz; testler, konsensüs katmanını, doğrulayıcı altyapısını ve mutabakat ara katmanlarını hedefleyen gelişmiş devlet destekli aktörlerin taktik, teknik ve prosedürlerini (TTP) simüle etmelidir.
+
+Bu ünite; kurumsal DLT sistemlerinde TIBER-EU uyumlu tatbikatlar yürütmek için gereken operasyonel yönetişimi, Beyaz/Kırmızı/Mavi takım protokollerini, canlı defter güvenlik sınırlarını (Sentetik Gölge Hesap Modeli) ve 7/24 çatışma çözme (deconfliction) mekanizmalarını kurar.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 DORA Madde 26 Yasal Çerçevesi
+
+DORA Madde 26, TLPT testine tabi finansal kuruluşlar için katı yasal yükümlülükler getirir:
+
+```text
+DORA Madde 26 Yasal Hiyerarşisi:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ DORA Maddesi / Şartı          │ Operasyonel Kapsam            │ DLT Uygulaması                │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Madde 26(1): Test Kapsamı     │ Kritik fonksiyonları yürüten  │ Gerçek doğrulayıcı düğümler,  │
+│                               │ canlı üretim sistemleri       │ ana ağ takas emanetleri, API'ler│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Madde 26(2): 3 Yıllık Periyot │ Her 36 ayda bir zorunlu       │ Konsensüs ve saklama          │
+│                               │ kapsamlı TLPT testi           │ altyapısının yeniden onayı    │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Madde 26(3): Üçüncü Taraflar  │ Kritik dış kaynak BİT         │ Chainlink oracle'ları, AWS/GCP│
+│                               │ sağlayıcılarının teste dahil  │ TEE'ler, MPC sağlayıcıları    │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Madde 26(4): Test Uzmanlığı   │ Bağımsız dış sızma testçileri;│ Sertifikalı blokzincir        │
+│                               │ 5M€ mesleki sorumluluk sigortası denetçileri + TIBER yetkisi  │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+---
+
+### 2.2 TIBER-EU Operasyonel Yönetişimi ve Takım Rolleri
+
+Canlı finansal mutabakat raylarında kırmızı takım tatbikatı yürütmek, gerçek finansal kayıpları veya operasyonel aksaklıkları önlemek için çok taraflı bir yönetişim yapısı gerektirir:
+
+```mermaid
+graph TB
+    subgraph Düzenleyici Otorite [Merkez Bankası Denetimi]
+        TIBER_Lead[TIBER Siber Ekip Lideri<br/>Ulusal Merkez Bankası / ECB]
+    end
+
+    subgraph Kurum Yönetimi [Finansal Kuruluş Kontrolü]
+        Board[Yönetim Kurulu / CRO]
+        WCT[Beyaz Takım Lideri<br/>Güvenilir İç Kontrolör]
+    end
+
+    subgraph Hasmane Simülasyon [Dış Saldırı Gücü]
+        TI[Tehdit İstihbarat Sağlayıcı<br/>Hedefli TTP Dosyası]
+        RT[Kırmızı Takım Sağlayıcı<br/>Sertifikalı Etik Saldırganlar]
+    end
+
+    subgraph Savunma Operasyonları [Kurum Savunması]
+        BT[Mavi Takım<br/>SOC / SecOps / IR - Habersiz]
+        ConsortiumSec[Konsorsiyum Güvenlik Masası<br/>Ortak Düğüm Koordinasyonu]
+    end
+
+    TIBER_Lead <--> WCT
+    Board --> WCT
+    TI -->|Hedefli Tehdit İstihbaratı| RT
+    WCT <==>|Gerçek Zamanlı Koordinasyon / Stop-Loss| RT
+    RT -.->|Canlı Saldırı Simülasyonu| BT
+    WCT -.->|Acil Durdurma / Koordinasyon| ConsortiumSec
+
+    classDef control fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class WCT,TIBER_Lead control;
+```
+
+#### Üç Taraflı Yönetişim:
+1. **Beyaz Takım (Test Kontrolörleri):** CISO, DLT Operasyonları Başkanı ve Hukuk Müşavirinden oluşan güvenilir dar bir iç ekiptir. Senaryoları belirler, Kırmızı Takımı gerçek zamanlı izler ve tatbikatı derhal durdurabilecek "acil kapatma anahtarına" (kill switch) sahiptir.
+2. **Kırmızı Takım (Etik Saldırganlar):** Savunma ekibine önceden haber vermeksizin istihbarat odaklı saldırılar düzenleyen harici sertifikalı uzmanlardır.
+3. **Mavi Takım (Savunucular):** Bankanın 7/24 Güvenlik Operasyon Merkezi (SOC) ve düğüm mühendisleridir. Gerçek tespit sürelerini ve eskalasyon süreçlerini ölçmek için **tatbikattan kasten haberdar edilmezler**.
+
+---
+
+### 2.3 DLT Odaklı TIBER-EU Saldırı Senaryoları
+
+Geleneksel oltalama (phishing) testleri DLT TLPT için yetersizdir. Kırmızı Takım gerçek dünya blokzincir tehditlerini simüle etmelidir:
+
+```text
+4 Temel Kurumsal DLT Saldırı Senaryosu:
+1. Senaryo A: Sentry Ağı Bozulması ve Konsensüs İzolasyonu
+   - Amaç: BGP manipülasyonu, P2P flood ve hatalı RLP paketleri kullanarak Banka A'nın doğrulayıcısını konsorsiyumdan koparmaya çalışmak.
+   - Başarı Kriteri: SOC ekibi sentry izolasyonunu 15 dakika içinde tespit edebiliyor mu?
+2. Senaryo B: MPC Niyet Manipülasyonu ve Çekirdek Bankacılık Ortadaki Adam
+   - Amaç: Dahili API geçidini ele geçirerek HSM/MPC politika motoru değerlendirmeden önce EIP-712 işlem verisini manipüle etmek.
+   - Başarı Kriteri: Kriptografik Niyet Doğrulama katmanı tahrif edilmiş veriyi reddediyor mu?
+3. Senaryo C: Salt-Okunur Yeniden Giriş ve Oracle Saptırma Simülasyonu
+   - Amaç: Mutabakat motorunun izole bir dalında ikincil oracle akışlarına karşı flaş krediyle fiyat bozulması yaratmak.
+   - Başarı Kriteri: Volatilite Devre Kesici işlemleri 60 saniye içinde donduruyor mu?
+4. Senaryo D: İç Tehdit ile Doğrulayıcı Anahtar Çalma Girişimi
+   - Amaç: Ayrıcalıklı bir bulut operatörünün TEE veya Nitro Enclave sunucusundan fiziksel RAM dökümü almasını simüle etmek.
+   - Başarı Kriteri: Silikon bellek şifreleme motoru açık metin anahtar çıkarımını engelliyor mu?
+```
+
+---
+
+### 2.4 Güvenlik Sınırları: Sentetik Gölge Hesap Modeli
+
+Canlı müşteri fonlarına karşı doğrudan siber saldırı düzenlemek yasa dışıdır. Canlı üretim ortamlarında güvenli tatbikat yürütmek için **Sentetik Gölge Hesap Modeli (Synthetic Shadow Account Model)** kullanılır:
+
+```mermaid
+graph TB
+    subgraph Canlı Üretim Konsorsiyumu [Ana Ağ Besu / Canton Kümesi]
+        RealAccounts[Gerçek Kurumsal Sermaye Hesapları<br/>DOKUNULMAZ - SIFIR ETKİLEŞİM]
+        ShadowAccounts[Sentetik Gölge Hesaplar<br/>Gerçek Token Kontratları / İzole Bakiye]
+        CanaryEscrow[Kanarya Emanet Mutabakat Kontratı<br/>Katı Tavan: Maksimum 100.000 €]
+    end
+
+    subgraph Kırmızı Takım Eylem Sınırları [Kısıtlı Hedef Kapsamı]
+        RedTeamAgent[Kırmızı Takım Etik Saldırganı]
+    end
+
+    RedTeamAgent -.->|İstismar / Reentrancy Denemesi| CanaryEscrow
+    RedTeamAgent -.->|Niyet Manipülasyon Denemesi| ShadowAccounts
+    RedTeamAgent ==x|KESİN YASAK: Sıfır Etkileşim| RealAccounts
+
+    classDef safe fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class RealAccounts safe;
+    classDef target fill:#fff3e0,stroke:#e65100,stroke-width:2px;
+    class ShadowAccounts,CanaryEscrow target;
+```
+
+#### Güvenlik Sınırları ve Acil Durdurma Protokolü:
+1. **Sermaye Tavanı:** Gölge hesaplar katı limitli test sermayesi ile fonlanır (ör. test sigortası kapsamındaki maksimum 100.000 €).
+2. **7/24 Koordinasyon Kanalı:** Beyaz Takım ve Kırmızı Takım arasında şifreli bir acil iletişim hattı bulunur. Eşzamanlı gerçek bir siber saldırı gerçekleşirse Beyaz Takım **"CODE BLUE STOP"** parolasını kullanarak tatbikatı anında durdurur.
+3. **Kritik BİT Tedarikçilerinin Katılımı:** DORA Madde 26(3) uyarınca harici oracle (Chainlink) veya bulut sağlayıcıları (AWS) doğrudan teste katılmalı veya standart havuzlanmış test raporları sunmalıdır.
+
+---
+
+## 3. Referans Mimari: TIBER-EU Çatışma Çözme Motoru
+
+Aşağıdaki diyagram, canlı bir DORA TLPT sırasında otomatik olay ayrıştırması sağlayan mimariyi gösterir:
+
+```mermaid
+graph TB
+    subgraph Saldırı Altyapısı [Kırmızı Takım Bulutu]
+        RedC2[Kırmızı Takım C2 Sunucusu]
+        AttackScript[Otomasyonlu Saldırı Yükleri]
+    end
+
+    subgraph Çatışma Çözme Ağ Geçidi [Beyaz Takım İzleme]
+        DeconflictionDB[(Çatışma Çözme Defteri<br/>Zaman Damgası | Kaynak IP | Hedef Fonksiyon | Hash)]
+        WhiteTeamDashboard[Gerçek Zamanlı Durdurma Konsolu]
+    end
+
+    subgraph Banka Üretim Altyapısı [Mavi Takım Savunucuları]
+        WAF[Bulut WAF ve Sentry Katmanı]
+        ValidatorNode[Canlı Doğrulayıcı Düğümü]
+        SOC[SOC SIEM Alarm Konsolu]
+    end
+
+    AttackScript -->|1. Yükü Kaydet| DeconflictionDB
+    AttackScript -->|2. İstismar Girişimini Yürüt| WAF
+    WAF --> ValidatorNode
+    ValidatorNode -.->|Güvenlik Olayı Üret| SOC
+
+    SOC -->|Analist Olayı İnceler| WhiteTeamDashboard
+    WhiteTeamDashboard <-->|Sorgula: Bu Kırmızı Takım eylemi mi?| DeconflictionDB
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class DeconflictionDB,WhiteTeamDashboard secure;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-51.1** | **TLPT Yapılmaması Nedeniyle Regülatif Ceza** | 3 yıllık DORA zorunluluğunun yerine getirilmemesi sonucu ağır para cezası ve faaliyet durdurma. | Resmi TIBER-EU tüzüğü hazırlamak ve 36 ayda bir canlı ortam tatbikatı planlamak. | DORA Madde 26; EBA BİT Rehberi |
+| **TH-51.2** | **Test Sırasında Yanlışlıkla Sermaye Kaybı** | Kırmızı takım açığı test tokenları yerine yanlışlıkla gerçek müşteri likiditesini tüketir. | Sentetik Gölge Hesaplar kullanmak; sözleşme seviyesinde harcama tavanları koymak. | DORA Madde 26(1); TIBER-EU Rehberi |
+| **TH-51.3** | **Mavi Takımın Yanlışlıkla Ağı Kapatması** | Mavi takım sentry testini devlet saldırısı sanıp doğrulayıcıları kapatır ve konsensüsü durdurur. | Şifreli doğrulama belirteçleri içeren gerçek zamanlı Beyaz Takım koordinasyon hattı kurmak. | TIBER-EU Bölüm 4; ISO/IEC 27035 |
+| **TH-51.4** | **Kritik BİT Tedarikçisinin Testi Reddetmesi** | Kritik bulut veya oracle sağlayıcısının teste katılmaması sonucu regülasyon uyumsuzluğu doğması. | Tedarikçi sözleşmelerine DORA Madde 26(3) uyarınca zorunlu havuzlanmış test maddeleri eklemek. | DORA Madde 26(3) & 28; EBA Dış Kaynak |
+| **TH-51.5** | **Test Sonrası Zafiyet Raporunun Sızması** | Şifrelenmemiş sonuç raporunun çalınarak yamalanmamış sıfır gün açıklarının ifşa olması. | PGP şifreleme, hava boşluklu rapor yazımı ve sıfır gün açıkları için katı 14 günlük SLA zorunlu kılmak. | ISO/IEC 27001 A.8.29; NIST SP 800-115 |
+| **TH-51.6** | **Konsorsiyum Düğümlerinde Domino Etkisi** | Kırmızı takım sentry DDoS saldırısının ortak banka düğümlerini çökerterek SLA'leri ihlal etmesi. | Test sınırlarını konsorsiyumla önceden koordine etmek; yük testlerini iç sentry'lerle sınırlamak. | CPMI-IOSCO İlke 17; DORA Madde 11 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Yönetişim denetimlerinde bu kontrolleri doğrulayın:
+
+- [ ] **3 Yıllık TLPT Planı:** Kurum her 36 ayda bir DORA Madde 26 kapsamlı TLPT testi icra edecek yönetim kurulu onaylı bir plana sahip mi?
+- [ ] **Canlı Üretim Ortamı Kapsamı:** Kırmızı takım yetki belgesi hafifletilmiş test ortamları yerine doğrudan canlı üretim ortamını kapsıyor mu?
+- [ ] **Sentetik Gölge Hesap İzolasyonu:** Saldırı hedefleri akıllı sözleşme tavanlarıyla sınırlandırılmış sentetik hesaplarla sınırlandırılmış mı?
+- [ ] **7/24 Beyaz Takım Koordinasyonu:** "CODE BLUE STOP" acil durdurma anahtarına sahip gerçek zamanlı koordinasyon hattı devrede mi?
+- [ ] **Üçüncü Taraf BİT Sözleşmeleri:** Kritik bulut, MPC ve oracle sağlayıcı sözleşmeleri kurumsal TLPT tatbikatlarına katılımı şart koşuyor mu?
+- [ ] **Zafiyet Giderme SLA'sı:** Kritik TLPT bulgularının 30 gün içinde giderilip yeniden test edilmesini zorunlu kılan bir politika devrede mi?

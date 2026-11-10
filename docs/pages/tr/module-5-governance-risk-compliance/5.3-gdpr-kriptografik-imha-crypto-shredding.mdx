@@ -1,0 +1,183 @@
+---
+title: "Ünite 5.3: GDPR ve Değiştirilemez Defterlerde Kriptografik İmha (Crypto-Shredding)"
+description: "GDPR Madde 17 ('Unutulma Hakkı') ile blokzincir değiştirilemezliğinin uzlaştırılması, zincir üstü hash ve adreslerin hukuki statüsü, KMS donanımsal sıfırlama ile kriptografik imha ve sıfır bilgi uyumluluğu."
+module: 5
+unit: "5.3"
+language: "tr"
+---
+
+# Ünite 5.3: GDPR ve Değiştirilemez Defterlerde Kriptografik İmha (Crypto-Shredding)
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Avrupa Birliği'nde faaliyet gösteren veya AB vatandaşlarına hizmet veren kurumsal finans kuruluşları için dağıtık defter teknolojisi (DLT), uzlaştırılması son derece güç iki temel hukuki ve mimari doktrinin doğrudan çarpışmasına yol açar:
+- **Blokzincir Değişmezi:** Değiştirilemezlik (Immutability). Bir blok deftere yazıldıktan sonra işlemler hiçbir katılımcı tarafından değiştirilemez, düzeltilemez veya silinemez.
+- **GDPR Hükmü (Madde 17):** "Unutulma Hakkı" (Verilerin Silinmesi). İlgili kişi, kişisel verilerinin gecikmeksizin ve koşulsuz olarak silinmesini talep etme yasal hakkına sahiptir.
+
+Düzenleyici otoriteler (Fransız veri koruma otoritesi **CNIL** ve **Avrupa Veri Koruma Kurulu - EDPB** dahil), bağlayıcı kararlar almıştır: **Halka açık blokzincir adresleri, işlem hash'leri ve bir bireyle ilişkilendirilebilen tuzlanmamış kriptografik hash'ler, GDPR Madde 4(1) kapsamında Kişisel Veri (Sözde Anonim / Pseudonymous Veri) sayılır.** Bunların bir silme mekanizması olmaksızın değiştirilemez defterlerde saklanması, 20.000.000 €'ya veya küresel yıllık cironun %4'üne varan ağır idari para cezalarını tetikler.
+
+Konsensüsün değiştirilemezliğini bozmadan bu hukuki paradoksu çözmek için kurumsal mimariler **Kriptografik İmha (Crypto-Shredding)**, **Tuzlanmış Zincir Dışı Anklavlar** ve **Donanımsal Geçici Anahtar Sıfırlama (Zeroization)** yöntemlerini devreye alır.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 Blokzincirde Kişisel Verinin Hukuki Tanımı
+
+Blokzincir geliştiricileri arasında yaygın ve tehlikeli bir yanılgı, kişisel veriyi hash'lemenin (ör. `SHA-256("Ahmet Yılmaz")`) veriyi anonimleştirerek GDPR kapsamı dışına çıkardığı inancıdır:
+
+```text
+Anonimleştirme vs. Sözde Anonimleştirme Hukuki Ayrımı:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Veri Biçimi                   │ Hukuki Sınıflandırma          │ GDPR Kapsamı ve Sorumluluk    │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 1. Açık Metin PII (İsim, IBAN)│ Açık Kişisel Veri             │ Değiştirilemez defterde YASAK;│
+│                               │ (GDPR Madde 4(1))             │ Ağır para cezaları ve yaptırım│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 2. Tuzsuz PII Hash'i          │ Sözde Anonim Veri             │ GDPR KORUMASI ALTINDADIR!     │
+│    (ör. SHA256(PasaportNo))   │ (Gökkuşağı tablolarına açık)  │ Madde 17 silme hakkına tabi   │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 3. Açık Cüzdan Adresi         │ Sözde Anonim Veri             │ GDPR KORUMASI ALTINDADIR!     │
+│    (KYC/Banka hesabına bağlı) │ (Zincir analitiğiyle izlenir) │ Madde 17 silme hakkına tabi   │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 4. Kriptografik Olarak İmha   │ İşlevsel Olarak Anonim        │ UYUMLU: Şifreli metin         │
+│    Edilmiş Tuzlu Şifreli Metin│ (Anahtar imhası sonrası)      │ geri döndürülemez gürültüdür  │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+#### Hash'ler Neden Anonim Değildir?
+Saldırganın elinde TC kimlik numaraları veya telefon numaralarından oluşan bir sözlük varsa, SHA-256 hash'lerini hesaplamak milisaniyeler sürer. Tuzlanmamış hash'ler gökkuşağı tabloları (rainbow tables) veya kaba kuvvetle kolayca geri döndürülebilir; bu nedenle hukuken anonim değil, sözde anonimdir.
+
+---
+
+### 2.2 Kriptografik İmha (Crypto-Shredding) Çalışma Mantığı
+
+Fiziksel blokları konsensüsü bozmadan yeniden yazmak imkansız olduğundan, kurumlar GDPR uyumunu **zincir üstü şifreli veriyi silmek yerine şifre çözme anahtarını kalıcı olarak yok ederek** sağlar:
+
+```mermaid
+graph TB
+    subgraph 1. Adım: Kayıt ve Şifreleme [Müşteri Katılımı]
+        PII[Müşteri Kişisel Verisi: Pasaport, Adres, Vergi No]
+        KMS[Kurumsal KMS / CloudHSM]
+        SaltGen[Yüksek Entropili Tuz: 256-bit Rastgele]
+    end
+
+    subgraph 2. Adım: Zincir Üstü Taahhüt [Değiştirilemez Durum]
+        EncryptedPayload[Şifreli Veri: AES-GCM-256<br/>Enc(PII, EphemeralKey)]
+        OnChainProof[Tuzlanmış Taahhüt Hash'i<br/>SHA-256(PII || Tuz)]
+    end
+
+    subgraph 3. Adım: Madde 17 Kapsamında Silme [Unutulma Hakkı]
+        DeleteRequest[Müşteri GDPR Madde 17 Talebi İletir]
+        HardwarePurge[KMS EphemeralKey'i Yok Eder<br/>FIPS 140-3 Donanımsal Sıfırlama]
+    end
+
+    PII -->|Geçici Anahtarla Şifrele| EncryptedPayload
+    KMS -->|Kişiye Özel Anahtar Üretir| EncryptedPayload
+    SaltGen --> OnChainProof
+    EncryptedPayload -->|Zincir Dışı S3/IPFS'te Sakla| EncryptedPayload
+
+    DeleteRequest --> HardwarePurge
+    HardwarePurge -.->|Anahtar Silikondan Temizlendi| KMS
+
+    classDef purge fill:#ffebee,stroke:#c62828,stroke-width:2px;
+    class DeleteRequest,HardwarePurge purge;
+```
+
+#### Kriptografik İmha Protokol Adımları:
+1. **Kişiye Özel Anahtar Üretimi:** KMS, her müşteri için 256-bitlik bağımsız ve özel bir AES-GCM şifreleme anahtarı ($K_{\text{müşteri}}$) üretir.
+2. **Zincir Dışı Depolama:** Kişisel veri $K_{\text{müşteri}}$ ile şifrelenir ve zincir dışı güvenli bir depolama alanında (şifreli S3 veya özel IPFS) saklanır. Blokzincire yalnızca şifreli verinin referansı ve 256-bitlik tuzlanmış hash taahhüdü yazılır.
+3. **Silme Talebi:** Müşteriden geçerli bir GDPR Madde 17 talebi geldiğinde, kurum HSM'e atomik bir komut gönderir: `C_DestroyObject(K_müşteri)`.
+4. **Donanımsal Sıfırlama (Zeroization):** HSM, anahtar yazmaçlarının üzerine donanımsal olarak sıfır yazar (NIST SP 800-88 sanitizasyonu). $K_{\text{müşteri}}$ olmaksızın şifreli veri matematiksel olarak rastgele beyaz gürültüye dönüşür ve CNIL rehberliği uyarınca GDPR Madde 17 silme şartı yasal olarak karşılanmış olur.
+
+---
+
+### 2.3 Tuzlanmış Taahhütler ve Sıfır Bilgi Doğrulaması
+
+Bir yatırımcının kimliğini ifşa etmeden veya zincire sözde anonim veri yazmadan KYC onayını doğrulamak için kurumsal sistemler **Tuzlanmış Taahhütler (Salted Commitments)** ve **Sıfır Bilgi İspatları (ZKPs)** kullanır:
+
+$$\text{Taahhüt} = \text{PoseidonHash}(\text{YatırımcıID}, \text{KYCDurumu}, \text{GizliTuz})$$
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Investor as Yatırımcı Alice
+    participant Bank as Kimlik Sağlayıcı (Banka A)
+    participant Contract as Düzenlenmiş Token Sözleşmesi
+    participant Verifier as Zincir Üstü ZK Doğrulayıcı
+
+    Investor->>Bank: Kimlik Belgelerini İlet (Zincir Dışı)
+    Bank->>Bank: KYC Doğrula; Gizli Tuz S Üret
+    Bank->>Bank: Taahhüt Hesapla C = Hash(ID, S)
+    Bank-->>Investor: ZK Kimlik Belgesi Ver [C, S]
+
+    Investor->>Verifier: Transfer Talebi + ZK İspatı Gönder
+    Note over Investor,Verifier: ZK İspatı: "Elimde öyle bir (ID, S) var ki<br/>Hash(ID, S) == C VE KYC geçerli"<br/>Sıfır Kimlik Sızıntısı!
+    Verifier->>Verifier: zk-SNARK İspatını Doğrula (Groth16)
+    Verifier-->>Contract: İspat Geçerli -> Transferi Onayla
+```
+
+#### Regülasyon ve Gizlilik Avantajları:
+* **Sıfır Kişisel Veri İfşası:** Doğrulayıcı akıllı sözleşme Alice'in adını, uyruğunu veya genel anahtarını asla görmez.
+* **İzlenemez Transferler:** Blokzincir üzerindeki gözlemciler birden fazla işlemi aynı bireyle ilişkilendiremez; GDPR kapsamındaki sözde anonim izleme riskleri tamamen ortadan kalkar.
+
+---
+
+## 3. Referans Mimari: Kurumsal Kriptografik İmha Boru Hattı
+
+Aşağıdaki diyagram, kurumsal bir KMS kriptografik imha servisinin izinli DLT tokenı ile üretim entegrasyonunu gösterir:
+
+```mermaid
+graph TB
+    subgraph Müşteri Katılım Katmanı [Kullanıcı Girişi]
+        ClientApp[Mobil/Web Müşteri Portalı]
+        PrivacyAPI[GDPR Onay ve Gizlilik Ağ Geçidi]
+    end
+
+    subgraph Veri Gizliliği Kasası [Zincir Dışı Güvenli Anklav]
+        PIIVault[(Şifreli PII Veritabanı<br/>Kolon Seviyesinde Şifreli PostgreSQL)]
+        HSMCluster[Thales Luna FIPS 140-3 HSM<br/>Kullanıcı Başına Geçici Anahtar Kasası]
+    end
+
+    subgraph DLT Konsorsiyumu [Konsensüs Defteri]
+        TokenContract[ERC-3643 Token Sözleşmesi]
+        CommitmentRegistry[Kimlik Taahhüt Sicili<br/>Sıfır Bilgi Hak Deposu]
+    end
+
+    ClientApp -->|KYC / Onay Gönder| PrivacyAPI
+    PrivacyAPI -->|Şifreli PII'ı Sakla| PIIVault
+    PrivacyAPI <-->|Kullanıcı Anahtarını (K_i) İste| HSMCluster
+    PrivacyAPI -->|Tuzlu Taahhüdü Yaz| CommitmentRegistry
+
+    TokenContract <--> CommitmentRegistry
+
+    PrivacyAPI -.->|Madde 17 Talebi: K_i'yi Yok Et| HSMCluster
+
+    classDef vault fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class PIIVault,HSMCluster vault;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-53.1** | **Gökkuşağı Tablolarıyla Hash Geri Çevirme** | Ulusal kimlik numaralarının tuzsuz SHA-256 hash'leri kırılarak müşteri kimlikleri ifşa olur. | Zincir üstü tüm taahhütlerde en az 256-bitlik kriptografik rastgele tuz kullanımını zorunlu kılmak. | GDPR Madde 4(1) & 32; ISO 27701 |
+| **TH-53.2** | **GDPR Madde 17 İhlali Para Cezaları** | Müşteri verisinin talep üzerine silinememesi sonucu küresel cironun %4'üne varan idari para cezası. | HSM içinde kullanıcı başına geçici anahtarlar üretmek; silme talebinde donanımsal sıfırlama (zeroize) çalıştırmak. | GDPR Madde 17; CNIL DLT Rehberi |
+| **TH-53.3** | **Yedek Kasetlerinden Anahtarın Geri Yüklenmesi** | Canlı HSM'de silinen anahtarın felaket kurtarma yedeğinden dönülerek verinin tekrar açılabilir hale gelmesi. | Geçici anahtarları uzun vadeli yedeklerden muaf tutmak; kriptografik anahtar emeklilik sicili tutmak. | NIST SP 800-88; ISO/IEC 27001 A.8.10 |
+| **TH-53.4** | **Açık Anahtar Çizge Analizi ile Kimlik Tespiti** | Zincir analitiği açık anahtarları banka çıkışlarıyla eşleştirerek geçmiş işlem defterini de-anonimleştirir. | Gizli adresler (stealth addresses) veya sıfır bilgi ispatları (zk-SNARK) kullanarak bağlantıyı koparmak. | GDPR Gerekçe 26; EDPB Rehberi |
+| **TH-53.5** | **Sınır Ötesi Kişisel Veri Aktarımı İhlali** | PII hash'lerinin yeterlilik kararı olmayan üçüncü ülkelerdeki doğrulayıcılara gitmesi sonucu ceza doğması. | Kişisel verileri AB içinde tutmak; deftere yalnızca anonim sıfır bilgi kanıtları iletmek. | GDPR Bölüm V (Madde 44-50); Schrems II |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Veri gizliliği ve kriptografik imha denetimlerinde bu kontrolleri doğrulayın:
+
+- [ ] **Sıfır PII Depolama İlkesi:** Akıllı sözleşme kodu açık isim, e-posta, kimlik numarası veya tuzsuz hash saklamayı kesin olarak yasaklıyor mu?
+- [ ] **Kullanıcı Başına Bağımsız Anahtarlar:** Müşteri kişisel verileri paylaşımlı anahtar yerine kullanıcıya özel bağımsız AES-256 anahtarlarıyla mı şifreleniyor?
+- [ ] **Donanımsal Sıfırlama Protokolü:** KMS sistemi GDPR Madde 17 talebi geldiğinde anahtarları silikondan fiziksel olarak sıfırlayan otomatik süreçlere sahip mi?
+- [ ] **256-Bit Tuz Entropisi Doğrulaması:** Zincirdeki tüm taahhütler en az 256 bit kriptografik rastgele entropi ile tuzlanmış mı?
+- [ ] **İmha Edilebilir Anahtar Yedek Ayrımı:** Zombi şifre çözmelerini önlemek için geçici anahtarlar sabit uzun vadeli yedeklerden ayrıştırılmış mı?
+- [ ] **Sınır Ötesi Aktarım Uyumu:** Ağ mimarisi, yeterlilik kararı bulunmayan yabancı ülkelere hiçbir kişisel veya sözde anonim verinin çıkmamasını güvenceye alıyor mu?

@@ -1,0 +1,217 @@
+---
+title: "Unit 6.4: Incident Response Playbooks, Tabletop Exercises & Forensics"
+description: "6-phase DLT incident response lifecycle, non-invasive volatile memory forensics (LiME zero-reboot mandate), on-chain tracing, DORA Article 17 statutory notification playbooks, and executive tabletop simulations."
+module: 6
+unit: "6.4"
+language: "en"
+---
+
+# Unit 6.4: Incident Response Playbooks, Tabletop Exercises & Forensics
+
+## 1. Executive Summary & Business Context
+
+When a security breach strikes a financial institution's distributed ledger infrastructure, the incident commander must operate under intense, conflicting pressures:
+- **Immediate Financial Hemorrhage:** Digital assets are moving across blocks at machine speed; every passing minute risks total irreversible liquidation.
+- **Strict Statutory Notification Deadlines:** Under **DORA (Article 17 - Reporting of Major ICT-Related Incidents)**, financial institutions must submit an **Initial Notification to supervisory authorities within 4 hours** of classifying a major incident, followed by an Intermediate Report within 72 hours and a Final Root-Cause Analysis within one month. Missing these deadlines triggers statutory public censure and fines.
+- **Evidence Preservation Dilemma:** In panic, inexperienced engineers reboot compromised validator hosts, permanently destroying volatile RAM evidence needed to prove how private keys or MPC shares were stolen.
+
+This unit formalizes the **6-phase DLT Incident Response Lifecycle**, non-invasive volatile RAM forensics (**LiME zero-reboot mandate**), on-chain asset tracing and exchange beacon alerts, emergency key rotation ceremonies, and unannounced executive tabletop exercises.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 The 6-Phase DLT Incident Response Lifecycle
+
+Adapting **NIST SP 800-61 Rev. 2** to the unique finality of blockchain transactions:
+
+```text
+The 6-Phase DLT Incident Response Lifecycle:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Phase                         │ Traditional IT Focus          │ Enterprise DLT Specialization │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 1. Preparation                │ Backups & playbooks           │ Pre-funded emergency gas,     │
+│                               │                               │ multi-sig quorums, shadow acct│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 2. Detection & Analysis       │ SIEM correlation, triage      │ Mempool anomaly alert, ABI    │
+│                               │                               │ event decode, bridge volume   │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 3. Containment                │ Network pull, VM isolation    │ ERC-7265 flash-freeze, sentry │
+│                               │                               │ firewall drop, circuit breaker│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 4. Eradication                │ Malware removal, patch OS     │ Smart contract pause, hostile │
+│                               │                               │ key revoke, code patch deploy │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 5. Recovery                   │ Backup restore, traffic open  │ ERC-3643 recoveryAddress,     │
+│                               │                               │ staged unpause, liquidity rest│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 6. Post-Incident & Regulatory │ Lessons learned meeting       │ DORA Article 17 final dossier,│
+│                               │                               │ on-chain forensic restitution │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+---
+
+### 2.2 Volatile RAM Forensics: The Zero-Reboot Mandate
+
+When an intrusion is detected on a validator or sentry node host, **rebooting or powering off the server is strictly forbidden**:
+- In modern server environments, volatile memory (RAM) contains active cryptographic session keys, unencrypted transient MPC shares, peer connection tables, and in-memory rootkits.
+- Powering down or rebooting flushes DRAM, permanently destroying the forensic proof required by law enforcement and regulatory investigators.
+
+```bash
+# Non-Invasive Live RAM Acquisition via LiME (Linux Memory Extractor)
+# Executed via pre-authenticated read-only console without process restarts
+
+# 1. Load LiME kernel module with direct raw output
+insmod /opt/forensics/lime-6.1.0.ko "path=/mnt/forensic_vault/validator_ram.lime format=raw"
+
+# 2. Compute cryptographic SHA-256 integrity hash of memory dump immediately
+sha256sum /mnt/forensic_vault/validator_ram.lime > /mnt/forensic_vault/validator_ram.lime.sha256
+
+# 3. Unload LiME module to leave zero memory trace
+rmmod lime
+```
+
+Once the RAM image is acquired, the host is isolated at the hypervisor network interface level (VPC security group drop to `0.0.0.0/0`), preserving the frozen VM state for judicial investigation.
+
+---
+
+### 2.3 On-Chain Forensics & Exchange Beacon Network
+
+While host forensics proceed off-chain, the incident response team executes immediate **On-Chain Containment and Asset Tracing**:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant IR as Bank Incident Response Team
+    participant Tracing as On-Chain Analytics (Chainalysis/TRM)
+    participant Beacons as Exchange Beacon Network (Binance, Coinbase, Kraken)
+    participant Authorities as Law Enforcement / FIU / Europol
+
+    Note over IR,Tracing: Phase 1: Real-Time Flow Clustering
+    IR->>Tracing: Flag Exploit Tx: 0x3a4b... (Target Vault Drained)
+    Tracing->>Tracing: Cluster Attacker Wallets; Trace Multi-Hop Split Transactions
+    Tracing-->>IR: Attacker moving 5,000,000 EURT across 4 hop addresses
+
+    Note over IR,Beacons: Phase 2: Exchange Blacklist Beacon
+    IR->>Beacons: Broadcast Immediate Emergency Freeze Beacon [Signed EIP-712 Attestation]
+    Beacons->>Beacons: Automated Ingress Surveillance: Flag Attacker Hop Addresses
+    
+    alt Attacker Deposits into Centralized Exchange Off-Ramp
+        Beacons->>Beacons: INGRESS CAUGHT! Freeze Deposit Account!
+        Beacons-->>IR: Deposit Frozen at Exchange; €4.2M Assets Secured!
+        IR->>Authorities: Dispatch Mutual Legal Assistance Treaty (MLAT) Seizure Order
+    else Attacker Routes to Decentralized Mixer
+        IR->>Authorities: File International Red Notice with Sanctioned Address Tag
+    end
+```
+
+---
+
+### 2.4 DORA Article 17 Statutory Notification Timeline
+
+DORA imposes the strictest regulatory incident reporting schedule in global banking:
+
+```text
+DORA Article 17 Mandatory Reporting Schedule:
+┌───────────────────────┬───────────────────────┬───────────────────────────────────────┐
+│ Stage                 │ Statutory Deadline    │ Required Regulatory Submission Scope  │
+├───────────────────────┼───────────────────────┼───────────────────────────────────────┤
+│ 1. Initial            │ Within 4 HOURS of     │ Notification of incident occurrence,  │
+│    Notification       │ major classification  │ initial impact estimate, whether      │
+│                       │                       │ critical payment services are halted  │
+├───────────────────────┼───────────────────────┼───────────────────────────────────────┤
+│ 2. Intermediate       │ Within 72 HOURS of    │ Detailed status report, root-cause    │
+│    Report             │ initial notification  │ hypothesis, affected client accounts, │
+│                       │                       │ recovery progress, mitigation actions │
+├───────────────────────┼───────────────────────┼───────────────────────────────────────┤
+│ 3. Final Report       │ Within 1 MONTH of     │ Full Root-Cause Analysis (RCA),       │
+│                       │ incident resolution   │ precise financial loss figures, code  │
+│                       │                       │ patches deployed, permanent audit fix │
+└───────────────────────┴───────────────────────┴───────────────────────────────────────┘
+```
+
+The incident playbook must include pre-formatted, pre-cleared regulatory notification templates to guarantee submission within the 4-hour window.
+
+---
+
+### 2.5 Unannounced Executive Tabletop Exercises
+
+A playbook that has never been tested in a chaotic crisis is worthless. Institutional standards require **Unannounced Crisis Tabletop Simulations** conducted biannually:
+
+```text
+The Institutional DLT Crisis Simulation Protocol:
+1. Trigger: At 03:00 AM on a Sunday, the White Team injects an unannounced alert:
+   "Consensus Round Failures + $25M Outflow from Primary DvP Settlement Vault".
+2. Assembly: Incident commander, on-duty SOC lead, Head of Custody, and General Counsel convene on an encrypted crisis bridge within 15 minutes.
+3. Live Inject 1: "Automated circuit breaker fired, but 3-of-5 multi-sig key holders are unreachable. What is your containment protocol?"
+4. Live Inject 2: "Regulatory clock is ticking: T-minus 120 minutes until DORA Article 17 4-hour deadline. Present drafted submission to Lead Regulator."
+5. Debrief: Scorecard evaluates: Detection Latency, Key Quorum Assembly Time, Regulatory Compliance, and Asset Recovery Completeness.
+```
+
+---
+
+## 3. Reference Architecture: Institutional Incident Response Command Mesh
+
+```mermaid
+graph TB
+    subgraph Detection & Telemetry [Surveillance Ingress]
+        SIEMAlert[SIEM Major Incident Trigger]
+        OnChainSentinel[Autonomous Mempool Sentinel]
+    end
+
+    subgraph Incident Command Center [Encrypted Crisis Mesh]
+        IncidentCommander[Incident Commander<br/>CISO / Head of SecOps]
+        LegalCounsel[Regulatory & General Counsel]
+        ForensicLead[Digital Forensics & Incident Response (DFIR)]
+    end
+
+    subgraph Technical Containment Actions [Execution Rails]
+        LiMEEngine[LiME Live Memory Dump Engine<br/>Zero-Reboot Mandate]
+        CircuitBreaker[ERC-7265 Hard Pause Invocation]
+        ExchangeBeacon[Exchange Blacklist Beacon Protocol]
+    end
+
+    subgraph Statutory Regulatory Output [DORA Submissions]
+        DORA4H[DORA Art. 17 Initial Notice<br/>SLA: < 4 Hours]
+        DORA72H[DORA Art. 17 Intermediate Report<br/>SLA: < 72 Hours]
+    end
+
+    SIEMAlert & OnChainSentinel --> IncidentCommander
+    IncidentCommander --> ForensicLead & LegalCounsel
+
+    ForensicLead --> LiMEEngine
+    IncidentCommander --> CircuitBreaker
+    ForensicLead --> ExchangeBeacon
+
+    LegalCounsel --> DORA4H
+    LegalCounsel --> DORA72H
+
+    classDef command fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class IncidentCommander,LegalCounsel,ForensicLead command;
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-64.1** | **Host Reboot Memory Destruction** | Panic reboot wipes volatile RAM, destroying zero-day exploit artifacts and key theft proof. | Mandate strict zero-reboot policy; deploy LiME kernel module for non-invasive live RAM acquisition. | NIST SP 800-86; ISO/IEC 27037 |
+| **TH-64.2** | **DORA Article 17 4-Hour Deadline Breach** | Bank misses statutory 4-hour initial incident notification, incurring public sanctions and fines. | Maintain pre-approved regulatory notification templates and automated incident classification trees. | DORA Art. 17; EBA Guidelines |
+| **TH-64.3** | **Uncontained Cross-Chain Asset Flight** | Attacker bridges stolen tokens across chains before centralized off-ramps can freeze accounts. | Broadcast automated cryptographic Exchange Beacon alerts to major exchanges within 5 minutes. | CPMI-IOSCO Principle 17; FATF Guidance |
+| **TH-64.4** | **Crisis Communication Leak & Market Run** | Unencrypted incident communications leaked to Twitter/press, triggering massive liquidity run. | Mandate dedicated out-of-band crisis communication channels (Signal/Wire) with ephemeral messages. | DORA Art. 14; ISO/IEC 27001 A.5.26 |
+| **TH-64.5** | **Emergency Key Rotation Failure** | Stolen validator key continues signing because consortium recovery ceremony has never been tested. | Implement ERC-3643 `recoveryAddress` automated rotation tested via semi-annual crisis tabletop drills. | CCSS 1.05; DORA Art. 11 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Verify these incident response and forensics controls during operational readiness reviews:
+
+- [ ] **Documented DLT Incident Response Plan:** Does the institution maintain an approved, documented IR plan covering the 6 NIST phases tailored to digital assets?
+- [ ] **Zero-Reboot Forensics Protocol:** Are all node host operations governed by a strict zero-reboot policy with pre-installed LiME live RAM acquisition tools?
+- [ ] **DORA Article 17 Notification Templates:** Are pre-cleared, standardized incident notification templates available to ensure initial filing within 4 hours?
+- [ ] **Exchange Beacon Network Integration:** Does the SOC maintain direct, authenticated emergency escalation channels with major cryptocurrency exchanges and VASPs?
+- [ ] **Out-of-Band Crisis Communications:** Are dedicated, hardened communication channels (Signal/Wire) provisioned for executive crisis management?
+- [ ] **Semi-Annual Tabletop Simulations:** Does the institution conduct unannounced live DLT crisis tabletop exercises at least twice per year?

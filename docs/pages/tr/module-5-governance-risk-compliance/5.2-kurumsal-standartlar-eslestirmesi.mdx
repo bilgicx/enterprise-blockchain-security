@@ -1,0 +1,128 @@
+---
+title: "Ünite 5.2: Kurumsal Güvenlik Standartları Eşleştirmesi (ISO 27001, NIST CSF, CCSS)"
+description: "Kurumsal dijital varlık altyapısı için ISO/IEC 27001:2022, NIST Siber Güvenlik Çerçevesi 2.0 ve Kripto Para Güvenlik Standardını (CCSS Seviye 3) birleştiren kapsamlı uyumluluk eşleştirmesi."
+module: 5
+unit: "5.2"
+language: "tr"
+---
+
+# Ünite 5.2: Kurumsal Güvenlik Standartları Eşleştirmesi (ISO 27001, NIST CSF, CCSS)
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Düzenlemeye tabi dijital varlık piyasalarında faaliyet gösteren finansal kurumlar, birbiriyle çakışan ve zaman zaman çelişen karmaşık bir siber güvenlik standartları matrisiyle karşı karşıyadır:
+- **ISO/IEC 27001:2022:** Kurumsal politikalar, varlık yönetimi ve Ek A (Annex A) kontrollerine odaklanan Bilgi Güvenliği Yönetim Sistemleri (BGYS/ISMS) için küresel referans standardı.
+- **NIST Siber Güvenlik Çerçevesi (CSF 2.0):** Yönetişim (Govern), Tanımlama (Identify), Koruma (Protect), Tespit (Detect), Müdahale (Respond) ve İyileştirme (Recover) olmak üzere altı temel işlev genelinde operasyonel dayanıklılık standardı.
+- **Kripto Para Güvenlik Standardı (CCSS Seviye 3):** Kriptografik anahtar yaşam döngüsü yönetimi, çoklu imza (multi-sig) quorum'ları, fiziksel anahtar üretim törenleri ve soğuk depolama izolasyonu için özel olarak tasarlanmış ampirik standart.
+
+Dijital varlık mimarilerini bu standartlara karşı birbirinden yalıtılmış (silo) şekilde denetlemek; devasa bir uyumluluk iş yüküne, çelişkili güvenlik kontrollerine ve tehlikeli güvenlik açıklarına yol açar (örneğin ISO 27001 denetimini geçerken CCSS anahtar ayrıştırması olmayan tek kişili sıcak cüzdan kullanmak).
+
+Bu ünite; ISO 27001, NIST CSF 2.0 ve CCSS Seviye 3 standartlarını tek bir mimari çerçevede birleştiren **Birleşik Uyumluluk Eşleştirme Tablosunu (Crosswalk)** sunar ve bankacılık denetçilerinin (EBA, BDDK, BaFin, SEC) beklentilerini tutarlı bir güvenlikle karşılamayı sağlar.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 Üç Temel Güvenlik Çerçevesinin Analizi
+
+```text
+Kurumsal Güvenlik Standartları Üçgeni:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Standart                      │ Temel Odak Noktası            │ DLT Uygulaması ve Kapsamı     │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ ISO/IEC 27001:2022            │ Yönetişim ve Risk Yönetimi    │ BGYS kapsamı, tedarikçi       │
+│                               │ (Ek A 93 Güvenlik Kontrolü)   │ yönetimi, şifreleme politikası│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ NIST CSF 2.0                  │ Yaşam Döngüsü Operasyonel Savunma SOC telemetrisi, anomaliler,│
+│                               │ (GV, ID, PR, DE, RS, RC)      │ devre kesiciler, olay müdahale│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ CCSS Seviye 3                 │ Kriptografik Anahtar Bütünlüğü│ MPC/HSM törenleri, quorum'lar,│
+│                               │ (10 Güvenlik Alanı)           │ hava boşluklu depolama, nonce │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+---
+
+### 2.2 Kapsamlı DLT Standartları Eşleştirme Matrisi
+
+Aşağıdaki matris, kurumsal blokzincir mimarisi kontrollerini üç temel çerçeve genelinde uyumlaştırır:
+
+| Kurumsal DLT Güvenlik Alanı | Belirli Mimari Kontrol | ISO/IEC 27001:2022 Kontrolü | NIST CSF 2.0 Alt Kategorisi | CCSS Seviye 3 Şartı |
+| :--- | :--- | :--- | :--- | :--- |
+| **Kök Anahtar Üretimi ve Töreni** | Faraday kafesinde, 3+ yetkili ve video kaydıyla çevrimdışı TRNG anahtar üretimi. | A.5.15 (Erişim Kontrolü)<br/>A.8.24 (Kriptografi Kullanımı) | PR.AA-01 (Kimlik Yönetimi)<br/>PR.DS-01 (Durağan Veri) | **CCSS 1.01:** Anahtar Üretim Töreni (Hava boşluklu, doğrulanabilir entropi) |
+| **Anahtar Saklama ve İzolasyon** | Özel anahtar parçalarının FIPS 140-3 Seviye 3/4 HSM veya Nitro Enclave'de kilitlenmesi. | A.8.24 (Kriptografi)<br/>A.8.20 (Ağ Güvenliği) | PR.DS-01 (Veri Şifreleme)<br/>PR.PT-01 (Altyapı Yönetimi) | **CCSS 1.02:** Anahtar Depolama (Donanım koruması, sıfır açık metin disk) |
+| **İşlem Yetkilendirme** | M-of-N eşik quorum'ları (3-of-5), FIDO2 donanım anahtarları ve EIP-712 niyet doğrulama. | A.5.17 (Kimlik Doğrulama)<br/>A.8.2 (Ayrıcalıklı Erişim) | PR.AA-03 (MFA Doğrulaması)<br/>GV.OC-01 (Yönetişim Rolleri) | **CCSS 1.04:** Çift Operatör Onayı ve Quorum'lar |
+| **Doğrulayıcı Mikro-segmentasyonu** | Çift bacaklı sentry vekilleri arkasında hava boşluklu QBFT doğrulayıcıları (mTLS 1.3). | A.8.20 (Ağ Kontrolleri)<br/>A.8.22 (Ağların Ayrılması) | PR.IR-01 (Ağ Ayrıştırması)<br/>PR.PT-04 (Kaynak Savunması) | **CCSS 2.01:** Ağ Mikro-segmentasyonu ve Erişim |
+| **Akıllı Sözleşme Doğrulaması** | Durumsal değişmez fuzzing ve matematiksel formal ispatlar (Certora CVL / Halmos). | A.8.25 (Güvenli Geliştirme)<br/>A.8.28 (Güvenli Kodlama) | PR.PS-01 (Güvenli SDLC)<br/>DE.CM-01 (Test ve Fuzzing) | **CCSS 3.01:** Akıllı Sözleşme Denetimi ve Formal İspat |
+| **Otomasyonlu Devre Kesiciler** | Mempool anomali tespiti ve 1 blok içinde akıllı sözleşmenin otomatik duraklatılması. | A.8.16 (İzleme Faaliyetleri)<br/>A.5.24 (Olay Hazırlığı) | DE.AE-02 (Anomali Tespiti)<br/>RS.MA-01 (Olay Sınırlandırma)| **CCSS 2.05:** Acil Müdahale ve Duraklatma |
+| **Kayıp Anahtar Kurtarma** | ERC-3643 `recoveryAddress` ve yedek MPC parçalarıyla noter onaylı anahtar rotasyonu. | A.5.29 (BİT Hazırlığı)<br/>A.8.14 (Artıklık/Yedeklilik) | RC.RP-01 (Kurtarma Yürütme)<br/>RC.CO-03 (İletişim) | **CCSS 1.05:** Anahtar Kaybı ve Kurtarma Protokolü |
+
+---
+
+### 2.3 CCSS Seviye 3 Derinlemesine İnceleme: En Yüksek Kriptografik Güvence
+
+ISO ve NIST genel siber güvenlik ilkeleri sağlarken, **CCSS Seviye 3** kurumsal dijital saklama için altın standarttır. Seviye 3 uyumu şunları zorunlu kılar:
+1. **Çok Taraflı Fiziksel Varlık:** Hiçbir tekil birey anahtara tek başına erişemez, üretemez veya imzalayamaz. Kök anahtar törenleri için coğrafi olarak ayrılmış asgari bir görevli quorum'u fiziksel olarak toplanmalıdır.
+2. **Deterministik Faraday İzolasyonu:** Anahtar üretimi, tüm harici radyo frekanslarını engelleyen ve elektronik cihazların yasak olduğu bir Faraday kafesinde gerçekleştirilmelidir.
+3. **Donanımsal Dışa Aktarılamazlık:** Özel anahtarlar, fiziksel kurcalama durumunda otomatik sıfırlama (zeroization) devrelerine sahip donanım silikonuna mühürlenmelidir.
+
+---
+
+### 2.4 Kesintisiz Uyumluluk İzleme Mimarisi
+
+Modern finansal operasyonlarda uyumluluk yıllık bir anlık görüntü olamaz. Hedef mimari bir **Kod Olarak Sürekli Uyumluluk Motoru (Continuous Compliance-as-Code Engine)** çalıştırır:
+
+```mermaid
+graph TB
+    subgraph DLT Üretim Ortamı [Ana Ağ Düğümleri ve Sözleşmeler]
+        NodeCluster[Besu Sentry ve Doğrulayıcı Kümesi]
+        TokenContracts[ERC-3643 Token Sözleşmeleri]
+        HSMCluster[FIPS 140-3 HSM / KMS Kümesi]
+    end
+
+    subgraph Sürekli Uyumluluk Motoru [Otomasyonlu Denetim Servisi]
+        ConfigScanner[IaC ve Ağ Politikası Tarayıcı<br/>Terraform / OPA Gatekeeper]
+        TelemetryCollector[eBPF ve Syslog Toplayıcı]
+        ComplianceRuleEngine[Birleşik Kural Motoru<br/>ISO 27001 / NIST / CCSS Kuralları]
+    end
+
+    subgraph Kurumsal Raporlama [Denetim ve Yönetişim]
+        AuditDashboard[Gerçek Zamanlı Uyumluluk Paneli<br/>Kırmızı/Yeşil Kontrol Durumu]
+        DossierGen[Otomatik Düzenleyici Dosya Üretici<br/>DORA / BaFin / BDDK Raporları]
+    end
+
+    NodeCluster & TokenContracts & HSMCluster --> TelemetryCollector
+    ConfigScanner --> ComplianceRuleEngine
+    TelemetryCollector --> ComplianceRuleEngine
+    ComplianceRuleEngine --> AuditDashboard
+    ComplianceRuleEngine --> DossierGen
+
+    classDef pass fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class AuditDashboard,DossierGen pass;
+```
+
+---
+
+## 3. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-52.1** | **Tek Saklamacı Çalışan İhaneti** | Tek başına kök anahtar yetkisi olan kötü niyetli mühendis cüzdanı boşaltır. | CCSS Seviye 3 M-of-N fiziksel quorum'ları ve çok taraflı imzalama törenleri zorunlu kılmak. | CCSS 1.01 & 1.04; ISO 27001 A.5.17 |
+| **TH-52.2** | **Uyumluluk Denetim Boşluğu Cezası** | Kurumun ISO 27001 BGYS kapsamında kripto anahtar kontrollerini belgeleyememesi sonucu ceza alması. | CCSS Seviye 3'ü doğrudan ISO Ek A.8.24 kontrollerine bağlayan birleşik eşleştirme tablosunu uygulamak. | ISO/IEC 27001:2022; EBA BİT Rehberi |
+| **TH-52.3** | **Denetimsiz Yapılandırma Sapması** | DevSecOps mühendisinin test için doğrulayıcı RPC portunu açarak NIST CSF PR.IR-01 kuralını ihlal etmesi. | CI/CD süreçlerinde uyumsuz kodları engelleyen otomatik OPA/Terraform tarayıcıları çalıştırmak. | NIST CSF 2.0 PR.IR-01; DORA Madde 9 |
+| **TH-52.4** | **Doğrulanamayan Donanım Rastgeleliği** | Zayıf entropili sözde rastgele sayı üretecinin (PRNG) tahmin edilebilir anahtar üretmesi. | HSM törenlerinde sürekli sağlık testleri yapan NIST SP 800-90B/C onaylı fiziksel TRNG zorunlu kılmak. | CCSS 1.01; NIST SP 800-90B; ISO A.8.24 |
+| **TH-52.5** | **Gecikmiş Olay Kurtarma (RTO İhlali)** | Anahtar kaybında belgelenmiş bir acil plan olmaması sonucu günlerce süren operasyonel donma. | CCSS 1.05 ve NIST CSF RC.RP-01 uyumlu tatbikatlarla test edilmiş kurtarma planları işletmek. | NIST CSF 2.0 RC.RP-01; DORA Madde 11 |
+| **TH-52.6** | **Denetlenmemiş Üçüncü Taraf Doğrulayıcı** | Dış kaynak doğrulayıcının güvenlik denetimini geçemeyerek bankayı düzenleyici cezalara maruz bırakması. | Tüm staker'lardan CCSS uyum onayı talep eden ISO 27001 A.5.19 tedarikçi risk yönetimi uygulamak. | ISO/IEC 27001 A.5.19; DORA Madde 28 |
+
+---
+
+## 4. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Yıllık güvenlik denetimlerinde bu kurumsal eşleştirme kontrollerini doğrulayın:
+
+- [ ] **Birleşik Kontrol Çerçevesi:** Kurum ISO 27001, NIST CSF 2.0 ve CCSS Seviye 3'ü entegre eden güncel bir eşleştirme tablosuna sahip mi?
+- [ ] **CCSS Seviye 3 Tören Sertifikasyonu:** Üretim kök anahtarları hava boşluklu Faraday ortamında ve M-of-N video kayıtlı törenlerle mi üretildi?
+- [ ] **Donanımsal Müdahale Koruması:** Özel imzalama anahtarları açık metin olarak dışa aktarılamayan FIPS 140-3 Seviye 3/4 donanımlarda mı saklanıyor?
+- [ ] **Sürekli Uyumluluk Otomasyonu:** Ağ izolasyonu ve akıllı sözleşme izinleri otomatik politika tarayıcıları (IaC/OPA) ile sürekli izleniyor mu?
+- [ ] **Tedarikçi Risk Güvencesi:** Üçüncü taraf düğüm işletmecileri ve saklama sağlayıcıları sertifikalı SOC 2 Type II ve CCSS uyum belgeleri sunuyor mu?
+- [ ] **Yönetim Kurulu Raporlaması:** Yönetim kurulu NIST CSF 2.0 kategorileri genelinde operasyonel dayanıklılık metriklerini üç ayda bir düzenli olarak alıyor mu?

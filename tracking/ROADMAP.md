@@ -81,10 +81,12 @@ This document tracks delivery progress for all curriculum units (dual-language E
 
 | Unit ID | Title (EN / TR) | EN Status | TR Status | Board Review | Target Date |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **Unit 5.1** | Global Regulations (DORA, MiCA, TLPT/TIBER-EU) / DORA, MiCA ve Tehdit Odaklı Sızma Testleri | ⚪ | ⚪ | ⚪ | Sprint 6 |
-| **Unit 5.2** | Security Standards Mapping (ISO 27001, NIST, CCSS) / Güvenlik Standartları Eşleştirmesi | ⚪ | ⚪ | ⚪ | Sprint 6 |
-| **Unit 5.3** | GDPR vs. Immutability & Crypto-Shredding / Veri Gizliliği ve Kriptografik Silme | ⚪ | ⚪ | ⚪ | Sprint 6 |
-| **Unit 5.4** | Consortium Governance & Proof of Reserve / Konsorsiyum Yönetişimi ve Rezerv Kanıtları | ⚪ | ⚪ | ⚪ | Sprint 6 |
+| **Unit 5.1** | Global Regulations (DORA, MiCA, TLPT/TIBER-EU) / DORA, MiCA ve Tehdit Odaklı Sızma Testleri | 🟢 | 🟢 | 🟢 | Sprint 6 |
+| **Unit 5.2** | Security Standards Mapping (ISO 27001, NIST, CCSS) / Güvenlik Standartları Eşleştirmesi | 🟢 | 🟢 | 🟢 | Sprint 6 |
+| **Unit 5.3** | GDPR vs. Immutability & Crypto-Shredding / Veri Gizliliği ve Kriptografik Silme | 🟢 | 🟢 | 🟢 | Sprint 6 |
+| **Unit 5.4** | Consortium Governance & Proof of Reserve / Konsorsiyum Yönetişimi ve Rezerv Kanıtları | 🟢 | 🟢 | 🟢 | Sprint 6 |
+
+*Note: All Module 5 architectural review enhancements (Contractual SLA Slashing Escrows, Continuous Compliance Drift Engine, Dual-Authorization Crypto-Shredding, Two-Tiered Staggered PoR Circuit Breaker) are fully integrated into Units 5.1–5.4. Historical review audit is archived in `docs/archive/reviews/5.R-*`.*
 
 ---
 
@@ -92,10 +94,12 @@ This document tracks delivery progress for all curriculum units (dual-language E
 
 | Unit ID | Title (EN / TR) | EN Status | TR Status | Board Review | Target Date |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **Unit 6.1** | Unified On-Chain & Off-Chain SIEM Correlation / Birleşik SIEM Korelasyonu | ⚪ | ⚪ | ⚪ | Sprint 7 |
-| **Unit 6.2** | KYT, Sanctions Screening & DvP Compliance Escrow / KYT, Yaptırım Taraması ve Emanet Kontratları | ⚪ | ⚪ | ⚪ | Sprint 7 |
-| **Unit 6.3** | Automated Circuit Breakers & Emergency Pausing / Otomatik Devre Kesiciler | ⚪ | ⚪ | ⚪ | Sprint 7 |
-| **Unit 6.4** | IR Playbooks, Tabletop Exercises & Forensics / Olay Müdahale ve Masaüstü Tatbikatları | ⚪ | ⚪ | ⚪ | Sprint 7 |
+| **Unit 6.1** | Unified On-Chain & Off-Chain SIEM Correlation / Birleşik SIEM Korelasyonu | 🟢 | 🟢 | 🟢 | Sprint 7 |
+| **Unit 6.2** | KYT, Sanctions Screening & DvP Compliance Escrow / KYT, Yaptırım Taraması ve Emanet Kontratları | 🟢 | 🟢 | 🟢 | Sprint 7 |
+| **Unit 6.3** | Automated Circuit Breakers & Emergency Pausing / Otomatik Devre Kesiciler | 🟢 | 🟢 | 🟢 | Sprint 7 |
+| **Unit 6.4** | IR Playbooks, Tabletop Exercises & Forensics / Olay Müdahale ve Masaüstü Tatbikatları | 🟢 | 🟢 | 🟢 | Sprint 7 |
+
+*Note: All Module 6 architectural review enhancements (Pre-Mempool Shadow Execution, Real-Time VASP Certificate Revocation, Regional 2-of-3 Micro-Quorums, Mathematical Proof of Eradication) are fully integrated into Units 6.1–6.4. Historical review audit is archived in `docs/archive/reviews/6.R-*`.*
 
 ---
 
@@ -106,7 +110,7 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | **Lab 2** | `lab-02-mpc-intent-binding` | Cryptographic Intent Binding & MPC Signing Policy | Python / WebAuthn / MPC Mock | 🟢 |
 | **Lab 3** | `lab-03-besu-sentry-cluster` | 4-Node Besu Cluster with Sentry Node & mTLS | Docker Compose / Hyperledger Besu | 🟢 |
 | **Lab 4** | `lab-04-erc3643-verification` | ERC-3643 Compliance Token Invariant Testing & Halmos | Foundry / Solidity / Halmos | 🟢 |
-| **Lab 6** | `lab-06-siem-circuit-breaker` | Mempool Anomaly Ingestion & Automated Circuit Breaker | Python / OpenSearch / Web3.py | ⚪ |
+| **Lab 6** | `lab-06-siem-circuit-breaker` | Mempool Anomaly Ingestion & Automated Circuit Breaker | Python / OpenSearch / Web3.py | 🟢 |
 
 ---
 
@@ -118,3 +122,5 @@ The foundational review modules auditing the curriculum against Argon's baseline
 * `2.R-module-2-review-argon-comparison.mdx` (EN / TR)
 * `3.R-module-3-review-argon-comparison.mdx` (EN / TR)
 * `4.R-module-4-review-argon-comparison.mdx` (EN / TR)
+* `5.R-module-5-review-argon-comparison.mdx` (EN / TR)
+* `6.R-module-6-review-argon-comparison.mdx` (EN / TR)

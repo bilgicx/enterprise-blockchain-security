@@ -1,0 +1,239 @@
+---
+title: "Unit 6.2: Pre-Transaction KYT, Sanctions Screening & DvP Compliance Escrows"
+description: "Pre-transaction vs. post-transaction monitoring, Chainalysis/TRM real-time risk scoring, FATF Travel Rule (Recommendation 16 / IVMS101), and smart contract DvP compliance escrows."
+module: 6
+unit: "6.2"
+language: "en"
+---
+
+# Unit 6.2: Pre-Transaction KYT, Sanctions Screening & DvP Compliance Escrows
+
+## 1. Executive Summary & Business Context
+
+In the retail cryptocurrency ecosystem, compliance monitoring operates almost exclusively on a **post-transaction basis**: a user deposits funds into an exchange, and minutes or hours later an off-chain compliance batch job scans the source address. If the funds originated from a darknet market or mixer, the exchange freezes the account retroactively.
+
+In institutional banking and capital markets, **post-transaction screening is an unacceptable legal and regulatory failure**:
+- Under **OFAC, EU Sanctions Map, and UN Security Council regimes**, facilitating a transaction with a designated entity or blocked address creates **strict civil and criminal liability**, regardless of whether the bank acted knowingly or post-facto froze the account.
+- Under **FATF Recommendation 16 (The Travel Rule)** and the **EU Transfer of Funds Regulation (TFR - Regulation EU 2023/1113)**, Crypto-Asset Service Providers (CASPs) and banks must transmit verified originator and beneficiary identity data *simultaneously with or prior to* transaction execution.
+- If an illicit transaction is committed to an immutable public blockchain, the institution's balance sheet is contaminated with tainted funds that cannot be legally co-mingled or transferred.
+
+To eliminate contamination risk, financial institutions deploy **Pre-Transaction KYT (Know-Your-Transaction)** pipelines coupled with **Smart Contract Compliance Escrows**: transactions are held in an atomic quarantine escrow until real-time sanctions screening, Travel Rule data exchange (IVMS101), and AML risk scoring evaluate to clean.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 Pre-Transaction vs. Post-Transaction Architecture
+
+```text
+Compliance Screening Architectures Compared:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Feature                       │ Post-Transaction (Retail Web3)│ Pre-Transaction (Bank-Grade)  │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Execution Timing              │ After block inclusion         │ Prior to on-chain broadcast   │
+│                               │ (Hours or days later)         │ (Sub-second Mempool gating)   │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Asset Contamination Risk      │ EXTREME: Tainted funds settle │ ZERO: Tainted transactions    │
+│                               │ on bank balance sheet         │ rejected before ledger state  │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Regulatory Defense            │ Weak: Subject to OFAC strict  │ Robust: Provable preventive   │
+│                               │ liability fines               │ technical controls            │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Travel Rule Compliance        │ Asynchronous / Fragmented     │ Synchronous with settlement   │
+│                               │ (Fails EU TFR Article 14)     │ via IVMS101 encrypted bus     │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+---
+
+### 2.2 Pre-Transaction KYT Gate & Sanctions Pipeline
+
+Before any transaction is signed by the institutional custody layer, the payment engine queries real-time blockchain analytics APIs (Chainalysis KYT, TRM Labs, Elliptic):
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Trader as Institutional Trader
+    participant CoreBank as Core Banking Payment Engine
+    participant KYT as Real-Time KYT API (Chainanalysis/TRM)
+    participant TravelRule as Travel Rule Protocol (Notabene/TRISA)
+    participant MPC as Tier 0 MPC Signing Engine
+
+    Trader->>CoreBank: Submit Outbound Settlement Request [EUR 5M to Counterparty]
+    
+    par Parallel Pre-Transaction Checks
+        CoreBank->>KYT: 1. Screen Destination Address [0xCounterparty]
+        KYT-->>CoreBank: Return Risk Score (e.g., Score: 2/10 Clean, Category: Regulated FI)
+    and Travel Rule Data Exchange
+        CoreBank->>TravelRule: 2. Query Counterparty VASP; Send IVMS101 Payload
+        TravelRule-->>CoreBank: Counterparty VASP Confirmed & Beneficiary Verified
+    end
+
+    alt Risk Score < Threshold (Clean) & Travel Rule Verified
+        CoreBank->>MPC: 3. Submit Transaction for Threshold Signing
+        MPC-->>CoreBank: Return Signed Blockchain Transaction
+        CoreBank->>CoreBank: Broadcast Transaction to Consortium Sentry
+    else Tainted Address / OFAC Match / Travel Rule Denied
+        CoreBank--xMPC: REJECT! Halt Signing!
+        CoreBank->>CoreBank: Quarantine Order; Trigger Immediate SAR Filing to FIU!
+    end
+```
+
+#### Risk Scoring Thresholds:
+* **Score 0–3 (Low Risk - Regulated Exchange/Bank):** Instant automated straight-through processing (STP).
+* **Score 4–6 (Medium Risk - Unhosted Wallet / P2P Exchange):** Automated secondary review; requires counterparty address ownership proof (Satoshi test or EIP-712 cryptographic ownership signature).
+* **Score 7–10 (High/Critical Risk - Darknet, Mixer, Ransomware, OFAC):** Immediate hard block; transaction aborted; automated Suspicious Activity Report (SAR) dispatched to the national Financial Intelligence Unit (FIU).
+
+---
+
+### 2.3 FATF Travel Rule & The IVMS101 Messaging Standard
+
+Under FATF Recommendation 16 and EU TFR, transfers exceeding €1,000 between CASPs must transmit the **interVASP Messaging Standard (IVMS101)**:
+
+```json
+{
+  "originator": {
+    "originatorPersons": [
+      {
+        "naturalPerson": {
+          "name": {
+            "nameIdentifier": [
+              { "primaryIdentifier": "Schmidt", "secondaryIdentifier": "Hans" }
+            ]
+          },
+          "geographicAddress": [
+            { "streetName": "Taunusanlage 8", "townName": "Frankfurt", "country": "DE" }
+          ],
+          "nationalIdentification": {
+            "nationalIdentifier": "DE-TAX-987654321",
+            "nationalIdentifierType": "RAID"
+          }
+        }
+      }
+    ],
+    "accountNumber": "0xAliceCorporateVaultAddress"
+  },
+  "beneficiary": {
+    "beneficiaryPersons": [
+      {
+        "legalPerson": {
+          "name": {
+            "nameIdentifier": [
+              { "legalName": "Banque de Paris SA" }
+            ]
+          },
+          "countryOfRegistration": "FR"
+        }
+      }
+    ],
+    "accountNumber": "0xBobSettlementVaultAddress"
+  }
+}
+```
+
+The IVMS101 payload is transmitted over an **end-to-end encrypted protocol** (TRISA / Notabene / Sygna) using mutual-TLS with counterparty VASP certificate validation.
+
+---
+
+### 2.4 Smart Contract DvP Compliance Escrows
+
+To enforce compliance *on-chain*, settlement architectures deploy a **Two-Phase Compliance Escrow Contract**:
+
+```solidity
+function initiateSettlement(
+    bytes32 tradeId,
+    address recipient,
+    uint256 amount,
+    bytes32 travelRuleHash
+) external onlyAuthorizedTrader {
+    // Phase 1: Lock assets into compliance escrow (Quarantine)
+    token.transferFrom(msg.sender, address(this), amount);
+    
+    escrows[tradeId] = Escrow({
+        sender: msg.sender,
+        recipient: recipient,
+        amount: amount,
+        travelRuleHash: travelRuleHash,
+        status: EscrowStatus.PENDING_COMPLIANCE,
+        lockTimestamp: block.timestamp
+    });
+
+    emit EscrowLocked(tradeId, msg.sender, recipient, amount, travelRuleHash);
+}
+
+function releaseSettlement(bytes32 tradeId, bytes memory complianceAttestation) external onlyComplianceOracle {
+    Escrow storage e = escrows[tradeId];
+    require(e.status == EscrowStatus.PENDING_COMPLIANCE, "Not pending");
+    
+    // Phase 2: Verify cryptographic compliance signature
+    require(verifyAttestation(tradeId, e.travelRuleHash, complianceAttestation), "Invalid compliance proof");
+
+    e.status = EscrowStatus.CLEARED;
+    token.transfer(e.recipient, e.amount);
+    emit EscrowFinalized(tradeId, e.recipient, e.amount);
+}
+```
+
+If the compliance oracle detects a sanctions hit during the quarantine window, the escrow executes `seizeToCustody()`, moving the funds into a legal freeze vault pending court forfeiture.
+
+---
+
+## 3. Reference Architecture: Institutional Pre-Transaction Compliance Mesh
+
+```mermaid
+graph TB
+    subgraph Enterprise Settlement Ingress [Core Banking]
+        PaymentEngine[Payment Orchestrator]
+        TravelRuleClient[Travel Rule Protocol Node<br/>TRISA / Notabene Gateway]
+    end
+
+    subgraph Real-Time Screening Services [Compliance Intelligence]
+        KYTService[Chainanalysis KYT / TRM Labs API]
+        SanctionsEngine[OFAC / EU Sanctions Watchlist Engine]
+    end
+
+    subgraph Transaction Authorization [Cryptographic Core]
+        PolicyEngine[Custody Policy Engine]
+        MPCSigner[Tier 0 MPC Signing Cluster]
+    end
+
+    subgraph Distributed Ledger [Consortium Network]
+        ComplianceEscrow[DvP Compliance Escrow Contract]
+        SettlementToken[ERC-3643 Regulated Token]
+    end
+
+    PaymentEngine -->|1. Destination Address| KYTService & SanctionsEngine
+    PaymentEngine -->|2. Counterparty VASP Identity| TravelRuleClient
+    KYTService & SanctionsEngine & TravelRuleClient -->|Compliance OK Ticket| PolicyEngine
+    PolicyEngine -->|Authorize Signing| MPCSigner
+    MPCSigner -->|Submit Transaction| ComplianceEscrow
+    ComplianceEscrow <--> SettlementToken
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class PolicyEngine,MPCSigner,ComplianceEscrow secure;
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-62.1** | **Direct Settlement with OFAC Sanctioned Entity** | Bank transfers funds to blocked wallet, incurring civil liability and multi-million dollar fines. | Enforce pre-transaction KYT API query prior to MPC signing; block signature if risk score > 6. | OFAC Regulations; EU Sanctions; DORA Art. 9 |
+| **TH-62.2** | **EU Transfer of Funds Regulation (TFR) Breach** | Cross-border transfer executes without simultaneous IVMS101 messaging, violating EU TFR Art. 14. | Gate transaction release behind a verified Travel Rule exchange ticket with counterparty VASP. | EU Regulation 2023/1113; FATF Rec 16 |
+| **TH-62.3** | **Unhosted Wallet Address Spoofing** | Attacker claims destination is private unhosted wallet to evade counterparty VASP screening. | Enforce cryptographic proof of address ownership (EIP-712 challenge signature or micro-payment). | FATF Virtual Asset Guidance; EBA Guidelines |
+| **TH-62.4** | **Balance Sheet Contamination via Inbound Mixer Dust** | Adversary sends 0.01 ETH from Tornado Cash to institutional wallet to taint the bank's address. | Deploy smart contract compliance escrows: incoming transfers automatically quarantine until AML cleared. | ISO/IEC 27001 A.8.24; CPMI-IOSCO Principle 17 |
+| **TH-62.5** | **Pre-Transaction KYT API Outage / Timeout** | Screening vendor experiences downtime; payment engine must decide whether to halt or bypass. | Enforce strict "Fail-Closed" rule: if compliance API times out, transaction is queued, never bypassed. | DORA Art. 11; NIST CSF PR.PT-01 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Verify these pre-transaction KYT and Travel Rule controls during compliance reviews:
+
+- [ ] **Strict Pre-Transaction Screening:** Are all outgoing blockchain transactions evaluated by real-time KYT APIs *prior* to cryptographic key signing?
+- [ ] **Fail-Closed Architecture:** Is the payment orchestrator configured to fail-closed, blocking transfers if screening APIs are unreachable?
+- [ ] **Travel Rule IVMS101 Integration:** Does the platform exchange encrypted IVMS101 messages with counterparty VASPs for all transfers exceeding statutory thresholds (€1,000)?
+- [ ] **Unhosted Wallet Verification:** Are transfers to unhosted wallets subject to cryptographic ownership verification (EIP-712 signature challenges)?
+- [ ] **On-Chain Quarantine Escrows:** Does the smart contract settlement infrastructure enforce quarantine holding periods for incoming transfers pending compliance release?
+- [ ] **Automated FIU Reporting Integration:** Does the system automatically compile and stage Suspicious Activity Reports (SARs) upon detection of severe sanctions matches?

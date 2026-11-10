@@ -1,0 +1,215 @@
+---
+title: "Ünite 6.3: Otomasyonlu Zincir Üstü Devre Kesiciler, Flaş Dondurmalar ve Zaman Kilitleri"
+description: "Makine hızıyla saldırı vs. insan tepki gecikmesi, otonom tespit botları (Forta / Defender), ERC-7265 Devre Kesici standardı, cerrahi asimetrik duraklatma ve iki kademeli flaş dondurma yönetişimi."
+module: 6
+unit: "6.3"
+language: "tr"
+---
+
+# Ünite 6.3: Otomasyonlu Zincir Üstü Devre Kesiciler, Flaş Dondurmalar ve Zaman Kilitleri
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Geleneksel finansal operasyonlarda olay müdahalesi insan zaman ölçeğinde işler: Şüpheli bir işlem uyumluluk kuyruğuna düşer, analist 15 ila 30 dakika içinde inceler ve yönetim kurulu hesap işlemlerini dondurmak için acil durum komitesi toplar.
+
+Dağıtık defter protokollerinde ve akıllı sözleşmelerde **insan tepki süresi öldürücü derecede geçersizdir**:
+- Akıllı sözleşme saldırıları **makine hızında** gerçekleşir: Çok adımlı bir reentrancy saldırısı, flaş kredi arbitrajı veya köprü soygunu tek bir blok ($2\text{s} - 12\text{s}$) veya ardışık 3 blok içinde planlanır, yayınlanır ve kesinleştirilir.
+- Nöbetçi bir SOC analisti SMS uyarısı alana veya olay komutanını uyandırana kadar, teminat kasasının %100'ü geri döndürülemez bir miksere aktarılmış olur.
+- Tersine, tek bir merkezi yöneticiye "tek taraflı anında duraklatma anahtarı" vermek varoluşsal bir iç tehdit ve tek hata noktası (SPOF) yaratır.
+
+Bu hız asimetrisini çözmek için kurumsal dijital varlık mimarileri; **Otomasyonlu Zincir Üstü Devre Kesicileri (ERC-7265)** ve **Otonom Tespit Nöbetçilerini (Forta / OpenZeppelin Defender)**, **İki Kademeli Flaş Dondurma Yönetişim Modeli** ile birleştirir: Makine hızındaki otonom botlar 30 dakikalık geçici bir yumuşak dondurma (soft freeze) tetikleyebilir; ancak bunu kalıcı bir sert duraklatmaya (hard pause) dönüştürmek kesinlikle soğuk çoklu imza (multi-sig) onayını şart koşar.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 Hız Asimetrisi: Makine Hızıyla Saldırı vs. İnsan Tepki Gecikmesi
+
+```text
+Kurumsal Güvenlik Tepki Süresi Uçurumu:
+Saldırı Hızı:             [1. Blok: Saldırı Başlatıldı] ──> [2. Blok: 100M $ Çalındı] (Toplam: 4-12 saniye)
+                                    ▲
+                                    │ Kritik Güvenlik Uçurumu (Fonlar Kaçırıldı!)
+                                    ▼
+İnsan Müdahale Süresi:    [Alarm Çaldı (30s)] ──> [Analist İncelemesi (10dk)] ──> [Durdurma Çağrısı (35dk)]
+```
+
+İnsan müdahalesi blok seviyesindeki hırsızlığı engelleyemeyeceğinden, savunma eylemi **mempool içinde veya aynı blok içinde otonom olarak yürütülmelidir**.
+
+---
+
+### 2.2 ERC-7265 Devre Kesici Standardı
+
+Otomasyonlu zincir üstü risk yönetimini standartlaştırmak amacıyla Ethereum topluluğu ve kurumsal finans kuruluşları **ERC-7265 (Devre Kesici Standardı)** protokolünü oluşturmuştur.
+
+ERC-7265, oran sınırlama (rate-limiting) ve devre kesme mantığını çekirdek sözleşmelerden ayırır:
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+interface ICircuitBreaker {
+    function onTokenOutflow(address token, uint256 amount) external;
+    function isRateLimited(address token) external view returns (bool);
+}
+
+contract InstitutionalSettlementVault {
+    ICircuitBreaker public circuitBreaker;
+
+    function withdraw(address token, uint256 amount, address recipient) external onlyTrader {
+        // 1. Adım: Durum değişmeden önce Devre Kesiciyi bilgilendir
+        circuitBreaker.onTokenOutflow(token, amount);
+
+        // 2. Adım: Devre kesicinin tetiklenmediğinden emin ol
+        require(!circuitBreaker.isRateLimited(token), "DEVRE_KESICI_TETIKLENDI: Cikis limiti asildi!");
+
+        // 3. Adım: Transferi yürüt
+        IERC20(token).transfer(recipient, amount);
+    }
+}
+```
+
+```text
+ERC-7265 Temel Mantığı:
+1. Kayan Pencere Takibi: Belirlenen bir zaman diliminde (ör. 4 saat) kümülatif net çıkışları izler.
+2. Dinamik Eşik Hesabı: Eşik, toplam kilitli değerin (TVL) yüzdesi olarak tanımlanır:
+   MaksimumÇıkış = TVL * MaksimumOranBazPuan / 10.000 (ör. 4 saatte TVL'in %10'u).
+3. Otomasyonlu Çıkış Engelleme: Bir çıkış kümülatif hacmi eşiğin üzerine çıkarırsa, devre kesici tokenı otomatik olarak oran kısıtlı moda geçirir ve sonraki çekimleri geri çevirir (revert).
+```
+
+---
+
+### 2.3 Cerrahi Asimetrik Duraklatma (Surgical Containment)
+
+Tüm sözleşmeyi körü körüne duraklatmak (`whenNotPaused`) mimari bir anti-patterndir: Sözleşmenin tamamını kilitlemek kullanıcıların teminat eklemesini, borç ödemesini ve tasfiyeleri durdurur; sistem yeniden açıldığında piyasa kayması yüzünden kitlesel haksız tasfiyeler yaşanır.
+
+Kurumsal mimariler **Cerrahi Asimetrik Duraklatma** uygular:
+
+```mermaid
+graph TB
+    subgraph Saldırı Sınırlandırma Eylemi [Cerrahi Devre Kesici]
+        OutflowSensor[Çıkış Anomalisi Yakalandı] -->|Devreyi Kes| PauseRegistry[Duraklatma Sicili]
+    end
+
+    subgraph Kısıtlanan Fonksiyonlar [KİLİTLİ - Yüksek Risk]
+        Withdrawals[withdraw() / Varlık Çekimi]
+        Borrowing[borrow() / Flaş Kredi]
+        BridgeEgress[crossChainDispatch() / Köprü Çıkışı]
+    end
+
+    subgraph Açık Kalan Fonksiyonlar [AKTİF - Ödeme Gücü Koruması]
+        Deposits[deposit() / Teminat Yatırma]
+        DebtRepay[repayDebt() / Borç Kapama]
+        Liquidations[liquidatePosition() / Tasfiye]
+    end
+
+    PauseRegistry -->|KİLİTLENDİ| Withdrawals & Borrowing & BridgeEgress
+    PauseRegistry -.->|KISITLAMA YOK: Normal İşlem| Deposits & DebtRepay & Liquidations
+
+    classDef locked fill:#ffebee,stroke:#c62828,stroke-width:2px;
+    class Withdrawals,Borrowing,BridgeEgress locked;
+    classDef open fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class Deposits,DebtRepay,Liquidations open;
+```
+
+---
+
+### 2.4 İki Kademeli Flaş Dondurma Yönetişim Modeli
+
+Otonom botların bir saldırı vektörü olarak kullanılmasını (örneğin saldırganın kasıtlı olarak devre kesiciyi tetikleyip bankayı kilitlemesi) önlemek amacıyla kurumlar **İki Kademeli Flaş Dondurma Modeli** uygular:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Forta as Otonom Nöbetçi Bot (Forta/Defender)
+    participant Contract as Kurumsal Mutabakat Kasası
+    participant Timer as Zincir Üstü Süre Aşımı Motoru
+    participant Governance as Soğuk Çoklu İmza Yönetişimi (3-of-5)
+
+    Note over Forta,Contract: 1. Kademe: Otomasyonlu Flaş Dondurma (Makine Hızı)
+    Forta->>Contract: Anomaliyi Tespit Et: triggerFlashFreeze() çağır
+    Contract->>Contract: 1. Kademe Yumuşak Duraklatmaya Geç (Çıkışlar Kilitli)
+    Contract->>Timer: Otomatik Sona Erme = block.timestamp + 30 dk Ayarla
+    
+    Note over Contract,Governance: İnsan İnceleme Penceresi (30 Dakika)
+    alt Sahte Pozitif (Olağan Piyasa Oynaklığı)
+        Note over Contract,Timer: Yönetişim Müdahale Etmez
+        Timer->>Contract: 30 Dakikalık Süre Biter
+        Contract->>Contract: Dondurma Otomatik Olarak Kalkar; İşlemler Devam Eder!
+    else Gerçek Saldırı (Doğrulanmış Siber Olay)
+        Governance->>Contract: 3-of-5 Çoklu İmza Onayı İlet: escalateToHardPause()
+        Contract->>Contract: 2. Kademe Sert Duraklatmaya Kilitlen (Kod Yamalanana Kadar Kilitli)
+    end
+```
+
+#### 1. Kademe (Yumuşak Dondurma / Soft Freeze):
+* **Tetikleyici:** Otomasyonlu makine ajanları (Forta botları / SIEM SOAR webhook).
+* **Yetki:** Düşük yetkili Nöbetçi Anahtarı (Sentinel Key).
+* **Süre:** 30 dakikalık kendi kendine çözülen katı süre sınırı.
+* **Etki:** Varlık çıkışlarında asimetrik kilit. İnsanlar müdahale etmezse dondurma kendiliğinden erir.
+
+#### 2. Kademe (Sert Duraklatma / Hard Pause):
+* **Tetikleyici:** Soğuk Çoklu İmza Quorum'u (M-of-N donanım cüzdanları).
+* **Yetki:** İcra CISO / Hazine Kurulu.
+* **Süre:** Resmi kod güncellemesi veya durum göçü yapılana kadar süresiz.
+
+---
+
+## 3. Referans Mimari: Otonom Devre Kesici Mesh Ağı
+
+```mermaid
+graph TB
+    subgraph Mempool ve Durum Gözetimi [Tespit Katmanı]
+        MempoolWatcher[P2P Mempool Dinleme Düğümü]
+        FortaNode[Forta Merkeziyetsiz Tespit Ajanı<br/>Reentrancy ve Hacim Tarayıcı]
+    end
+
+    subgraph Otomasyonlu Müdahale Ağ Geçidi [SOAR Tetikleyici]
+        DefenderRelayer[OpenZeppelin Defender Nöbetçisi<br/>Düşük Yetkili Nöbetçi İmzacı]
+    end
+
+    subgraph Zincir Üstü Akıllı Sözleşme Çekirdeği [Yürütme Kasası]
+        VaultCore[Kurumsal Mutabakat Kasası]
+        BreakerEngine[ERC-7265 Devre Kesici Motoru<br/>İki Kademeli Durum Makinesi]
+        TimelockTimer[30 Dakikalık Otomatik Kapanma Sayacı]
+    end
+
+    subgraph Soğuk Yönetişim [İdari Yetkilendirme]
+        ColdMultiSig[3-of-5 Donanım Quorum'u<br/>2. Kademe Sert Duraklatma Yetkilisi]
+    end
+
+    MempoolWatcher & FortaNode -->|Anomali Sinyali| DefenderRelayer
+    DefenderRelayer -->|1. triggerFlashFreeze()| BreakerEngine
+    BreakerEngine --> VaultCore
+    BreakerEngine --> TimelockTimer
+
+    ColdMultiSig -.->|2. escalateToHardPause()| BreakerEngine
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class BreakerEngine,VaultCore,TimelockTimer secure;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-63.1** | **Makine Hızında Kasa Boşaltılması** | Reentrancy saldırısı kasayı 8 saniyede boşaltır; insan SOC müdahale edemez. | 1 blok içinde ERC-7265 flaş dondurmasını tetikleyen otomatik nöbetçi botlar (Forta) çalıştırmak. | DORA Madde 10; NIST CSF RS.MA-01 |
+| **TH-63.2** | **Bot Yanıltması ile Hizmet Dışı Bırakma** | Saldırgan sahte anomali üreterek botların bankayı gereksiz yere duraklatmasını sağlar. | 1. Kademe yumuşak dondurmaya 30 dakikalık otomatik kalkma süresi koymak; sistem kendiliğinden normale döner. | DORA Madde 11; CPMI-IOSCO İlke 17 |
+| **TH-63.3** | **Global Kilitlenmeyle Haksız Tasfiye Dalgası** | Tüm sözleşmenin kilitlenmesi borç ödemesini engeller; sistem açıldığında kitleler tasfiye olur. | Cerrahi asimetrik duraklatma uygulamak: çıkışları durdururken teminat yatırma ve borç kapamayı açık tutmak. | CPMI-IOSCO İlke 8; ISO 27001 A.8.14 |
+| **TH-63.4** | **Nöbetçi Bot Anahtarının Çalınması** | Saldırgan otomatik nöbetçi anahtarını ele geçirerek sistemi duraklatır. | Nöbetçi anahtarını yalnızca 1. Kademe ile sınırlandırmak; 24 saatte en fazla 1 dondurma kotası koymak. | CCSS Seviye 3; NIST SP 800-57 |
+| **TH-63.5** | **Kötü Niyetli Çalışanın Sistemi Erken Açması** | Saldırganla iş birliği yapan çalışan yama yapılmadan sözleşmeyi açıp kalan fonları çaldırır. | 2. Kademe sert duraklatmayı kaldırmak için 72 saat zaman kilitli M-of-N çoklu imza zorunlu kılmak. | ISO/IEC 27001 A.8.2; CCSS 1.04 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Devre kesici ve acil durum mekanizmalarını denetlerken bu kontrolleri doğrulayın:
+
+- [ ] **ERC-7265 Standart Uygulaması:** Mutabakat altyapısı tüm varlık çıkışlarında ERC-7265 veya eşdeğer oran sınırlayıcı devre kesiciler kullanıyor mu?
+- [ ] **Blok Seviyesinde Otonom Tespit:** Otonom tespit botları (Forta/Defender) mempool işlemlerini izleyip dondurma çağrısı yapacak şekilde yapılandırılmış mı?
+- [ ] **Cerrahi Asimetrik Duraklatma:** Duraklatma mekanizması varlık çıkışlarını kilitlerken borç ödemelerini ve teminat eklemeyi açık tutuyor mu?
+- [ ] **İki Kademeli Flaş Dondurma:** Makine hızındaki müdahale 30 dakikalık otomatik eriyen 1. Kademe yumuşak dondurma ile sınırlandırılmış mı?
+- [ ] **Soğuk Çoklu İmza Eskalasyonu:** 2. Kademe sert duraklatmaya geçiş veya kilidin kaldırılması kesinlikle M-of-N donanımsal çoklu imza gerektiriyor mu?
+- [ ] **Nöbetçi Anahtar Kotası:** Hizmet aksatma (DoS) riskini önlemek için nöbetçi bot anahtarı 24 saatte en fazla 1 dondurma tetikleyecek şekilde kısıtlanmış mı?

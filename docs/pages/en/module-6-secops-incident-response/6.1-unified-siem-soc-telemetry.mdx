@@ -1,0 +1,194 @@
+---
+title: "Unit 6.1: Unified On-Chain & Off-Chain SIEM / SOC Telemetry"
+description: "Bridging the blockchain visibility gap, 4-layer telemetry normalization, Tetragon eBPF kernel tracing, P2P consensus metrics, HSM audit logging, and Sigma correlation rules for enterprise SOCs."
+module: 6
+unit: "6.1"
+language: "en"
+---
+
+# Unit 6.1: Unified On-Chain & Off-Chain SIEM / SOC Telemetry
+
+## 1. Executive Summary & Business Context
+
+For enterprise Security Operations Centers (SOCs), distributed ledger networks represent a massive, dangerous operational blind spot:
+- Traditional SOC monitoring relies on conventional endpoint detection and response (EDR), syslog ingestion, and perimeter firewall logs.
+- When an adversary targets a blockchain validator, smart contract settlement vault, or cross-chain bridge, **standard EDR platforms see nothing anomalous**: the node process (e.g., Besu, Canton, or Geth) appears to be operating normally within CPU and memory baselines while millions of dollars are drained on-chain.
+- Conversely, native blockchain indexers (such as block explorers) have zero visibility into host kernel processes, unauthorized socket creation, or BGP route flapping.
+
+To satisfy **DORA (Article 10 & Article 13 - ICT Systems Monitoring and Detection)** and institutional operational resilience mandates, financial entities must bridge the blockchain visibility gap by deploying a **Unified 4-Layer On-Chain & Off-Chain Telemetry Pipeline** streaming normalized events into enterprise SIEMs (Splunk, Elastic, Sentinel).
+
+This unit details the four telemetry layers, eBPF kernel-level tracing, P2P consensus health metrics, HSM audit streaming, and SIEM correlation rules designed to detect exploits before transactions achieve consensus finality.
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 The Four-Layer Enterprise DLT Telemetry Stack
+
+Institutional security monitoring requires holistic correlation across all structural tiers of the blockchain stack:
+
+```text
+The 4-Layer Enterprise DLT Telemetry Stack:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Telemetry Layer               │ Telemetry Sources             │ Primary Security Signals      │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Layer 1: Host & Kernel        │ Tetragon eBPF, Auditd,        │ Unauthorized syscalls, memory │
+│          (OS Runtime)         │ Linux Kernel Syslog           │ snooping, non-whitelisted P2P │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Layer 2: P2P & Consensus      │ Besu Prometheus metrics,      │ Equivocation votes, sentry    │
+│          (Network & Protocol) │ devp2p framing telemetry      │ isolation, missed rounds      │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Layer 3: Cryptographic Core   │ FIPS 140-3 HSM Syslog over TLS│ Key unseal failures, duress   │
+│          (Key Lifecycle & KMS)│ AWS Nitro Vsock audit logs    │ triggers, policy denials      │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Layer 4: On-Chain & Mempool   │ Transaction pool stream,      │ Flash-loan spikes, reentrancy │
+│          (Smart Contracts)    │ ABI event decoders, Forta     │ patterns, sudden outflow delta│
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+---
+
+### 2.2 Layer 1 & 2: eBPF Kernel Tracing and Consensus Metrics
+
+#### 1. Tetragon eBPF Kernel Tracing:
+Standard container logs can be silenced if an attacker compromises the container namespace. **Tetragon eBPF** hooks directly into the host Linux kernel (e.g., `sys_enter_connect`, `sys_enter_execve`), detecting any attempt by the validator process to connect to unapproved IP ranges or spawn child shells, and executing an in-kernel `SIGKILL` within microseconds.
+
+#### 2. Consensus & P2P Telemetry:
+Consensus clients emit granular metrics via Prometheus. The SOC continuously correlates:
+- `consortium_peer_count`: Sudden drop below $2F+1$ indicates P2P routing attack or sentry outage.
+- `qbft_round_number`: Consecutive round increases indicate validator timeout or proposal rejection.
+- `qbft_validator_double_sign_detected`: Immediate critical alarm triggering automated node isolation.
+
+---
+
+### 2.3 Layer 3 & 4: HSM Audit Logs & On-Chain ABI Event Decoding
+
+#### 1. HSM & Key Management Telemetry:
+Every cryptographic signature request produces an authenticated syslog record shipped over mTLS:
+```json
+{
+  "timestamp": "2026-11-11T02:14:00Z",
+  "facility": "HSM_AUDIT",
+  "severity": "CRITICAL",
+  "event_id": "HSM_SIGNING_POLICY_BREACH",
+  "key_alias": "custody-validator-01",
+  "caller_identity": "web3signer-service-account",
+  "client_ip": "10.0.100.5",
+  "policy_status": "DENIED",
+  "rejection_reason": "Monotonic counter height 100 <= Highest signed 101 (EIP-3076 Slashing Guard)"
+}
+```
+
+#### 2. On-Chain ABI Event Normalization:
+Raw transaction logs consist of hex-encoded topics and data blobs. Middleware daemons normalize on-chain events into the **Elastic Common Schema (ECS)**:
+
+```mermaid
+graph LR
+    RawLog[Raw On-Chain Log<br/>Topic0: 0xddf252...<br/>Data: 0x00000...] --> ABIParser[ABI Normalizer Daemon<br/>OpenTelemetry Collector]
+    ABIParser --> ECSLog[ECS-Normalized Event<br/>event.category: token<br/>token.transferred.amount: 50,000,000<br/>token.symbol: EURT]
+    ECSLog --> SIEM[Enterprise SIEM Engine<br/>Splunk / Microsoft Sentinel]
+```
+
+---
+
+### 2.4 Sigma Correlation Rules for Blockchain Exploits
+
+Enterprise SOCs deploy formal **Sigma Rules** to correlate multi-layer signals:
+
+```yaml
+title: Rapid Outflow Anomaly on Institutional Settlement Vault
+id: 8f42b39e-2b10-4e20-8041-995f32a76201
+status: production
+description: Detects asset withdrawals exceeding 500% of rolling 1-hour average within 3 blocks.
+logsource:
+    category: blockchain_settlement
+    product: hyperledger_besu
+detection:
+    selection:
+        event.action: "TokensWithdrawn"
+        contract.address: "0xSettlementVaultMaster"
+    window: 3m
+    condition: selection | sum(token.amount) > 10000000
+fields:
+    - transaction.hash
+    - token.recipient
+    - token.amount
+falsepositives:
+    - Scheduled end-of-day interbank clearing batch
+level: critical
+tags:
+    - attack.initial_access
+    - attack.exfiltration
+    - dora.article_10
+```
+
+---
+
+## 3. Reference Architecture: Unified SOC Ingestion Pipeline
+
+The following diagram illustrates the production telemetry pipeline streaming multi-layer blockchain events into an enterprise SIEM:
+
+```mermaid
+graph TB
+    subgraph Layer 1 & 2: Infrastructure [Host & Network Tier]
+        HostNodes[Validator & Sentry Hosts]
+        eBPFCollector[Tetragon eBPF Sensor]
+        PrometheusNode[Consensus Prometheus Exporter]
+    end
+
+    subgraph Layer 3: Cryptographic Core [KMS / HSM Tier]
+        HSM[FIPS 140-3 HSM Cluster]
+        VsockAudit[Nitro Vsock Audit Shipper]
+    end
+
+    subgraph Layer 4: Consensus & Ledger [On-Chain Tier]
+        BesuRPC[Besu WebSocket State Feed]
+        MempoolWatcher[Real-Time Mempool Scanner]
+        ABINormalizer[ABI Event Normalization Daemon]
+    end
+
+    subgraph Telemetry Transport [Enterprise Bus]
+        KafkaBus[Apache Kafka / OpenTelemetry Collector]
+    end
+
+    subgraph Security Operations Center [SOC Analytics Core]
+        SIEM[(Enterprise SIEM<br/>Splunk / Elastic)]
+        SOAR[SOAR Engine<br/>Automated Circuit Breaker Dispatcher]
+    end
+
+    eBPFCollector & PrometheusNode --> KafkaBus
+    HSM & VsockAudit --> KafkaBus
+    BesuRPC & MempoolWatcher --> ABINormalizer
+    ABINormalizer --> KafkaBus
+
+    KafkaBus --> SIEM
+    SIEM -->|Critical Alert Triggered| SOAR
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class KafkaBus,SIEM,SOAR secure;
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | Threat Vector | Impact on Financial Institution | Technical Mitigation / Control | Standards Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-61.1** | **Silent Smart Contract Liquidity Drain** | Exploit drains collateral vault; SOC sees no host alerts because OS metrics remain green. | Ingest real-time normalized on-chain ABI event logs directly into SIEM with anomaly detection rules. | DORA Art. 10; NIST CSF DE.AE-02 |
+| **TH-61.2** | **Covert Host Validator Compromise** | Adversary injects backdoor into validator container without altering blockchain client code. | Deploy Tetragon eBPF kernel tracing with automated in-kernel `SIGKILL` on unauthorized socket execution. | ISO/IEC 27001 A.8.16; NIST PR.PS-01 |
+| **TH-61.3** | **Unmonitored Consensus Equivocation** | Slashing violation occurs; SOC discovers event only after validator is slashed and expelled. | Stream real-time P2P consensus metrics into SOC dashboards with immediate paging on round increases. | DORA Art. 13; CPMI-IOSCO Principle 17 |
+| **TH-61.4** | **Tampered Host Audit Logs** | Compromised root user overwrites local syslog files to cover attack tracks. | Stream audit logs immediately over mutual-TLS to a centralized, WORM-compliant SIEM cluster. | NIST SP 800-92; ISO/IEC 27001 A.8.15 |
+| **TH-61.5** | **Alert Fatigue from High-Volume Noise** | Hundreds of false-positive alarms desensitize SOC analysts, allowing real exploit to slip through. | Implement baseline behavioral scoring and rolling transaction volume normalization. | NIST CSF DE.DP-04; ISO 27035 |
+
+---
+
+## 5. Security Architect's Checklist
+
+Verify these telemetry and monitoring controls during SOC integration reviews:
+
+- [ ] **Four-Layer Telemetry Ingestion:** Does the enterprise SIEM ingest events across all four layers (Host, Network/Consensus, Cryptographic Core, and Ledger)?
+- [ ] **eBPF Kernel-Level Enforcement:** Is Tetragon or equivalent eBPF monitoring active on all node hosts to detect and kill rogue processes?
+- [ ] **Normalized ABI Event Logging:** Are on-chain events parsed and normalized into Elastic Common Schema (ECS) before SIEM ingestion?
+- [ ] **Real-Time HSM Audit Streaming:** Does the hardware security module stream signed audit logs over mTLS to the central security collector?
+- [ ] **Consensus Anomaly Sigma Rules:** Are dedicated Sigma rules configured to alert on sudden peer drops, consecutive round increases, or equivocation?
+- [ ] **WORM Storage Compliance:** Are all normalized security events archived in write-once-read-many (WORM) storage satisfying statutory audit retention rules?

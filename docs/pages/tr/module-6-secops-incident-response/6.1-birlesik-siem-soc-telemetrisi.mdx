@@ -1,0 +1,194 @@
+---
+title: "Ünite 6.1: Birleşik Zincir İçi ve Zincir Dışı SIEM / SOC Telemetrisi"
+description: "Blokzincir görünürlük açığının kapatılması, 4 katmanlı telemetri normalizasyonu, Tetragon eBPF çekirdek izleme, P2P konsensüs metrikleri, HSM denetim günlükleri ve kurumsal SOC için Sigma korelasyon kuralları."
+module: 6
+unit: "6.1"
+language: "tr"
+---
+
+# Ünite 6.1: Birleşik Zincir İçi ve Zincir Dışı SIEM / SOC Telemetrisi
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Kurumsal Güvenlik Operasyon Merkezleri (SOC) için dağıtık defter ağları devasa ve tehlikeli bir operasyonel kör nokta oluşturur:
+- Geleneksel SOC izleme süreçleri uç nokta tespit ve müdahale (EDR), syslog alımı ve çevre güvenlik duvarı günlüklerine dayanır.
+- Bir saldırgan blokzincir doğrulayıcısını, takas kasasını veya çapraz zincir köprüsünü hedef aldığında, **standart EDR platformları hiçbir anormallik görmez**: Düğüm süreci (Besu, Canton veya Geth), zincir üstünde milyonlarca dolar boşaltılırken normal CPU ve bellek sınırlarında çalışıyor görünür.
+- Tersine, yerel blokzincir gezginleri (block explorers) ana makine çekirdek süreçlerine, yetkisiz soket oluşturma girişimlerine veya BGP rota dalgalanmalarına dair sıfır görünürlüğe sahiptir.
+
+**DORA (Madde 10 ve Madde 13 - BİT Sistemlerinin İzlenmesi ve Tespiti)** ve operasyonel dayanıklılık direktiflerini karşılamak için finansal kuruluşlar; **Birleşik 4 Katmanlı Zincir İçi ve Zincir Dışı Telemetri Hattı** kurarak normalleştirilmiş olayları kurumsal SIEM sistemlerine (Splunk, Elastic, Sentinel) aktarmalıdır.
+
+Bu ünite; dört telemetri katmanını, eBPF çekirdek seviyesinde izlemeyi, P2P konsensüs sağlık metriklerini, HSM denetim akışını ve işlemler konsensüs kesinliğine ulaşmadan önce saldırıları yakalayan SIEM korelasyon kurallarını kurar.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 Dört Katmanlı Kurumsal DLT Telemetri Yığını
+
+Kurumsal güvenlik izlemesi, blokzincir yığınının tüm yapısal katmanları genelinde bütüncül korelasyon gerektirir:
+
+```text
+4 Katmanlı Kurumsal DLT Telemetri Yığını:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Telemetri Katmanı             │ Telemetri Kaynakları          │ Temel Güvenlik Sinyalleri     │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 1. Katman: Ana Makine/Çekirdek│ Tetragon eBPF, Auditd,        │ Yetkisiz sistem çağrıları,    │
+│    (İşletim Sistemi Zamanı)   │ Linux Çekirdek Syslog         │ bellek dinleme, kaçak P2P     │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 2. Katman: P2P ve Konsensüs   │ Besu Prometheus metrikleri,   │ Çift imzalama, sentry         │
+│    (Ağ ve Protokol Katmanı)   │ devp2p çerçeveleme telemetrisi│ izolasyonu, kaçırılan turlar  │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 3. Katman: Kriptografik Çekirdek FIPS 140-3 HSM Syslog (TLS),│ Başarısız anahtar açma, zorlama│
+│    (Anahtar Yaşam Döngüsü/KMS)│ AWS Nitro Vsock denetim kaydı │ alarmları, politika retleri   │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ 4. Katman: Zincir Üstü/Mempool│ İşlem havuzu akışı (mempool), │ Flaş kredi sıçramaları,       │
+│    (Akıllı Sözleşmeler)       │ ABI olay ayrıştırıcıları, Forta reentrancy, ani likidite çıkışı│
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+---
+
+### 2.2 1. ve 2. Katman: eBPF Çekirdek İzleme ve Konsensüs Metrikleri
+
+#### 1. Tetragon eBPF Çekirdek İzleme:
+Standart konteyner günlükleri saldırgan konteyner isim alanını ele geçirdiğinde susturulabilir. **Tetragon eBPF** doğrudan ana makine Linux çekirdeğine kancalanır (`sys_enter_connect`, `sys_enter_execve`). Doğrulayıcı sürecinin onaylanmamış bir IP adresine bağlanmaya çalışmasını veya alt kabuk başlatmasını tespit ettiği anda mikrosaniyeler içinde çekirdek seviyesinde `SIGKILL` gönderir.
+
+#### 2. Konsensüs ve P2P Telemetrisi:
+Konsensüs istemcileri Prometheus üzerinden ayrıntılı metrikler yayınlar. SOC ekibi şunları sürekli izler:
+- `consortium_peer_count`: Sayının $2F+1$ altına düşmesi bir P2P yönlendirme saldırısını veya sentry kesintisini gösterir.
+- `qbft_round_number`: Konsensüs tur numarasının ardışık artması doğrulayıcı zaman aşımına veya öneri reddine işaret eder.
+- `qbft_validator_double_sign_detected`: Otomatik düğüm izolasyonunu tetikleyen acil durum alarmıdır.
+
+---
+
+### 2.3 3. ve 4. Katman: HSM Denetim Günlükleri ve Zincir Üstü ABI Olay Ayrıştırması
+
+#### 1. HSM ve Anahtar Yönetim Telemetrisi:
+Her kriptografik imza talebi mTLS üzerinden şifreli syslog kaydı üretir:
+```json
+{
+  "timestamp": "2026-11-11T02:14:00Z",
+  "facility": "HSM_AUDIT",
+  "severity": "CRITICAL",
+  "event_id": "HSM_SIGNING_POLICY_BREACH",
+  "key_alias": "custody-validator-01",
+  "caller_identity": "web3signer-service-account",
+  "client_ip": "10.0.100.5",
+  "policy_status": "DENIED",
+  "rejection_reason": "Monotonik blok yuksekligi 100 <= En son imzalanan 101 (EIP-3076 Slashing Korumasi)"
+}
+```
+
+#### 2. Zincir Üstü ABI Olay Normalizasyonu:
+Ham blokzincir günlükleri hex kodlu konular ve veri bloklarından oluşur. Ara katman servisleri bu günlükleri **Elastic Common Schema (ECS)** formatına dönüştürür:
+
+```mermaid
+graph LR
+    RawLog[Ham Zincir Günlüğü<br/>Topic0: 0xddf252...<br/>Data: 0x00000...] --> ABIParser[ABI Ayrıştırma Servisi<br/>OpenTelemetry Toplayıcı]
+    ABIParser --> ECSLog[ECS Uyumlu Olay<br/>event.category: token<br/>token.transferred.amount: 50.000.000<br/>token.symbol: EURT]
+    ECSLog --> SIEM[Kurumsal SIEM Motoru<br/>Splunk / Microsoft Sentinel]
+```
+
+---
+
+### 2.4 Blokzincir Saldırıları İçin Sigma Korelasyon Kuralları
+
+Kurumsal SOC ekipleri çok katmanlı sinyalleri ilişkilendirmek için resmi **Sigma Kuralları** kullanır:
+
+```yaml
+title: Kurumsal Takas Kasasinda Hizli Fon Cikis Anomalisi
+id: 8f42b39e-2b10-4e20-8041-995f32a76201
+status: production
+description: 3 blok icinde 1 saatlik ortalamanin %500 uzerinde varlik cekimlerini tespit eder.
+logsource:
+    category: blockchain_settlement
+    product: hyperledger_besu
+detection:
+    selection:
+        event.action: "TokensWithdrawn"
+        contract.address: "0xSettlementVaultMaster"
+    window: 3m
+    condition: selection | sum(token.amount) > 10000000
+fields:
+    - transaction.hash
+    - token.recipient
+    - token.amount
+falsepositives:
+    - Planli gun sonu bankalararasi takas paketi
+level: critical
+tags:
+    - attack.initial_access
+    - attack.exfiltration
+    - dora.article_10
+```
+
+---
+
+## 3. Referans Mimari: Birleşik SOC Alım Hattı
+
+Aşağıdaki diyagram, çok katmanlı blokzincir olaylarını kurumsal SIEM'e aktaran üretim telemetri hattını gösterir:
+
+```mermaid
+graph TB
+    subgraph 1. ve 2. Katman: Altyapı [Ana Makine ve Ağ Katmanı]
+        HostNodes[Doğrulayıcı ve Sentry Sunucuları]
+        eBPFCollector[Tetragon eBPF Sensörü]
+        PrometheusNode[Konsensüs Prometheus Dışa Aktarıcı]
+    end
+
+    subgraph 3. Katman: Kriptografik Çekirdek [KMS / HSM Katmanı]
+        HSM[FIPS 140-3 HSM Kümesi]
+        VsockAudit[Nitro Vsock Denetim İletici]
+    end
+
+    subgraph 4. Katman: Konsensüs ve Defter [Zincir Üstü Katman]
+        BesuRPC[Besu WebSocket Durum Akışı]
+        MempoolWatcher[Gerçek Zamanlı Mempool Tarayıcı]
+        ABINormalizer[ABI Olay Normalizasyon Servisi]
+    end
+
+    subgraph Telemetri Taşıma Veri Yolu [Kurumsal Mesajlaşma]
+        KafkaBus[Apache Kafka / OpenTelemetry Toplayıcı]
+    end
+
+    subgraph Güvenlik Operasyon Merkezi [SOC Analitik Çekirdeği]
+        SIEM[(Kurumsal SIEM<br/>Splunk / Elastic)]
+        SOAR[SOAR Motoru<br/>Otomatik Devre Kesici Tetikleyici]
+    end
+
+    eBPFCollector & PrometheusNode --> KafkaBus
+    HSM & VsockAudit --> KafkaBus
+    BesuRPC & MempoolWatcher --> ABINormalizer
+    ABINormalizer --> KafkaBus
+
+    KafkaBus --> SIEM
+    SIEM -->|Kritik Alarm Tetiklendi| SOAR
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class KafkaBus,SIEM,SOAR secure;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-61.1** | **Sessiz Akıllı Sözleşme Likidite Hırsızlığı** | Kasa boşaltılır; işletim sistemi normal çalıştığı için SOC hiçbir alarm görmez. | Gerçek zamanlı normalleştirilmiş ABI olay günlüklerini doğrudan SIEM'e anomali kurallarıyla aktarmak. | DORA Madde 10; NIST CSF DE.AE-02 |
+| **TH-61.2** | **Doğrulayıcı Ana Makinesinin Gizlice Ele Geçirilmesi** | Saldırgan blokzincir kodunu değiştirmeden konteyner içine arka kapı enjekte eder. | Yetkisiz soket çağrılarında çekirdekten `SIGKILL` gönderen Tetragon eBPF izlemesi konuşlandırmak. | ISO/IEC 27001 A.8.16; NIST PR.PS-01 |
+| **TH-61.3** | **İzlenmeyen Konsensüs Çift İmzalaması** | Slashing ihlali yaşanır; SOC durumu ancak düğüm ağdan ihraç edildikten sonra fark eder. | P2P konsensüs metriklerini SOC panellerine bağlayarak tur artışlarında anında çağrı (paging) üretmek. | DORA Madde 13; CPMI-IOSCO İlke 17 |
+| **TH-61.4** | **Ana Makine Denetim Günlüklerinin Silinmesi** | Ele geçirilen root kullanıcısı izleri örtmek için yerel syslog dosyalarını temizler. | Günlükleri mTLS üzerinden anında merkezi ve WORM uyumlu SIEM kümesine iletmek. | NIST SP 800-92; ISO/IEC 27001 A.8.15 |
+| **TH-61.5** | **Gürültülü Alarmlar Yüzünden Uyarı Yorgunluğu** | Yüzlerce sahte pozitif alarm analistleri duyarsızlaştırır ve gerçek saldırı gözden kaçar. | Temel davranışsal puanlama ve yuvarlanan işlem hacmi normalizasyonu uygulamak. | NIST CSF DE.DP-04; ISO 27035 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+SOC entegrasyon incelemelerinde bu telemetri ve izleme kontrollerini doğrulayın:
+
+- [ ] **Dört Katmanlı Telemetri Alımı:** Kurumsal SIEM tüm katmanlardan (Ana Makine, Ağ/Konsensüs, Kriptografi ve Defter) olay alıyor mu?
+- [ ] **eBPF Çekirdek Seviyesinde Müdahale:** Kaçak süreçleri tespit edip sonlandırmak için tüm düğümlerde Tetragon veya eşdeğer eBPF devrede mi?
+- [ ] **Normalleştirilmiş ABI Olay Günlükleri:** Zincir üstü olaylar SIEM'e aktarılmadan önce Elastic Common Schema (ECS) formatına çevriliyor mu?
+- [ ] **Gerçek Zamanlı HSM Günlük Akışı:** Donanım güvenlik modülü imzalı denetim günlüklerini mTLS ile merkezi toplayıcıya iletiyor mu?
+- [ ] **Konsensüs Anomali Sigma Kuralları:** Ani eş düşüşleri, ardışık tur artışları ve çift imza durumları için özel Sigma kuralları devrede mi?
+- [ ] **WORM Depolama Uyumu:** Tüm güvenlik olayları yasal saklama sürelerini karşılayan değiştirilemez (WORM) depolama alanlarında arşivleniyor mu?

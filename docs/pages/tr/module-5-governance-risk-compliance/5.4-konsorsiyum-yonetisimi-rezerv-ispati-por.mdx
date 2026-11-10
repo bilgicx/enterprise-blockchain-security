@@ -1,0 +1,200 @@
+---
+title: "Ünite 5.4: Konsorsiyum Yönetişimi, Rezerv İspatı (PoR) ve İflas Yalıtımı"
+description: "Federe konsorsiyum yönetişim modelleri, MiCA Başlık III/IV rezerv ayrıştırması, Sıfır Bilgi ödeme gücü ispatlı Merkle Toplam Ağacı Rezerv İspatı (PoR) ve iflastan muaf yasal tröstler."
+module: 5
+unit: "5.4"
+language: "tr"
+---
+
+# Ünite 5.4: Konsorsiyum Yönetişimi, Rezerv İspatı (PoR) ve İflas Yalıtımı
+
+## 1. Yönetici Özeti ve İş Bağlamı
+
+Finansal kurumlar kurumsal DLT ağlarında iş birliği yaptığında, operasyonel tehdit tekil sunucu zafiyetlerinden **sistemik yönetişim kilitlenmelerine ve karşı taraf kredi bulaşma riskine (credit contagion)** kayar:
+- Varlık teminatlı bir token (ör. tokenize edilmiş mevduat, e-para tokenı veya sabit coin) 1:1 fiat teminatı olduğunu iddia ediyor ancak saklamacı banka rezervleri ayrıştırmada başarısız oluyor veya iflas ediyorsa, kurumsal mudiler ağır kesintilerle (haircut) karşılaşır.
+- **MiCA (Kripto Varlık Piyasaları Yönetmeliği - Başlık III ve Başlık IV)** ile **Basel Bankacılık Denetim Komitesi standartları (BCBS SCO60)** uyarınca kurumlar; iflastan yalıtılmış yasal tröstlerde saklanan %100 likit rezerv karşılığı bulundurmak ve bunu sürekli kriptografik denetimlerle kanıtlamak zorundadır.
+- Çok bankalı izinli konsorsiyumlarda, yönetişim kilitlenmeleri veya kötü niyetli düğüm iş birlikleri; **Çok Kademeli Zaman Kilitli Oylama Quorum'ları** ve **Yasal Konsorsiyum Tüzükleri** ile korunmadığı sürece ağı tamamen işlevsiz bırakabilir.
+
+Bu ünite; kurumsal konsorsiyum yönetişim mimarisini, **Sıfır Bilgi Destekli Merkle Toplam Ağacı Rezerv İspatını (PoR)** ve UCC Madde 8/12 ile MiCA kapsamında yasal **İflas Yalıtımı (Insolvency Remoteness)** mekanizmalarını kurar.
+
+---
+
+## 2. Teknik Derinlemesine İnceleme
+
+### 2.1 Konsorsiyum Yönetişim Topolojisi ve Zaman Kilitli Yükseltmeler
+
+Kurumsal bir konsorsiyumda (ör. Fnality, Partior, Canton Network), akıllı sözleşme yükseltmeleri, parametre güncellemeleri ve üye kabulleri asla tek bir yöneticinin kontrolünde olmamalıdır:
+
+```mermaid
+graph TB
+    subgraph Konsorsiyum Üyesi Bankalar [Merkeziyetsiz Yönetişim Kurulu]
+        Bank1[Banka A Temsilcisi]
+        Bank2[Banka B Temsilcisi]
+        Bank3[Banka C Temsilcisi]
+        Bank4[Banka D Temsilcisi]
+        Bank5[Banka E Temsilcisi]
+    end
+
+    subgraph Yönetişim Yürütme Motoru [Zincir Üstü Quorum Katmanı]
+        GovernorContract[Konsorsiyum Yönetişim Sözleşmesi<br/>Quorum: 4-of-5 Nitelikli Çoğunluk]
+        TimelockController[72 Saatlik Zaman Kilidi Kontrolörü<br/>Zorunlu Gecikme Mekanizması]
+    end
+
+    subgraph Çekirdek Finansal Altyapı [Hedef Mutabakat Sözleşmeleri]
+        SettlementEngine[Kurumsal DvP Mutabakatı]
+        ReserveRegistry[Rezerv İspatı Sicili]
+    end
+
+    Bank1 & Bank2 & Bank3 & Bank4 & Bank5 -->|Kriptografik İmzalı Oylar| GovernorContract
+    GovernorContract -->|Öneri Kabul Edildi| TimelockController
+    TimelockController -.->|72 Saatlik Zorunlu Bildirim Penceresi| TimelockController
+    TimelockController -->|Kuyruktaki Değişikliği Yürüt| SettlementEngine & ReserveRegistry
+
+    classDef gov fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class GovernorContract,TimelockController gov;
+```
+
+#### Yönetişim Kuralları:
+1. **Nitelikli Çoğunluk Quorum'u:** Kritik işlemler (sözleşme yükseltmeleri, acil duraklatma, token ihraç tavanları), bağımsız üye kurumlar arasında 4-of-5 veya %67 nitelikli çoğunluk oyu gerektirir.
+2. **Zorunlu 72 Saatlik Zaman Kilidi:** Bir öneri kabul edildikten sonra zincir üstü zaman kilidi kuyruğuna alınır ve 72 saat beklenir. Bu yasal pencere, üye bankaların risk ekiplerine önerilen bayt kodunu inceleme ve aleyhte bir durum varsa pozisyonlarını kapatma fırsatı verir.
+
+---
+
+### 2.2 Rezerv İspatı (PoR): Sıfır Bilgi Merkle Toplam Ağaçları
+
+Geleneksel muhasebe denetimleri, imzalandığı anda eskimiş olan statik üç aylık PDF raporları üretir. Kurumsal dijital varlıklar **Kesintisiz ve Kriptografik Olarak Doğrulanabilir Rezerv İspatı (Proof of Reserve - PoR)** gerektirir:
+
+```mermaid
+graph TD
+    subgraph Merkle Toplam Ağacı Yapısı [Kriptografik Ödeme Gücü Ağacı]
+        Root["Merkle Kök Hash'i: H_kök<br/>Toplam Yükümlülük: 1.000.000.000 €"]
+        NodeL["Hash: H_L | Toplam: 600.000.000 €"]
+        NodeR["Hash: H_R | Toplam: 400.000.000 €"]
+        LeafA["Kullanıcı A: 250.000 €"]
+        LeafB["Kullanıcı B: 350.000 €"]
+        LeafC["Kullanıcı C: 150.000 €"]
+        LeafD["Kullanıcı D: 250.000 €"]
+    end
+
+    subgraph Gerçek Dünya Rezerv Doğrulaması [Bağımsız Saklamacı]
+        CentralBankReserve["Merkez Bankası / Eurosystem Rezerv Hesabı<br/>Nakit Rezerv: 1.000.000.000 €"]
+        OracleAttestation["Chainlink Otomatik Rezerv Oracle'ı<br/>Günlük Kriptografik İmza"]
+    end
+
+    Root --> NodeL & NodeR
+    NodeL --> LeafA & LeafB
+    NodeR --> LeafC & LeafD
+
+    CentralBankReserve --> OracleAttestation
+    OracleAttestation -.->|Fiziksel Rezerv >= 1.000.000.000 € Onayı| Root
+
+    classDef pass fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class Root,CentralBankReserve,OracleAttestation pass;
+```
+
+#### Merkle Toplam Ağacı Değişmezleri:
+* **Toplam Düğüm Kuralı:** Her ara düğüm, çocuklarının hash'ini ve çocuk bakiyelerinin tam matematiksel toplamını saklar:
+  $$\text{Düğüm}_{\text{ebeveyn}} = \left( \text{Hash}(\text{Sol.hash} \parallel \text{Sol.toplam} \parallel \text{Sağ.hash} \parallel \text{Sağ.toplam}), \; \text{Sol.toplam} + \text{Sağ.toplam} \right)$$
+* **Negatif Olmayan Yaprak İspatı:** Sıfır Bilgi Aralık İspatları (Bulletproofs / zk-SNARKs) kullanılarak, **hiçbir kullanıcı yaprağının negatif bakiye içermediği** matematiksel olarak kanıtlanır (ihraççının sahte negatif bakiyelerle iflası gizlemesi engellenir).
+* **Kriptografik Ödeme Gücü Değişmezi:**
+  $$\text{ToplamFizikselVarlık} \ge \text{ToplamMerkleYükümlülüğü}$$
+
+---
+
+### 2.3 Hukuki İflas Yalıtımı (UCC Madde 12 ve MiCA Başlık III)
+
+İhraççı banka iflas ederse, müşteri varlıkları genel iflas masasına çekilerek alacaklılara dağıtılmamalıdır.
+
+```text
+İflastan Yalıtılmış Hukuki Mimari:
+1. Yasal Tröst Yapısı: Fiziksel rezerv varlıkları (nakit, kısa vadeli devlet tahvilleri) geri alınamaz bir Özel Amaçlı Tröst (SPT) içine konur.
+2. Yediemin Sözleşmesi: Saklamacı banka, rezervlerin UCC Madde 8 (Menkul Kıymet Hakları) ve Madde 12 (Kontrol Edilebilir Elektronik Kayıtlar) kapsamında tamamen emanet (bailment) statüsünde olduğunu kabul eder.
+3. MiCA Varlık Ayrıştırması: MiCA Madde 36 uyarınca rezervler, kredi kuruluşlarında veya yüksek kaliteli likit varlıklarda (HQLA) ihraççının kendi ticari hesaplarından tamamen ayrı tutulmalıdır.
+4. Doğrudan Tasfiye Hakkı: İhraççı temerrüde düşerse, tröst sözleşmesi token sahiplerine iflas masasını beklemeden doğrudan dayanak rezervler üzerinde rehin hakkı tanır.
+```
+
+---
+
+### 2.4 Basel BCBS SCO60 İhtiyati Sermaye Kuralları
+
+Basel Bankacılık Denetim Komitesi (BCBS) **SCO60 (Kripto Varlık Riskleri)** standardı banka sermaye karşılığı kurallarını belirler:
+
+```text
+Basel BCBS SCO60 Varlık Sınıflandırması:
+┌───────────────────────────────┬───────────────────────────────┬───────────────────────────────┐
+│ Grup                          │ Varlık Türü ve Kriterler      │ Sermaye Karşılığı Şartı       │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Grup 1a (Tokenize RWA)        │ Hukuki kesinliği sağlayan     │ Standart Basel çerçevesi      │
+│                               │ geleneksel finans varlıkları  │ (Varlığın risk ağırlığına göre│
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Grup 1b (Sabit Coinler / EMT) │ Doğrulanabilir rezervle tam   │ Standart kredi/piyasa riski   │
+│                               │ istikrar sağlayan tokenlar    │ + %0,1 altyapı ek şartı       │
+├───────────────────────────────┼───────────────────────────────┼───────────────────────────────┤
+│ Grup 2 (Teminatsız Kripto)    │ BTC, ETH, teminatsız DeFi     │ %1.250 Risk Ağırlığı!         │
+│                               │ Grup 1 kriterlerini sağlamayan│ (Sermayeden birebir indirim)  │
+└───────────────────────────────┴───────────────────────────────┴───────────────────────────────┘
+```
+
+#### 20 Baz Puan (bps) Basis Risk Eşiği:
+Grup 1b statüsünü korumak için, tokenize varlık ile çıpa arasındaki fiyat farkı 20 baz puanı ($\pm \%0,20$) aşamaz. Bir çeyrekte üç işlem günü bu eşik aşılırsa, varlık otomatik olarak Grup 2'ye düşürülür (ve %1.250 cezalandırıcı sermaye karşılığı uygulanır).
+
+---
+
+## 3. Referans Mimari: Kurumsal Ödeme Gücü ve Yönetişim Yığını
+
+```mermaid
+graph TB
+    subgraph Konsorsiyum Hukuk ve Yönetişim Katmanı [Zincir Dışı Çerçeve]
+        ConsortiumCharter[Konsorsiyum Hukuki Tüzüğü<br/>Yargı Alanı: Lüksemburg / İngiltere]
+        StatutoryTrust[Özel Amaçlı Yasal Tröst<br/>Ayrıştırılmış Merkez Bankası Mevduatları]
+    end
+
+    subgraph Zincir Üstü Yönetişim Motoru [Konsensüs Çoklu İmzası]
+        GovernorTimelock[Yönetişim Sözleşmesi<br/>4-of-5 Bankalararası Nitelikli Çoğunluk<br/>72 Saatlik Açık Zaman Kilidi]
+    end
+
+    subgraph Rezerv İspatı Doğrulama [Günlük Denetim Hattı]
+        ZK_SolvencyVerifier[Sıfır Bilgi Ödeme Gücü Doğrulayıcısı<br/>zk-SNARK Merkle Toplam İspatı]
+        AutomatedReserveFeed[Chainlink Günlük Rezerv İspatı Oracle'ı]
+    end
+
+    subgraph Token Varlık Motoru [Çekirdek Finansal Token]
+        AssetToken[MiCA Uyumlu Varlık Teminatlı Token<br/>ERC-3643 Mimarisi]
+    end
+
+    StatutoryTrust --> AutomatedReserveFeed
+    AutomatedReserveFeed --> ZK_SolvencyVerifier
+    ZK_SolvencyVerifier -->|Ödeme Gücü Oranı >= %100 Doğrula| AssetToken
+
+    ConsortiumCharter --> GovernorTimelock
+    GovernorTimelock -->|Sözleşme Değişikliklerini Yönet| AssetToken
+
+    classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class GovernorTimelock,ZK_SolvencyVerifier,AssetToken secure;
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-54.1** | **İhraççı İflasında Varlıkların Masaya Çekilmesi** | Saklamacı banka tasfiyeye girer; müşteri rezervleri iflas memuru tarafından dondurulur. | UCC Madde 12 ve MiCA Madde 36 kapsamında iflastan muaf yasal tröstler kurmak. | MiCA Madde 36; UCC Madde 12; BCBS SCO60 |
+| **TH-54.2** | **Haber Verilmeksizin Kötü Niyetli Sözleşme Güncellemesi** | Kötü niyetli yönetici arka kapılı güncelleme yükleyerek token basımını yönlendirir. | Zorunlu 72 saatlik zaman kilitli M-of-N bankalararası nitelikli çoğunluk yönetişimi uygulamak. | DORA Madde 9; CCSS Seviye 3 |
+| **TH-54.3** | **Negatif Bakiye Enjeksiyonu ile Sahte Rezerv İspatı** | İhraççı denetlenmeyen ağaca negatif bakiye ekleyerek kısmi rezerv açığını maskeler. | Tüm Merkle yapraklarında Sıfır Bilgi negatif olmayan aralık ispatları (zk-SNARK) zorunlu kılmak. | ISO/IEC 27001 A.8.24; MiCA Başlık III |
+| **TH-54.4** | **SCO60 Grup 2 Sermaye Cezasına Düşme** | Token çıpadan 20 bps'ten fazla sapar; bankaya cezalandırıcı %1.250 sermaye karşılığı uygulanır. | Otomatik piyasa likidite tamponları ve sıkı arbitraj olanakları kurmak. | Basel BCBS SCO60; EBA Standartları |
+| **TH-54.5** | **Konsorsiyum Quorum Rehin Kilitlenmesi** | Üye bankaların oy vermeyi reddederek güvenlik yamalarını ve yükseltmeleri kilitlemesi. | 14 günden uzun yanıtsızlıklarda dinamik quorum düşürme kurallarını tüzüğe eklemek. | DORA Madde 11; CPMI-IOSCO İlke 2 |
+| **TH-54.6** | **Eski Tarihli Rezerv İspatı ile Token Basımı** | Rezerv oracle akışı donar; kurum tükenmiş teminata karşı yetkisiz token basmaya devam eder. | PoR oracle zaman damgası 24 saati aşarsa yeni token basım fonksiyonlarını kilitletmek. | NIST CSF PR.DS-01; MiCA Madde 38 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Yönetişim ve ödeme gücü denetimlerinde bu kontrolleri doğrulayın:
+
+- [ ] **Bankalararası Nitelikli Çoğunluk Yönetişimi:** İdari akıllı sözleşme fonksiyonları en az %67 onay gerektiren M-of-N konsorsiyum quorum'uyla korunuyor mu?
+- [ ] **Zorunlu 72 Saatlik Açık Zaman Kilidi:** Yönetişim motoru öneri onayı ile yürütme arasında 72 saatlik ertelenemez zaman kilidi uyguluyor mu?
+- [ ] **İflastan Yalıtılmış Tröst Ayrıştırması:** Fiziksel rezervler saklamacı kurumun iflas masasına girmeyen geri alınamaz bir yasal tröst içinde mi tutuluyor?
+- [ ] **ZK Merkle Toplam Ağacı İspatları:** Rezerv İspatı hattı negatif bakiye olmadığını ve tam teminatı sıfır bilgi ispatlarıyla kanıtlıyor mu?
+- [ ] **Basel SCO60 Basis Risk Takibi:** Hazine birimi token çıpa sapmasını sürekli izleyerek 20 baz puanlık eşiğin aşılmadığını doğruluyor mu?
+- [ ] **Oracle PoR Zaman Aşımı Koruması:** Günlük Rezerv İspatı onay akışı kesintiye uğradığında token sözleşmesi yeni basım işlemlerini otomatik durduruyor mu?

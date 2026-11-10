@@ -1,0 +1,92 @@
+---
+title: "Modül 5 İncelemesi ve Argon Boşluk Analizi"
+description: "Modül 5'in Argon'un orijinal müfredat temeline göre karşılaştırmalı denetimi, mimari geliştirmeler, çözülen kör noktalar ve kurumsal GRC uzantıları."
+module: 5
+unit: "5.R"
+language: "tr"
+---
+
+# Modül 5 İncelemesi: Argon Boşluk Analizi ve Kurul Geliştirmeleri
+
+## 1. Yönetici Özeti
+
+Bu inceleme modülü, tamamlanan **Modül 5'i (Yönetişim, Risk ve Düzenleyici Uyumluluk - GRC)** Argon'un temel müfredat şartnamesine göre denetler. **`blockchain-security-board`** uzmanlar heyetinin Ünite 5.1–5.4 genelindeki değerlendirmesi; Argon'un büyük düzenleyici kısaltmaları (DORA, MiCA, GDPR, ISO 27001) sıralamasına rağmen, uyumluluğu **aktif bir teknik mimari** yerine **sonradan yapılan kağıt üstü denetim** olarak ele aldığını ortaya koymuştur.
+
+Aşağıda, yazım sürecinde **zaten değiştirdiğimiz** unsurların denetimi ve ardından Kurul'un kurumsal yönetişimi, rezerv ispatını ve gizlilik uyumluluğunu yasal yaptırımlara, karşı taraf bulaşmasına ve faaliyet durdurma risklerine karşı korumak için **farklı yapılmasını önerdiği** mimari adımlar sunulmuştur.
+
+---
+
+## 2. Fark Matrisi: Argon Temeli vs. Uygulanan Kurul Mimarisi
+
+| Ünite | Argon Orijinal Kapsamı | Argon Temelindeki Kör Nokta | Farklı Yaptığımız Şeyler (Uygulanan Değişiklikler) |
+| :--- | :--- | :--- | :--- |
+| **Ünite 5.1: DORA TLPT ve TIBER-EU** | Genel sızma testleri, zafiyet taramaları ve üçüncü taraf denetimleri. | Statik testler DORA Madde 26'yı karşılamaz; test ortamındaki taramalar canlı üretim raylarında ampirik test zorunluluğunu yerine getirmez. | **TIBER-EU Beyaz/Kırmızı/Mavi takım yönetişim modeli** kuruldu; 4 kurumsal DLT hasmane senaryosu yazıldı; sıfır müşteri fonu kaybı için **Sentetik Gölge Hesap Modeli** geliştirildi. |
+| **Ünite 5.2: Standartlar Eşleştirmesi** | ISO 27001, NIST CSF ve CCSS için ayrı kontrol listeleri. | Yalıtılmış standartlar çelişkili talepler ve kör noktalar doğurur (ör. tek saklamacılı sıcak cüzdanla ISO 27001'den geçmek). | ISO 27001:2022, NIST CSF 2.0 ve CCSS Seviye 3'ü tek bir operasyonel matriste birleştiren **Birleşik DLT Uyumluluk Eşleştirmesi** geliştirildi; **Kod Olarak Sürekli Uyumluluk** mimarisi tasarlandı. |
+| **Ünite 5.3: GDPR ve Kriptografik İmha** | "Kişisel veriyi anonimleştirmek için zincire yazmadan önce hash'leyin." | Yıkıcı hukuki yanılgı: tuzlanmamış hash'ler ve adresler GDPR Madde 4(1) ve CNIL/EDPB kararları uyarınca **Sözde Anonim Veridir**; kalıcı saklama 20M€ ceza doğurur. | Zincir üstü PII kesin olarak yasaklandı; FIPS 140-3 donanımsal sıfırlamalı **Kişi Başına Geçici Anahtarlı Kriptografik İmha** uygulandı; **Tuzlu Poseidon Taahhütleri ve zk-SNARK'lar** devreye alındı. |
+| **Ünite 5.4: Konsorsiyum Yönetişimi ve PoR** | Basit çoklu imza anahtarları ve üç aylık üçüncü taraf denetim PDF raporları. | Üç aylık denetimler iflası engelleyemez; tek yöneticili anahtarlar arka kapılı güncellemeler yaratır; ayrıştırılmamış rezervler iflas masasında kilitlenir. | **72 Saat Zaman Kilitli 4-of-5 Nitelikli Çoğunluk Yönetişimi** kuruldu; **UCC Madde 12 ve MiCA Başlık III İflastan Yalıtılmış Tröstler** zorunlu kılındı; **Sıfır Bilgi Merkle Toplam Ağacı Rezerv İspatı** ve **Basel SCO60 20 bps eşikleri** uygulandı. |
+
+---
+
+## 3. Kurul Eleştirisi: Başka Neleri Farklı Yapmalıyız?
+
+Modül 5'in Avrupa Denetim Otoriteleri (EBA/ESMA) rehberleri ışığında incelenmesi sonucunda Danışma Kurulu **dört yapısal genişletme** belirlemiştir:
+
+```mermaid
+graph TD
+    subgraph 1. Boşluk: Tedarikçi Cezalandırma
+        SLA[Üçüncü Taraf BİT İhlali<br/>Sözleşmeye Bağlı SLA Slashing Emanetleri]
+    end
+    subgraph 2. Boşluk: Sürekli Sapma
+        DRIFT[Sessiz Mimari Sapma<br/>Kod Olarak Sürekli Uyumluluk GitOps Motoru]
+    end
+    subgraph 3. Boşluk: Çift Onaylı İmha
+        SHRED[Yetkisiz Kriptografik İmha DoS'u<br/>Çift Onaylı Donanım Törenleri]
+    end
+    subgraph 4. Boşluk: Kademeli PoR
+        POR_OUT[PoR Oracle Kesintisi<br/>İki Kademeli Kademeli Devre Kesiciler]
+    end
+
+    SLA & DRIFT & SHRED & POR_OUT --> Hardened[Modül 5.R İleri Düzey GRC Sıkılaştırma]
+```
+
+### 3.1 Üçüncü Taraf BİT Tedarikçileri İçin Sözleşmeye Bağlı SLA Cezalandırma Emanetleri
+* **Argon Temeli Neden Yetersiz Kaldı:** Ünite 5.1 tedarikçilerin DORA TLPT testine dahil edilmesini şart koşar. Ancak bir bulut barındırıcı veya oracle sağlayıcısı testi geciktirirse, banka ticari bir rücu imkanı olmaksızın tüm düzenleyici cezaları tek başına üstlenir.
+* **Farklı Yaptığımız Şey:**
+  - **Sözleşmeye Bağlı Zincir Üstü SLA Emanetleri**: Yüksek riskli tedarikçiler, planlanan TLPT tatbikatlarına katılmamaları veya zafiyetleri yasal sürede kapatmamaları durumunda otomatik olarak kesintiye (slashing) uğrayan teminat bonoları yatırmak zorundadır.
+
+### 3.2 Kod Olarak Sürekli Uyumluluk Yapılandırma Sapma Motoru
+* **Argon Temeli Neden Yetersiz Kaldı:** Ünite 5.2 eşleştirmeyi tanımlar; ancak bulut ortamlarında sürekli yapılandırma sapması yaşanır. Bir mühendis Terraform'da dışa açık port bırakırsa eşleştirme geçersiz kalır.
+* **Farklı Yaptığımız Şey:**
+  - **Open Policy Agent (OPA) / Gatekeeper Politikaları**: Her altyapı pull request'i ISO/NIST/CCSS matrisine karşı matematiksel olarak doğrulanır; güvenlik sınırlarını bozan herhangi bir commit otomatik olarak engellenir.
+
+### 3.3 Kriptografik İmha İçin Çift Onaylı Donanım Törenleri
+* **Argon Temeli Neden Yetersiz Kaldı:** Ünite 5.3 tek bir API çağrısıyla müşteri anahtarlarının silinmesine izin verir. Saldırgan gizlilik API'sini ele geçirirse kitlesel silme talepleri göndererek anahtarları kalıcı olarak yok edebilir ve hizmeti kilitleyebilir.
+* **Farklı Yaptığımız Şey:**
+  - **Çift Yetkilendirmeli Kriptografik İmha**: HSM içindeki anahtarın silinmesi, kötü amaçlı hizmet dışı bırakma (DoS) eylemlerini önlemek için iki bağımsız kriptografik onay (Veri Koruma Görevlisi + Güvenlik Masası) gerektirir.
+
+### 3.4 PoR Oracle Kesintilerinde İki Kademeli Kademeli Devre Kesici
+* **Argon Temeli Neden Yetersiz Kaldı:** Ünite 5.4 rezerv akışı 24 saati aştığında basımı anında durdurur. Ağ tıkanıklığında veya bakım anında bu kural piyasada panik yaratan gereksiz duraklatmalara yol açar.
+* **Farklı Yaptığımız Şey:**
+  - **İki Kademeli Kademeli Devre Kesici**: Rezerv güncellemesi 24 saati aştığında yeni token basımı askıya alınır ancak ikincil takas işlemleri 12 saatlik bir ek süre boyunca devam eder; tam durdurma yalnızca kesinti 36 saati aşarsa tetiklenir.
+
+---
+
+## 4. Ek Tehdit ve Kontrol Maddeleri (Modül 5.R)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Savunma Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-5R.1** | **Üçüncü Taraf Tedarikçinin TLPT İhlali** | Kritik oracle tedarikçisinin teste katılmaması sonucu bankanın yasal DORA süresini kaçırması. | Sözleşmeye bağlı SLA cezalandırma emanetleri ve zorunlu havuzlanmış denetim maddeleri koymak. | DORA Madde 26(3) & 28; EBA Dış Kaynak |
+| **TH-5R.2** | **Sessiz Altyapı Yapılandırma Sapması** | Ufak bir IaC değişikliğinin port açarak ISO 27001 BGYS sertifikasını geçersiz kılması. | CI/CD hattında uyumsuz değişiklikleri engelleyen otomatik OPA/Terraform politika tarayıcıları kurmak. | ISO/IEC 27001 A.8.20; NIST CSF PR.IR-01 |
+| **TH-5R.3** | **Sahte Silme Talepleriyle Kötü Amaçlı DoS** | Ele geçirilen yönetici API'sinin kitlesel silme talebi göndererek müşteri anahtarlarını yok etmesi. | HSM anahtar silme işlemlerinde M-of-N çift yetkili donanımsal onay töreni zorunlu kılmak. | GDPR Madde 32; CCSS Seviye 3; ISO A.8.10 |
+| **TH-5R.4** | **PoR Gecikmesinde Erken Piyasa Donması** | Kısa süreli bir oracle bakımı yüzünden kurumsal takas raylarının donarak likidite krizine yol açması. | 24 saatte basımı durduran, 36 saate kadar ikincil takasa izin veren iki kademeli devre kesici kurmak. | CPMI-IOSCO İlke 17; MiCA Madde 38 |
+
+---
+
+## 5. Güncellenmiş Modül 5 Ana Onay Kontrol Listesi
+
+Ünite 5.1–5.4 kontrol listelerine ek olarak, bu dört ileri düzeyi doğrulayın:
+
+- [ ] **Sözleşmeye Bağlı SLA Cezalandırma:** Kritik DLT tedarikçi sözleşmeleri TLPT uyumsuzluklarında kesintiye uğrayan finansal teminat emanetleri içeriyor mu?
+- [ ] **Otomasyonlu OPA Politika Kapıları:** Tüm altyapı kodları (IaC) güvenlik eşleştirme kurallarını zorunlu kılan OPA/Gatekeeper tarayıcılarıyla denetleniyor mu?
+- [ ] **Çift Onaylı Kriptografik İmha:** HSM müşteri şifreleme anahtarlarını silmeden önce iki bağımsız kriptografik imza (DPO + SecOps) talep ediyor mu?
+- [ ] **Kademeli PoR Devre Kesici:** Rezerv İspatı motoru basım kısıtlamaları ile ikincil piyasa takasını kademeli olarak ayıran bir duraklatma modeli uyguluyor mu?
