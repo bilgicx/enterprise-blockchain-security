@@ -1,0 +1,201 @@
+---
+title: "Ünite 2.1: Kurumsal Anahtar Yaşam Döngüsü ve Anahtar Törenleri"
+description: "Kurumsal kriptografik anahtar üretimi, NIST SP 800-90B/C TRNG entropi mimarileri, hava boşluklu Anahtar Törenleri (Key Ceremonies), Doğrulanabilir Gizli Paylaşım (VSS) ve FIPS 140-3 sıfırlama mekanizmaları."
+module: 2
+unit: "2.1"
+language: "tr"
+---
+
+# Ünite 2.1: Kurumsal Anahtar Yaşam Döngüsü ve Anahtar Törenleri
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+Toptan dijital varlık yönetiminde kriptografik özel anahtarlar, sadece hesaplara erişimi denetleyen parolalar değildir; **varlıkların hukuki, matematiksel ve operasyonel olarak doğrudan kendisidir**. Kurumsal bir özel anahtar veya onun ana kurtarma tohumu (master seed) sızdırıldığında, silindiğinde veya yanlış yönetildiğinde, finans kurumu hiçbir yasal veya teknik geri alma imkânı olmaksızın anında bilanço kaybına uğrar.
+
+Geleneksel kurumsal Açık Anahtar Altyapısı (PKI), bir Sertifika Otoritesi (CA) tarafından iptal edilip yeniden üretilebilen TLS sertifikalarını ve kod imzalama anahtarlarını yönetir. Buna karşılık, dağıtık defterlerdeki kök güven çıpaları (roots-of-trust) üçüncü bir tarafça iptal edilemez.
+
+Bu nedenle finansal kurumlar en üst düzey yönetişim standartlarına uymak zorundadır:
+- **NIST SP 800-57 (Anahtar Yönetimi Tavsiyeleri):** Kripto periyotlar, ihlalden kurtarma ve anahtar değişim planlaması.
+- **CCSS (CryptoCurrency Security Standard - Seviye 3):** Çok saklamacılı, hava boşluklu (air-gapped) anahtar üretimi ve soğuk kurtarma kasaları için katı fiziksel gereksinimler.
+- **DORA (Madde 9 & 11) ve ISO/IEC 27001 (Kontrol A.8.24):** Denetlenebilir anahtar yaşam döngüsü yönetişimi, çok şahitli tören protokolleri ve donanımsal sıfırlama (zeroization).
+
+Bu ünite; **fiziksel entropi üretiminden resmi Anahtar Törenlerine (Key Ceremonies)**, **Doğrulanabilir Gizli Paylaşımdan (VSS)** **güvenli sıfırlamaya** kadar anahtar yaşam döngüsünü inceler.
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 Entropi Mimarisi: NIST SP 800-90B/C Uyumlu Anahtar Üretimi
+
+Her kriptografik anahtarın güvenliği, başlangıç tohumunun (seed) tahmin edilemezliğine (entropisine) dayanır. Sanal makineler (VM) içinde standart yazılımsal Sahte Rastgele Sayı Üreteçleri (PRNG) kullanmak; durum kopyalama, anlık görüntü (snapshot) geri yükleme saldırıları ve hipervizör entropi tükenmesi nedeniyle ölümcül bir güvenlik açığıdır.
+
+Kurumsal anahtar üretim mimarisi, **İki Aşamalı Fiziksel Gürültü ve Deterministik Rastgele Bit Üreteci (DRBG)** hattını zorunlu kılar:
+
+```text
+NIST SP 800-90B/C Donanımsal Entropi Hattı:
+┌──────────────────────────────────────┐     ┌──────────────────────────────────────┐
+│ Fiziksel Gürültü Kaynağı A (Dahili)  │     │ Fiziksel Gürültü Kaynağı B (Harici)  │
+│ Termal Gürültü / Halka Osilatörleri  │     │ Radyoaktif Bozunma / Kuantum Vakum   │
+└──────────────────┬───────────────────┘     └──────────────────┬───────────────────┘
+                   │                                            │
+                   ▼                                            ▼
+┌───────────────────────────────────────────────────────────────────────────────────┐
+│ Sağlık Testleri (NIST SP 800-90B Bölüm 4): Tekrar Sayım Testi & Uyarlanabilir Oran │
+└─────────────────────────────────────────┬─────────────────────────────────────────┘
+                                          │ Ham Yüksek Entropili Sayısallaştırılmış Bitler
+                                          ▼
+┌───────────────────────────────────────────────────────────────────────────────────┐
+│ İyileştirme / Çıkarım Fonksiyonu: AES-256 / SHA-512 Hash Türetimi                 │
+└─────────────────────────────────────────┬─────────────────────────────────────────┘
+                                          │ İyileştirilmiş Tohum (>= 256 bit tam entropi)
+                                          ▼
+┌───────────────────────────────────────────────────────────────────────────────────┐
+│ NIST SP 800-90A Onaylı DRBG Motoru: CTR_DRBG (AES-256) veya Hash_DRBG (SHA-256)   │
+└─────────────────────────────────────────┬─────────────────────────────────────────┘
+                                          │ Kriptografik Olarak Güvenli Çıktı
+                                          ▼
+                         BIP-39 / BIP-32 Kök Ana Tohum (256-bit)
+```
+
+1. **Sürekli Sağlık Testleri:** Donanım devreleri fiziksel entropi çıkışını mikro saniyeler seviyesinde izler. Bir voltaj anomalisi, donma veya lazer hata enjeksiyonu algılandığında **Tekrar Sayım Testi (Repetition Count Test)** devreye girerek zayıf entropili tohum üretilmeden işlemi derhal durdurur.
+2. **Entropi Karıştırma:** Gerçek kurumsal törenler, HSM'in dahili gürültü havuzuna harici fiziksel entropi (kriptografik zar atışları, atmosferik kuantum kaynakları vb.) enjekte eder.
+
+---
+
+### 2.2 Resmi Anahtar Üretim Töreni (Key Generation Ceremony) Protokolü
+
+Anahtar Töreni; kök tohumların veya anahtar paylarının hava boşluklu bir ortamda üretildiği, tamamen yazılı senaryoya (script) bağlı, denetlenebilir bir ritüeldir.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor MC as Tören Yöneticisi (Master of Ceremonies)
+    actor Auditor as Bağımsız Denetçi / Uyum Görevlisi
+    actor Custodians as Anahtar Saklamacıları (1..N)
+    participant HSM as Hava Boşluklu FIPS 140-3 HSM
+    participant TEB as Güvenlik Mühürlü Poşet & Kasa
+
+    Note over MC, TEB: Faz 1: Çevresel Temizlik ve Fiziksel Teftiş
+    MC->>Auditor: Faraday Kafesi ve RF Dinleme Taramasını Doğrula
+    Auditor->>Auditor: Çift Zaman Damgalı 4K Kameraların Kaydını Onayla
+    MC->>HSM: Cihazın Sıfır Durumunu ve Açılış Testini (POST) Doğrula
+
+    Note over MC, HSM: Faz 2: Entropi Enjeksiyonu ve Anahtar Üretimi
+    Custodians->>HSM: İkili Donanım Entropi Paylarını Enjekte Et
+    HSM->>HSM: BIP-32 Kök Tohumunu Üret (NIST SP 800-90B)
+    HSM->>HSM: Tohumu Doğrulanabilir Gizli Paylaşımla (VSS) N Parçaya Böl
+
+    Note over Custodians, TEB: Faz 3: Saklamacı Mühürleme ve Nakil
+    loop Her Bir Saklamacı (1..N)
+        HSM->>Custodians: Şifreli Akıllı Kart / Metal Plaka Payını Ver
+        Custodians->>TEB: Numaralı Güvenlik Mühürlü Poşete (TEB) Koy
+        Auditor->>Auditor: Barkod, Seri No ve Saklamacı İmzasını Tutanağa Geçir
+    end
+    Custodians->>TEB: Farklı Coğrafyalardaki Tier-4 Banka Kasalarına Naklet
+```
+
+#### Rollerin Ayrılığı ve Görev Dağılımı
+1. **Tören Yöneticisi (MC):** Tören metnini harfiyen okur ve adımları yönetir. Özel anahtarlara veya donanıma asla doğrudan dokunamaz.
+2. **Anahtar Saklamacıları ($N$ Kişi):** Özel anahtar paylarını teslim alır, doğrular ve muhafaza eder. Saklamacılar kapsamlı adli ve finansal geçmiş kontrolünden geçmiş ve birbirinden hukuken bağımsız bireyler olmalıdır.
+3. **İç ve Dış Denetçiler:** İki bağımsız şahit, tüm adımları önceden onaylanmış protokol üzerinden denetler ve gözetim zinciri tutanağını imzalar.
+4. **Donanım Uzmanı:** Denetçilerin gözetimi altında fiziksel HSM'i ve temiz hava boşluklu dizüstü bilgisayarları çalıştırır.
+
+#### Çevresel Sıkılaştırma Kuralları (CCSS Seviye 3)
+* **Faraday Kafesi Yalıtımı:** Tören odası elektromanyetik ve radyo frekans dinlemelerine (TEMPEST saldırıları) karşı fiziksel olarak kalkanlanmalıdır.
+* **Hava Boşluğu Bütünlüğü:** Odaya hiçbir ağ kablosu, Bluetooth, Wi-Fi veya hücresel cihaz sokulamaz. Kullanılacak tüm donanımlar üretici mühürlü kutularından ilk kez tören anında açılır.
+* **Kesintisiz Görsel Kayıt:** İki adet 4K kamera, kör nokta bırakmayacak şekilde tüm eylemleri kaydeder (özel metinleri veya PIN girişlerini kaydetmeyecek açıda sabitlenir). Görüntüler anahtarın ömrü boyunca arşivlenir.
+
+---
+
+### 2.3 Gizli Paylaşım: Shamir (SSS) vs. Doğrulanabilir Gizli Paylaşım (VSS)
+
+Tek hata noktasını (SPOF) ortadan kaldırmak için $S$ anahtarı, herhangi $k$ sayıda payın bir araya gelerek $S$'i kurtarabildiği ($k$-of-$n$ eşiği), $k-1$ payın ise sıfır bilgi verdiği $n$ parçaya bölünür.
+
+#### Shamir Gizli Paylaşımının (SSS) Matematiksel Temeli
+Asal alan $\mathbb{F}_p$ üzerinde $k-1$ dereceli rastgele bir polinom kurulur:
+$$f(x) = S + a_1 x + a_2 x^2 + \dots + a_{k-1} x^{k-1} \pmod p$$
+Burada $f(0) = S$ gizli anahtar, $a_1, \dots, a_{k-1}$ ise rastgele katsayılardır.
+Her saklamacıya bir $(i, f(i))$ noktası verilir ($i = 1, \dots, n$). Yeniden birleştirme Lagrange interpolasyonu ile yapılır:
+$$S = f(0) = \sum_{j=1}^k f(x_j) \prod_{m \neq j} \frac{-x_m}{x_j - x_m} \pmod p$$
+
+#### Standart SSS'in Kritik Zafiyeti: Sahtekâr Dağıtıcı (Rogue Dealer)
+Standart SSS'te saklamacılar, felaket anına kadar **kendi paylarının matematiksel olarak doğru olduğunu doğrulayamazlar**. Eğer anahtarı dağıtan yazılım hatalıysa veya saldırgan bir saklamacının payını bozmuşsa, kurtarma anında Lagrange formülü tamamen bozuk bir anahtar üretir ve bankanın varlıkları kalıcı olarak kilitlenir.
+
+#### Kurumsal Standart: Feldman Doğrulanabilir Gizli Paylaşımı (VSS)
+**Feldman VSS** protokolünde dağıtıcı, eliptik eğri üreteci $G$ üzerinden polinom katsayılarının kriptografik taahhütlerini açıklar:
+$$C_0 = g^S, \quad C_1 = g^{a_1}, \quad \dots, \quad C_{k-1} = g^{a_{k-1}}$$
+Her saklamacı kendi gizli $s_i = f(i)$ payını aldığında, payını ifşa etmeden doğruluğunu matematiksel olarak teyit edebilir:
+$$g^{s_i} \stackrel{?}{=} \prod_{j=0}^{k-1} (C_j)^{i^j} = C_0 \cdot C_1^i \cdot C_2^{i^2} \dots C_{k-1}^{i^{k-1}}$$
+Eşitlik sağlanırsa, saklamacı kendi payının felaket anında anahtarı başarıyla kurtaracağından kesin olarak emin olur.
+
+---
+
+### 2.4 Kripto Periyotlar, Rotasyon ve FIPS Sıfırlama (Zeroization)
+
+| Yaşam Döngüsü Evresi | Teknik Operasyon | Güvenlik Kontrolü | Tetikleyici Olay |
+| :--- | :--- | :--- | :--- |
+| **Üretim (Generation)** | Fiziksel TRNG örnekleme & Feldman VSS. | Çok şahitli tören, Faraday yalıtımı. | Sistem başlangıcı, planlı kripto periyot yenilemesi. |
+| **Aktif Saklama** | Tier-4 banka kasalarında soğuk şifreli muhafaza. | Çift kontrollü erişim, Güvenlik Mühürlü Poşetler (TEB). | Normal operasyonel bekleme. |
+| **Türetim (Derivation)** | BIP-32/BIP-44 alt anahtar türetimi. | Kök anahtarın ele geçirilmesini önleyen sertleştirilmiş türetim ($i \ge 2^{31}$). | Operasyonel cüzdan adresi veya proxy yönetici anahtarı oluşturma. |
+| **Rotasyon (Rotation)** | Yeni kök tohum üretimi ve varlıkların transferi. | Zincir üstü çoklu imzalı (multi-sig) transfer. | Kripto periyot sonu (genellikle 24–36 ay) veya saklamacı ayrılığı. |
+| **İmha (Destruction)** | FIPS 140-3 Seviye 3/4 Donanımsal Sıfırlama. | Voltaj/sıcaklık sensörlerinin nanosaniyede RAM silmesi; manyetik bozma ve mekanik parçalama. | Donanım devreden çıkarma, kasa ihlali veya saklamacı zafiyeti. |
+
+---
+
+## 3. Hedef Referans Mimari: Tören Temiz Odası ve Kasa Topolojisi
+
+Aşağıdaki şema, tören çıktılarının üretilmesini ve coğrafi olarak dağıtılmış kasalara yerleştirilmesini göstermektedir:
+
+```mermaid
+graph TB
+    subgraph Toren Temiz Odasi [Hava Bosluklu & Faraday Kalkanli Bolge]
+        TRNG[Donanimsal TRNG Gurultu Motoru] --> Mixer[SP 800-90C Entropi Karistirici]
+        Mixer --> CoreHSM[Kök Sifir-Durum HSM]
+        CoreHSM -->|Uret ve Taahhut Et| VSS[Feldman VSS Motoru]
+        
+        VSS --> S1[Sifreli Pay 1<br/>Akilli Kart + Metal Plaka]
+        VSS --> S2[Sifreli Pay 2<br/>Akilli Kart + Metal Plaka]
+        VSS --> S3[Sifreli Pay 3<br/>Akilli Kart + Metal Plaka]
+        VSS --> S4[Sifreli Pay 4<br/>Akilli Kart + Metal Plaka]
+        VSS --> S5[Sifreli Pay 5<br/>Akilli Kart + Metal Plaka]
+    end
+
+    subgraph Cografi Olarak Dagitilmis Saklama [CCSS Seviye 3 Kasalar]
+        VaultA[Kasa A: Zurih, Isvicre<br/>Tier-4 Guvenli Kiralik Kasa]
+        VaultB[Kasa B: Amsterdam, Hollanda<br/>Tier-4 Guvenli Kiralik Kasa]
+        VaultC[Kasa C: Londra, Birlesik Krallik<br/>Tier-4 Guvenli Kiralik Kasa]
+        VaultD[Kasa D: Frankfurt, Almanya<br/>Tier-4 Guvenli Kiralik Kasa]
+        VaultE[Kasa E: New York, ABD<br/>Tier-4 Guvenli Kiralik Kasa]
+    end
+
+    S1 -->|Muhurlu TEB #A1092| VaultA
+    S2 -->|Muhurlu TEB #B8472| VaultB
+    S3 -->|Muhurlu TEB #C9912| VaultC
+    S4 -->|Muhurlu TEB #D3310| VaultD
+    S5 -->|Muhurlu TEB #E5521| VaultE
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | Saldırı Vektörü | Finans Kurumuna Etkisi | Teknik Önlem ve Kontrol Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-21.1** | **Düşük Entropili Tohum Üretimi (Zayıf PRNG)** | Saldırgan tahmin edilebilir RNG durumunu (VM klonlama vb.) çözerek soğuk rezerv anahtarlarını çalar. | Sürekli sağlık testlerine ve harici entropi enjeksiyonuna sahip fiziksel NIST SP 800-90B uyumlu TRNG zorunluluğu. | FIPS 140-3 Seviye 3/4; CCSS Seviye 3 (RNG Kriterleri) |
+| **TH-21.2** | **TEMPEST RF / Optik Yan Kanal Sızıntısı** | Kötü niyetli aktör tören anındaki radyo dalgalarını veya ekran ışımasını dinleyerek tohum kelimelerini yakalar. | Törenin sertifikalı Faraday kafesinde RF karıştırıcılar ve optik görüş kalkanlarıyla yürütülmesi. | NATO SDIP-27 (TEMPEST); CCSS Bölüm 2.01 |
+| **TH-21.3** | **Bozuk Shamir Payı (Kurtarılamayan Tohum)** | Hatalı yazılım veya bozuk akıllı kart geçersiz pay verir; felaket anında tohum kurtarılamaz ve varlıklar kalıcı olarak kilitlenir. | Tören anında açık taahhütlerle her saklamacı tarafından doğrulanabilen Feldman Verifiable Secret Sharing (VSS) zorunluluğu. | ISO/IEC 27001 A.8.24; DORA Madde 11 (İş Sürekliliği) |
+| **TH-21.4** | **Güvenlik Poşeti (TEB) İhlali ve Gizli Klonlama** | Kötü niyetli banka çalışanı kasaya sızıp tek bir pay kartını gizlice klonlamaya çalışır. | Seri numaralı barkodlu, açıldığında "VOID" yazısı çıkaran güvenlik poşetleri (TEB); yılda iki kez çift kişiyle fiziki denetim. | CCSS Seviye 3 (Depolama Kontrolleri); NIST SP 800-57 |
+| **TH-21.5** | **Eski Donanımın Sıfırlanmadan Hurdaya Çıkması** | Devreden çıkarılan HSM'in statik belleğindeki artık veriler adli bilişim teknikleriyle çıkarılır. | FIPS 140-3 donanımsal elektriksel sıfırlama (zeroization), ardından denetçiler gözetiminde mekanik parçalama. | FIPS 140-3 Bölüm 7.9; ISO/IEC 19790 |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+Anahtar töreni tasarımlarını ve saklama prosedürlerini onaylarken bu kontrol listesini uygulayın:
+
+- [ ] **NIST SP 800-90B Entropi Doğrulaması:** HSM üreticisi, sürekli sağlık testlerini ve fiziksel gürültü kaynağını kanıtlayan bağımsız laboratuvar sertifikasını sundu mu?
+- [ ] **Doğrulanabilir Gizli Paylaşım (VSS) Zorunluluğu:** Soğuk kurtarma payları, felaket anında sürpriz yaşamamak için Feldman/Pedersen VSS ile tören anında doğrulandı mı?
+- [ ] **CCSS Seviye 3 Fiziki Yalıtım:** Tören odası sıfır aktif radyo vericisine sahip, çift zaman damgalı kamerayla izlenen hava boşluklu bir Faraday kafesi olarak sertifikalandı mı?
+- [ ] **Saklamacı Bağımsızlığı:** Anahtar saklamacıları örgütsel, hukuki ve coğrafi olarak birbirinden bağımsız farklı yargı alanlarında ikamet ediyor mu?
+- [ ] **Barkodlu Gözetim Zinciri Takibi:** Tüm akıllı kartlar ve yedek plakalar, bağımsız denetçilerce tutanağa geçirilmiş seri numaralı Güvenlik Mühürlü Poşetlere (TEB) mühürlendi mi?
+- [ ] **Fiziksel Sıfırlama (Zeroization) Prosedürü:** Devreden çıkarma süreci, Baş Risk Yöneticisi gözetiminde aktif elektriksel sıfırlama ve mekanik parçalamayı içeriyor mu?
