@@ -1,0 +1,92 @@
+---
+title: "Modül 0 İncelemesi ve Argon Fark Analizi"
+description: "Modül 0'ın Argon başlangıç müfredatına karşı denetimi: Uygulanan mimari iyileştirmeler, kapatılan regülasyon boşlukları ve toptan bankacılık genişletmeleri."
+module: 0
+unit: "0.R"
+language: "tr"
+---
+
+# Modül 0 İncelemesi: Argon Fark Analizi ve Kurul İyileştirmeleri
+
+## 1. Yönetici Özeti (Executive Summary)
+
+Bu inceleme modülü, tamamlanan **Modül 0 (Finansal Kurumlar İçin DLT ve Dijital Varlık Temelleri)** içeriğini Argon'un başlangıç müfredat önerisiyle karşılaştırır. Ünite 0.1–0.4 boyunca **`blockchain-security-board`** uzman kurulunun çalıştırılması; Argon'un temel kavramları (Atomik Mutabakat, Kriptografik Yapı Taşları, Kurumsal Topolojiler ve Varlık Taksonomisi) doğru seçtiğini, ancak birinci sınıf (Tier-1) bankalar ve merkez bankası denetçileri için hayati önem taşıyan yasal, ihtiyati (prudential) ve operasyonel mekanikleri eksik bıraktığını ortaya koymuştur.
+
+Aşağıda önce yazım sürecinde **halihazırda uyguladığımız mimari farklar**, ardından toptan likidite kilitlenmelerine (gridlock), sınır ötesi hukuk çatışmalarına ve gizlilik sızıntılarına karşı **Kurulun ek olarak farklı yapılmasını önerdiği 4 temel kontrol** yer almaktadır.
+
+---
+
+## 2. Fark Matrisi (Delta Matrix): Argon Başlangıç Planı vs. Uygulanan Kurul Mimarisi
+
+| Ünite | Argon Orijinal Kapsamı | Argon Planındaki Kör Noktalar | Ne Farklı Yaptık? (Uygulanan Değişiklikler) |
+| :--- | :--- | :--- | :--- |
+| **Ünite 0.1: Gelenekselden DLT'ye** | Nostro/Vostro, SWIFT mesajlaşması vs. T+1/T+2 mutabakat, CCP riskleri ve Atomik DvP/PvP. | Teknik blok kesinliğini hukuki kesinlikle aynı saydı; zincir üstü atomik takas sonrası Core Banking mesaj kuyruğu kopmalarını göz ardı etti. | Teknik kesinlik ile **AB Mutabakat Kesinliği Direktifi (SFD 98/26/EC)** koruması ayrıştırıldı; **CPMI-IOSCO Model 1–3** eşlendi ve Core Banking senkronizasyonu için **İdempotent Transactional Outbox** zorunlu kılındı. |
+| **Ünite 0.2: Kriptografi** | Hash fonksiyonları, Merkle Ağaçları, ECDSA/EdDSA/Schnorr imzalar ve regülasyon uyumu için ZKP. | Bankacılıkta Groth16 "toksik atık" (trusted setup) sorumluluğunu, Kuantum Sonrası (PQC) imza şişmesini (2.4 KB ML-DSA vs. 64 B Ed25519) ve ECDSA şekillendirilebilirliğini atladı. | **Şeffaf ZK sistemleri (STARKs/Halo2)** zorunlu tutuldu; **Verkle Ağaçları** eklendi; **2 Fazlı Hibrit PQC Geçiş Mimarisi (NIST FIPS 203/204)** ve Regülatör Denetim Anahtarı (Viewing Key) tasarlandı. |
+| **Ünite 0.3: Topoloji & Konsensüs** | Public vs. Private Permissioned (Besu, Quorum, Corda, Canton), mutabakat kesinliği ve QBFT/IBFT 2.0/Raft. | **Raft (CFT)** algoritmasını çok bankalı ağlar için geçerli bir konsensüs gibi sundu (tek bir ele geçirilen liderin tüm banka defterini bozabileceğini belirtmedi); metaveri sızıntısını atladı. | **Çok bankalı konsorsiyumlarda CFT/Raft kullanımı yasaklandı**; **Güvenlik > Erişilebilirlik (Fail-Closed CAP)** kuralı konuldu; banka sırrı için **Canton Alt İşlem Gizliliği** detaylandırıldı. |
+| **Ünite 0.4: Varlık Taksonomisi** | Tokenize Mevduat, CBDC, Stablecoin (MiCA EMT/ART) ve RWA'ların hukuki ve teknik sınıflandırması. | Banka CFO ve CRO'ları için en kritik karar kriteri olan Basel sermaye kurallarını, stablecoin saklamacı bulaşma riskini (SVB krizi) ve ERC-20 ikincil piyasa sızıntılarını tamamen atladı. | **Basel Komitesi (BCBS SCO60)** Grup 1a/1b vs. Grup 2 (**%1.250 risk ağırlığı uçurumu** ve 20 bps baz riski testi) entegre edildi; **İflastan Yalıtılmış Emanet Rezervleri** ve **ERC-3643 (T-REX)** izinli token standardı zorunlu kılındı. |
+
+---
+
+## 3. Kurul Eleştirisi: Başka Neyi Farklı Yapmalıyız?
+
+Modül 0'ı merkez bankalarının güncel toptan mutabakat denemeleriyle (BIS Project Agorá, Project mBridge ve ECB Toptan DLT denemeleri) yeniden kıyaslayan Danışma Kurulu, ne Argon'un ilk önerisinde ne de standart blokzincir eğitimlerinde yer alan **dört yapısal finansal mühendislik boşluğu** tespit etmiştir:
+
+```mermaid
+graph TD
+    subgraph Bosluk 1: Gun Ici Likidite Kilitlenmesi
+        LSM[Brut DvP Likidite Tukenmesi<br/>Merkeziyetsiz Tikaniklik Cozumu / LSM Eksikligi]
+    end
+    subgraph Bosluk 2: Geleneksel RTGS Koprusu
+        RTGS[Zincir Ustunde Merkez Bankasi Parasi Yoklugu<br/>Trigger Cozumleri: Bundesbank / TIPS Koprusu]
+    end
+    subgraph Bosluk 3: Kanunlar Ihtilafi
+        LAW[Sinir Otesi Dugum Yargi Yetkisi<br/>Iflasta Lex Rei Sitae vs. PRIMA Kurali]
+    end
+    subgraph Bosluk 4: ZKP Ispatci Merkezilesmesi
+        ZKP[Istemci Tarafi Ispat Darbogazi<br/>Acik Metin Verinin Bulut GPU Sunucularina Sizmasi]
+    end
+
+    LSM & RTGS & LAW & ZKP --> Hardened[Modül 0.R Mimari İyileştirme]
+```
+
+### 3.1 Gün İçi Likidite Tasarruf Mekanizmaları (LSM) ve Tıkanıklık Çözümü (Gridlock Resolution)
+* **Argon Planı Neden Yetersiz Kaldı:** Ünite 0.1, anapara riskini sıfırladığı için CPMI-IOSCO Model 1'i (Atomik Brüt-Brüt DvP) över. Ancak gerçek toptan bankacılıkta saf brüt mutabakat devasa gün içi nakit tamponları gerektirir. Banka A, Banka C'ye ödeme yapmak için Banka B'den gelecek parayı bekliyorsa ve Banka C de Banka A'yı bekliyorsa, **sistemik likidite kilitlenmesi (gridlock)** piyasayı durdurur.
+* **Neyi Farklı Yapıyoruz:**
+  - Kurumsal DLT platformları sadece saf brüt takasa güvenemez; kuyrukta bekleyen DvP talimatları arasındaki dairesel ödeme tıkanıklıklarını banka kuyruklarını ifşa etmeden (ZK veya MPC ile) tespit edip çözen **Zincir Üstü Likidite Tasarruf Mekanizmaları (LSM)** ve **Gizlilik Korumalı Çok Taraflı Netleştirme Döngüleri** içermelidir.
+
+### 3.2 Merkez Bankası RTGS "Tetikleyici (Trigger) Çözümleri" (wCBDC Henüz Yokken)
+* **Argon Planı Neden Yetersiz Kaldı:** Ünite 0.4, bankaların Toptan CBDC (wCBDC) ile mutabakat yaptığını varsayar. Oysa pratikte birçok merkez bankası henüz canlı DLT üzerinde wCBDC sunmamaktadır ancak menkul kıymet mutabakatının **Merkez Bankası Parası** ile yapılmasını şart koşmaktadır (PFMI İlke 9).
+* **Neyi Farklı Yapıyoruz:**
+  - Mimariye **RTGS Tetikleyici Köprüleri** (Eurosystem'in **Deutsche Bundesbank Trigger Solution** veya **Banque de France DL3S** modeli gibi) eklenmelidir: DLT, tokenize menkul kıymeti zincir üstü emanette kilitler ve geleneksel TARGET2/T2 RTGS sistemine bir ISO 20022 ödeme talimatı tetikler. T2 nakit bacağını merkez bankası parasıyla kapattığı anda, Merkez Bankası imzalı kriptografik kahin (oracle) DLT üzerindeki menkul kıymeti atomik olarak serbest bırakır.
+
+### 3.3 Sınır Ötesi Kanunlar İhtilafı (*Lex Rei Sitae* vs. PRIMA)
+* **Argon Planı Neden Yetersiz Kaldı:** Doğrulayıcı düğümlerin Amsterdam, Londra, New York ve Singapur'a dağıldığı küresel bir konsorsiyumda, *tokenize bir menkul kıymetin mülkiyet ve iflas hukuku hangi ülkeye tabidir?* Geleneksel *Lex Rei Sitae* (varlığın bulunduğu yer hukuku) kuralı, dağıtık defterin tek bir fiziksel konumu olmadığı için iflas anında ağır hukuki belirsizlik yaratır.
+* **Neyi Farklı Yapıyoruz:**
+  - Hem konsorsiyum kural kitabına hem de doğrudan ERC-3643 akıllı kontrat metaverisine (`governingLawURI`), **Lahey Menkul Kıymetler Sözleşmesi (PRIMA - İlgili Aracının Bulunduğu Yer Yaklaşımı)** veya **UNIDROIT Dijital Varlıklar ve Özel Hukuk İlkeleri** ile uyumlu açık **Geçerli Hukuk ve Yargı Yetkisi** maddeleri gömülmelidir.
+
+### 3.4 ZKP İspatlayıcı (Prover) Donanım Darboğazı ve Tanık (Witness) Sızıntısı
+* **Argon Planı Neden Yetersiz Kaldı:** Ünite 0.2, uyumlu gizlilik için ZKP kullanımını önerir. Ancak karmaşık bir kurumsal işlem için zk-SNARK/STARK ispatı üretmek yoğun GPU/FPGA hesaplama gücü gerektirir. Eğer banka ZKP üretimini harici bir bulut ispat servisine (cloud prover) devrederse, **şifresiz gizli işlem verisini (private witness)** üçüncü taraf sunucuya göndermek zorunda kalır; bu da sıfır bilgi gizliliğini tamamen bozar.
+* **Neyi Farklı Yapıyoruz:**
+  - Ham tanık (witness) verilerinin dış bulut servislerine gönderilmesi kesinlikle yasaklanmalıdır. Banka güvenlik sınırı içinde **Kurum İçi (On-Premise) Donanım Hızlandırmalı İspat Sunucuları** kullanılmalı veya tanık verisinin birden fazla düğüme paylaştırıldığı **İşbirlikçi / MPC-ZK İspatlama** mimarisi uygulanmalıdır.
+
+---
+
+## 4. Ek Tehdit ve Kontrol Matrisi (Modül 0.R)
+
+| Tehdit ID | Saldırı Vektörü / Mimari Risk | Finans Kurumuna Etkisi | Teknik Önlem ve Kontrol Mekanizması | Standart Eşleştirmesi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-0R.1** | **Gün İçi Brüt DvP Likidite Tıkanıklığı (Gridlock)** | Saf Model 1 brüt atomik mutabakat gün içi nakit tamponlarını tüketir; dairesel ödeme bağımlılıkları tüm takası kilitler. | Çok taraflı döngü tespiti ve netleştirme algoritmalarına sahip zincir üstü Likidite Tasarruf Mekanizması (LSM) kurulması. | CPMI-IOSCO PFMI İlke 7 (Likidite Riski); BCBS Gün İçi Likidite |
+| **TH-0R.2** | **RTGS Tetikleyici (Trigger) Senkronizasyon Kopması** | DLT tahvili kilitler, TARGET2 nakit bacağını kapatır ancak merkez bankası dönüş mesajı kopar; tahvil zincirde kilitli kalır. | Deterministik zaman aşımı iadeleri ve Merkez Bankası noter çoğunluk imzalı çift yönlü kriptografik durum kanıtları. | CPMI-IOSCO PFMI İlke 9 (Para Mutabakatı); DORA Madde 11 |
+| **TH-0R.3** | **Sınır Ötesi İflas ve Yargı Yetkisi Çatışması** | Yabancı iflas mahkemesi, doğrulayıcı düğümler 12 farklı ülkeye dağıldığı için zincir üstü mülkiyeti tanımayı reddeder. | Konsorsiyum sözleşmelerine ve ERC-3643 kontrat metaverisine UNIDROIT / Lahey PRIMA uyumlu tekil yargı yetkisi gömülmesi. | AB SFD (98/26/EC); UNIDROIT Dijital Varlık İlkeleri |
+| **TH-0R.4** | **Üçüncü Taraf ZK İspatlayıcıya Açık Veri Sızıntısı** | Banka ağır ZKP hesaplamasını dış bulut sağlayıcısına devrederken gizli ticari verileri (witness) açık metin olarak sızdırır. | Banka veri merkezinde kurum içi GPU/FPGA ispat kümeleri kurulması veya gizli paylaşımlı MPC-ZK ispatlama kullanılması. | GDPR Madde 28 & 32; DORA Madde 28 (BİT Üçüncü Taraf Riski) |
+
+---
+
+## 5. Güncellenmiş Modül 0 Baş Mimar Onay Kontrol Listesi
+
+Ünite 0.1–0.4'teki kontrol listelerine ek olarak, güvenlik ve kurumsal mimarlar Modül 0 temel tasarım onayını kapatmadan önce şu dört kontrolü doğrulamalıdır:
+
+- [ ] **Likidite Tıkanıklığı Çözümü (LSM):** Mutabakat mimarisi, yüksek hacimli Model 1 DvP stresinde gün içi likidite kilitlenmelerini önleyecek otomatik kuyruklama ve çok taraflı netleştirme mekanizmasına (LSM) sahip mi?
+- [ ] **Merkez Bankası Parası Köprüsü (RTGS Trigger):** Yerel toptan CBDC henüz mevcut değilse, PFMI İlke 9'u karşılamak için geleneksel RTGS (örn. TARGET2/T2) ile kriptografik onaylı bir Tetikleyici (Trigger) köprüsü kuruldu mu?
+- [ ] **Kanunlar İhtilafı Bağlayıcılığı:** Çok düğümlü konum belirsizliğini ortadan kaldırmak için konsorsiyum sözleşmesi ve zincir üstü ERC-3643 metaverisi tek bir geçerli hukuk ve yargı yeri (UNIDROIT / PRIMA uyumlu) tanımlıyor mu?
+- [ ] **Sıfır Güven ZKP Tanık Üretimi:** Açık metin finansal tanık (witness) verilerinin banka sınırından çıkmaması için tüm sıfır bilgi ispatları kurum içi donanım enklavlarında (veya MPC-ZK ile) mı üretiliyor?

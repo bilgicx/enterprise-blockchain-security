@@ -20,6 +20,7 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | **Unit 0.2** | Cryptographic Primitives in Finance / Finansal Kurumlar İçin Kriptografik Yapı Taşları | 🟢 | 🟢 | 🟢 | Sprint 1 |
 | **Unit 0.3** | Enterprise Topologies, Finality & Consensus / Kurumsal Blokzincir Topolojileri ve Kesinlik | 🟢 | 🟢 | 🟢 | Sprint 1 |
 | **Unit 0.4** | Financial Asset Taxonomy & Basel Standards (BCBS SCO60) / Finansal Varlık Taksonomisi ve Basel Standartları | 🟢 | 🟢 | 🟢 | Sprint 1 |
+| **Unit 0.R** | Module 0 Review & Argon Gap Analysis / Modül 0 İncelemesi ve Argon Fark Analizi | 🟢 | 🟢 | 🟢 | Sprint 1 |
 
 ---
 
