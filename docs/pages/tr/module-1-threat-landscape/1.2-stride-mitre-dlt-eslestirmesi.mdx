@@ -1,0 +1,134 @@
+---
+title: "Ünite 1.2: DLT Mimarilerinde STRIDE ve MITRE ATT&CK Uygulaması"
+description: "Tehdit modelleme metodolojilerinin (STRIDE) ve kurumsal siber tehdit matrislerinin (MITRE ATT&CK) dağıtık defter yapılarına, doğrulayıcı düğümlere ve akıllı kontratlara uyarlanması."
+module: 1
+unit: "1.2"
+language: "tr"
+---
+
+# Ünite 1.2: DLT Mimarilerinde STRIDE ve MITRE ATT&CK Uygulaması
+
+## 1. Yönetici Özeti ve İş Bağlamı (Executive Summary & Business Context)
+
+Kurumsal siber güvenlikte biçimsel tehdit modelleme (formal threat modeling); **DORA (Dijital Operasyonel Dayanıklılık Yasası - Regulation EU 2022/2554)** ve **NIST CSF 2.0** gibi yasal ve sektörel standartlar tarafından zorunlu tutulmaktadır. Ancak geleneksel istemci-sunucu (client-server) mimarileri için tasarlanan tehdit modelleri, dağıtık defter yapılarına doğrudan uygulandığında kritik açıklar üretir.
+
+Geleneksel denetçiler arasında yaygın bir yanılgı, blokzincirlerin "değiştirilemez" (immutable) olması sebebiyle **Veri Tahrifatı (Tampering)** veya **İnkâr Edilemezlik (Non-Repudiation)** tehditlerinin matematiksel olarak imkânsız olduğudur. Oysa gerçekte:
+- Onaylanmış bloklar kriptografik olarak tahrifata karşı dayanıklı olsa da, **konsensüs öncesi uçuş aşaması (pre-consensus flight phase)** —mempool'daki bekleyen işlemler, P2P dedikodu yayılımı ve fiyat kahini veri beslemeleri— işlem sıralama manipülasyonuna (MEV / front-running) ve parametre tahrifatına son derece açıktır.
+- Benzer şekilde, HSM veya MPC tarafından üretilen geçerli bir dijital imza; eğer imza talimatını orkestre eden kurumsal API sunucusu ele geçirilmişse tek başına inkâr edilemezlik garantisi sağlamaz.
+
+Bu ünite, sektör standardı iki tehdit modelleme metodolojisini kurumsal DLT'ye uyarlar:
+1. **Kurumsal DLT İçin STRIDE Metodolojisi:** Kimlik Sahtekarlığı, Tahrifat, İnkâr, Bilgi İfşası, Servis Dışı Bırakma ve Yetki Yükseltme tehditlerinin 5 DLT katmanına eşlenmesi.
+2. **Kurumsal DLT MITRE ATT&CK Matrisi:** Genel kurumsal MITRE taktiklerinin zincir üstü ve düğüm seviyesindeki somut TTP'lere (Taktik, Teknik ve Prosedürler) dönüştürülmesi.
+
+---
+
+## 2. Derinlemesine Teknik İnceleme (Technical Deep-Dive)
+
+### 2.1 Kurumsal DLT İçin STRIDE Modeli
+
+STRIDE modeli, sistem bileşenlerini ayrıştırarak spesifik tehdit kategorilerini tanımlar. Aşağıdaki tablo, her bir STRIDE kategorisinin kurumsal blokzincir ortamlarındaki karşılığını özetlemektedir:
+
+| STRIDE Kategorisi | Geleneksel Kurumsal Bağlam | Kurumsal DLT Karşılığı | Temel Saldırı Vektörleri | Kurumsal Savunma Mekanizmaları |
+| :--- | :--- | :--- | :--- | :--- |
+| **S - Spoofing (Kimlik Sahtekarlığı)** | Çalınan kimlik bilgileri veya oturum tokenları ile kullanıcı/servis taklidi. | Doğrulayıcı (validator) düğümün taklit edilmesi veya yetkili işlem sahibinin sahtelenmesi. | P2P NodeKey hırsızlığı; kontratlarda `tx.origin` vs `msg.sender` manipülasyonu; Core Banking API taklidi. | Statik sertifika sabitlemeli mTLS; WebAuthn/FIDO2 donanımsal niyet doğrulaması; OpenZeppelin `AccessControl`. |
+| **T - Tampering (Veri Tahrifatı)** | Veritabanı satırlarının, diskteki dosyaların veya ağ paketlerinin değiştirilmesi. | Blok onayından önce bekleyen işlem sırasının, gas fiyatlarının veya kahin girdilerinin manipüle edilmesi. | MEV / Front-running; fiyat kahini (oracle) zehirlemesi; ara katmanda işlem yükü modifikasyonu. | Özel mempool havuzları (private mempools); eşik şifrelemeli işlem gönderimi; çok kaynaklı merkeziyetsiz kahinler. |
+| **R - Repudiation (İnkâr)** | Denetim izi eksikliği sebebiyle yapılan bir eylemin reddedilmesi. | Karşı taraf bankanın, gerçekleşen atomik DvP mutabakat işlemini kendisinin imzalamadığını iddia etmesi. | Çift onay olmaksızın API ele geçirilmesiyle HSM'e imza attırılması; imzalı niyet kayıtlarının eksikliği. | FIPS 140-3 HSM donanımsal denetim logları; çift operatörlü kriptografik onay; artan monotonic sayaçlar. |
+| **I - Information Disclosure (Bilgi İfşası)** | SQL enjeksiyonu veya şifrelenmemiş kanallardan yetkisiz veri sızıntısı. | Şeffaf defter durumu üzerinden ticari işlem detaylarının, işlem hacimlerinin veya karşı tarafların sızması. | Mempool dinleme; işlem grafiği kümeleme (graph clustering); paylaşımlı düğümlerde durum analizi. | Sıfır Bilgi İspatları (zk-SNARKs); alt işlem gizliliği (Canton/Corda); gizli bilişim (confidential computing). |
+| **D - Denial of Service (Servis Dışı Bırakma)** | Web sunucularının SYN flood veya HTTP yüküyle çökertilmesi. | Doğrulayıcı konsensüsünün kilitlenmesi veya ağ işlem kapasitesinin tüketilmesiyle mutabakatın durdurulması. | Gas limiti tüketimi; kontratlarda sınırsız döngüler; P2P el sıkışma saldırıları; yüksek ücretli işlemlerle mempool spamı. | Sıkı P2P hız sınırları; DMZ Sentry düğüm katmanı; kontrat içi gaz sınırları; statik onaylayıcı eş beyaz listeleri. |
+| **E - Elevation of Privilege (Yetki Yükseltme)** | İşletim sistemi veya uygulama açıklarından yararlanarak root yetkisine çıkılması. | Akıllı kontrat yönetişim rollerinin ele geçirilmesi veya çoklu imza (multisig) eşiklerinin baypas edilmesi. | Proxy depolama çakışması (storage collision); ilklendirilmemiş değişkenler; yetkisiz yönetici rolü enjeksiyonu. | Biçimsel doğrulanmış proxy kalıpları (ERC-1967); zorunlu timelock kilitleri; ayrıştırılmış `DEFAULT_ADMIN_ROLE`. |
+
+---
+
+### 2.2 Kurumsal DLT MITRE ATT&CK Matrisi
+
+Geleneksel kurumsal MITRE ATT&CK taktikleri, kurumsal bir blokzincir saldırısının yaşam döngüsüne birebir eşlenir:
+
+```text
+DLT Saldırı Yaşam Döngüsü (MITRE ATT&CK):
+┌───────────────────────┐    ┌───────────────────────┐    ┌───────────────────────┐
+│ TA0001: İlk Erişim    │ -> │ TA0002: Yürütme       │ -> │ TA0003: Kalıcılık     │
+│ Relayer API Ele Geçir │    │ Zararlı Mantık Dağıt  │    │ Proxy Sahibini Değiştir│
+└───────────────────────┘    └───────────────────────┘    └───────────────────────┘
+                                         │
+┌───────────────────────┐    ┌───────────────────────┐    ┌───────────────────────┐
+│ TA0040: Nihai Etki    │ <- │ TA0005: Savunma Aşma  │ <- │ TA0004: Yetki Yükseltme│
+│ Geri Alınamaz Çekim   │    │ Normal DvP Akışını Taklit│  │ MPC Eşiğini Ele Geçir │
+└───────────────────────┘    └───────────────────────┘    └───────────────────────┘
+```
+
+Aşağıdaki eşleştirme tablosu, kurumsal MITRE taktiklerini somut DLT teknikleriyle bağdaştırır:
+
+| MITRE ATT&CK Taktiği | Geleneksel Kurumsal Teknik | DLT-Spesifik TTP (Taktik, Teknik, Prosedür) | Tespit ve Savunma Mekanizması |
+| :--- | :--- | :--- | :--- |
+| **TA0001: İlk Erişim** | T1190: Halka Açık Uygulamayı İstismar Etme | Ham işlem göndermek için düğüm relayerlarındaki savunmasız JSON-RPC veya REST API uç noktalarının istismarı. | Düğüm RPC'sini API Gateway arkasında mTLS ile yalıtmak; yönetimsel RPC metotlarını (`admin_*`, `personal_*`) tamamen kapatmak. |
+| **TA0002: Yürütme** | T1059: Komut ve Betik Yorumlayıcı | Güvensiz akıllı kontrat fallback fonksiyonlarının çağrılması veya kısıtlanmamış delegatecall (`DELEGATECALL`) tetiklenmesi. | CI/CD hattında statik analiz (Slither, Mythril); delegatecall hedeflerinde rastgele harici adres kullanımının yasaklanması. |
+| **TA0003: Kalıcılık** | T1098: Hesap Manipülasyonu | ERC-3643 kimlik kaydına saldırganın adresini enjekte etmek veya konsensüs kümesine sahte bir onaylayıcı eklemek. | Çoklu imzalı timelock gecikmelerinin zorunlu tutulması (örn. yönetici değişikliklerinde 48 saat kilit); `RoleGranted` olaylarında SIEM alarmı. |
+| **TA0004: Yetki Yükseltme** | T1068: Ayrıcalık Yükseltme İstismarı | Güncellenebilir bir UUPS proxy kontratında depolama alanı çakışmasından (storage collision) yararlanarak `owner` değişkeninin üzerine yazılması. | ERC-1967 standartlaştırılmış depolama yuvalarının kullanımı; CI/CD hatlarında OpenZeppelin Upgrades linter denetimleri. |
+| **TA0005: Savunma Aşma** | T1070: Göstergeleri Gizleme | Düğüm olay bildirimlerini devre dışı bırakmak veya hız limitlerine yakalanmamak için işlemleri bloklara yayarak gizlemek. | Sürekli dış denetim log iletimi; eBPF tabanlı ana makine izleme; mempool işlem deseni anomali analitiği. |
+| **TA0006: Kimlik Bilgisi Erişimi** | T1552: Güvencesiz Kimlik Bilgileri | Düğüm yapılandırma dosyalarından (`genesis.json`, `.env`) özel anahtar çekmek veya şifrelenmemiş MPC iletişim paylarını dinlemek. | FIPS 140-3 HSM anahtar üretimi zorunluluğu; MPC düğümleri arası tüm paylaşımlarda uçtan uca TLS şifrelemesi. |
+| **TA0040: Nihai Etki** | T1485: Veri Yok Etme / Sızdırma | Yetkisiz bir atomik DvP transferi gerçekleştirmek veya takas işlemlerini durdurmak için acil durum durdurma fonksiyonunu (`pause()`) tetiklemek. | Gerçek zamanlı otomatik devre kesiciler; durdurma/başlatma yetkilerinde çok kurumlu konsorsiyum onay eşikleri. |
+
+---
+
+## 3. Hedef Referans Mimari: STRIDE Güven Sınırı Ayrıştırması
+
+Aşağıdaki şema, kurumsal bir DLT ödeme altyapısındaki STRIDE tehdit sınırı ayrıştırmasını göstermektedir:
+
+```mermaid
+graph TB
+    subgraph Guvensiz Harici Bolge
+        Attacker[Saldirgan / Kotu Niyetli Aktor]
+    end
+
+    subgraph Guven Siniri 1: Cevre ve Giris [Tehditler: Spoofing, DoS]
+        APIGateway[Core Banking API Gateway<br/>mTLS, Hiz Sinirlamasi]
+    end
+
+    subgraph Guven Siniri 2: Ara Katman ve Imzalama [Tehditler: Tampering, Elevation]
+        Orchestrator[Islem Orkestrasyon Servisi]
+        PolicyEngine[Kriptografik Politika Motoru]
+        HSMCluster[FIPS 140-3 Seviye 3 HSM Kumesi]
+    end
+
+    subgraph Guven Siniri 3: Defter ve Konsensus [Tehditler: Information Disclosure, Repudiation]
+        SentryNode[DMZ Sentry Dugumu]
+        ValidatorNode[Dahili QBFT Dogrulayici Dugumu]
+        SmartContract[Kurumsal Mutabakat Kontrati]
+    end
+
+    Attacker -.->|DoS Saldirisi / Sahte Talimat| APIGateway
+    APIGateway -->|Dogrulanmis JSON-RPC| Orchestrator
+    
+    Orchestrator -->|Hiz ve Politika Denetimi| PolicyEngine
+    PolicyEngine -->|Yetkili Islem Yuku| HSMCluster
+    HSMCluster -->|Kriptografik Imza (secp256k1)| Orchestrator
+    
+    Orchestrator -->|Imzali Ham Islem| SentryNode
+    SentryNode -->|P2P Gossip (mTLS)| ValidatorNode
+    ValidatorNode -->|Durum Degisimini Yurut| SmartContract
+```
+
+---
+
+## 4. Tehdit ve Kontrol Matrisi (Threat & Control Matrix)
+
+| Tehdit ID | STRIDE / MITRE Kategorisi | Saldırı Senaryosu | Finansal Etki | Teknik Önlem ve Savunma |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-12.1** | **Tampering (T) / TA0002** | Saldırgan, doğrulayıcı düğümle işbirliği yaparak blok içindeki işlemleri yeniden sıralar ve toptan döviz mutabakatının önüne kendi işlemini koyar (MEV). | Takasta kayma (slippage) zararı; MiCA piyasa manipülasyonu cezaları. | Eşik şifrelemeli işlem havuzları (Threshold Encryption) veya eşler arası özel topolojiler (Canton/Corda). |
+| **TH-12.2** | **Elevation of Privilege (E) / TA0004** | Saldırgan ERC-1967 proxy kontratının arkasındaki ilklendirilmemiş mantık kontratını bularak `initialize()` çağrısı yapar ve kendini `ADMIN_ROLE` atar. | Kontratın tamamen ele geçirilmesi; sınırsız token basımı veya varlık dondurma yetkisi. | OpenZeppelin `@openzeppelin/contracts-upgradeable` kütüphanesinde `_disableInitializers()` kurucusu kullanımı. |
+| **TH-12.3** | **Denial of Service (D) / TA0040** | Saldırgan dinamik diziler üzerinde sınırsız döngü çalıştıran işlemleri arka arkaya göndererek blok gas sınırını tüketir. | Mutabakat platformunun kilitlenmesi; yasal RTGS takas sürelerinin kaçırılması. | Tüm dizi işlemlerinde sayfalama (pagination) zorunluluğu; işlem başına katı gaz sınırları. |
+| **TH-12.4** | **Spoofing (S) / TA0001** | Bankanın iç ağındaki ele geçirilmiş bir mikroservis, işlem relayer API'sine yetkisiz para transfer komutları gönderir. | Bankanın rezerv mevduatlarının yetkisiz çekilmesi. | Karşılıklı mTLS zorunluluğu ve tüm API komutlarında istemci taraflı donanım imzası (WebAuthn/FIDO2). |
+| **TH-12.5** | **Repudiation (R) / TA0005** | Gönderici banka milyonlarca avroluk transferi kendisinin yapmadığını, işlemin sahte bir konsorsiyum düğümünce üretildiğini iddia eder. | Ağır hukuki davalar; CPMI-IOSCO standartları gereği regülatör müdahalesi. | Kriptografik inkâr edilemezlik kanıtlarının saklanması: İmza + blok dahil olma ispatı + HSM işlem izleme logu. |
+
+---
+
+## 5. Güvenlik Mimarının Kontrol Listesi (Security Architect's Checklist)
+
+DLT tehdit modelleme çalıştaylarında ve tasarım denetimlerinde bu kontrol listesini uygulayın:
+
+- [ ] **Mempool Tahrifat Korunması:** Konsensüs öncesi işlem sıralama ve front-running riskleri özel işlem kanalları veya şifreli mempool ile güvenceye alındı mı?
+- [ ] **Proxy Düzen Uyum Denetimi:** Akıllı kontrat proxy mimarisi, CI/CD hatlarında otomatik araçlarla (OpenZeppelin Upgrades Plugins) depolama çakışmalarına (storage collision) karşı doğrulandı mı?
+- [ ] **Sınırsız Döngü Denetimi:** Kontratlarda kullanıcı kontrolündeki dinamik dizilerin gaz limitini tüketmesini önlemek için katı sayfalama (pagination) uygulandı mı?
+- [ ] **Rol Ayrımı ve Timelock Zorunluluğu:** Yönetimsel yetkiler ayrıştırıldı mı? Kritik güncellemeler çok günlük bir timelock ve çok kurumlu onay eşiği gerektiriyor mu?
+- [ ] **RPC Uç Noktası Sıkılaştırması:** Ethereum JSON-RPC uç noktalarında yönetimsel ve hata ayıklama metotları (`admin_*`, `personal_*`, `miner_*`) tamamen kapatıldı mı?
+- [ ] **MITRE TTP Tespit Kapsamı:** Kurumsal SIEM, DLT'ye özgü MITRE tekniklerine (yetkisiz `RoleGranted` olayları, P2P flood atakları) karşı korelasyon kurallarıyla donatıldı mı?

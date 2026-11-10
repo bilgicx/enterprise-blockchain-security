@@ -1,0 +1,134 @@
+---
+title: "Unit 1.2: STRIDE & MITRE ATT&CK Mapping for DLT"
+description: "Adapting threat modeling methodologies (STRIDE) and enterprise threat matrices (MITRE ATT&CK) to distributed ledger architectures, validator nodes, and institutional smart contracts."
+module: 1
+unit: "1.2"
+language: "en"
+---
+
+# Unit 1.2: STRIDE & MITRE ATT&CK Mapping for DLT
+
+## 1. Executive Summary & Business Context
+
+In institutional cybersecurity, formal threat modeling is mandated by regulatory standards such as **DORA (Digital Operational Resilience Act - Regulation EU 2022/2554)** and **NIST CSF 2.0**. However, standard enterprise threat models designed for client-server architectures fail when applied directly to distributed ledgers.
+
+A common misconception among traditional risk auditors is that because distributed ledgers are "immutable," threats like **Tampering** or **Repudiation** are mathematically impossible. In reality:
+- While committed blocks are cryptographically tamper-resistant, the **pre-consensus flight phase** (transactions in the mempool, P2P gossip propagation, and oracle telemetry feeds) is highly vulnerable to transaction reordering, front-running, and parameter tampering.
+- Similarly, a valid cryptographic signature does not guarantee non-repudiation if the upstream API orchestrating the HSM/MPC signing ceremony was compromised.
+
+This unit formalizes the adaptation of two industry-standard methodologies to enterprise DLT:
+1. **The STRIDE Methodology for DLT:** Mapping Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, and Elevation of Privilege across the 5 DLT layers.
+2. **The Enterprise DLT MITRE ATT&CK Crosswalk:** Translating generic MITRE Enterprise tactics into concrete on-chain and node-level Tactics, Techniques, and Procedures (TTPs).
+
+---
+
+## 2. Technical Deep-Dive
+
+### 2.1 The STRIDE Model for Enterprise DLT
+
+The STRIDE model decomposes system components to identify specific threat categories. The table below maps each STRIDE category to its unique manifestation in enterprise blockchain environments:
+
+| STRIDE Category | Traditional Enterprise Context | Enterprise DLT Manifestation | Primary Attack Vectors | Institutional Mitigations |
+| :--- | :--- | :--- | :--- | :--- |
+| **S - Spoofing** | Impersonating a user or service via stolen credentials / session tokens. | Impersonating a validator node or spoofing authorized transaction originators. | P2P NodeKey theft; falsifying `msg.sender` in smart contracts; Core Banking API spoofing. | Mutual TLS (mTLS) with static certificate pinning; WebAuthn/FIDO2 intent binding; OpenZeppelin `AccessControl`. |
+| **T - Tampering** | Modifying database rows, files on disk, or network packets in transit. | Manipulating pending transaction order, gas prices, or oracle inputs prior to block commit. | Maximal Extractable Value (MEV) front-running; oracle feed poisoning; transaction payload tampering in middleware. | Private mempools; threshold-encrypted transaction submission; multi-source decentralized oracles with deviation bounds. |
+| **R - Repudiation** | Denying an action took place due to lack of audit logs or non-repudiation proofs. | A counterparty bank claims an unauthorized or fraudulent settlement transaction was not signed by them. | Host compromise where HSM signs valid payloads without dual authorization; lack of signed intent logs. | Hardware-enforced audit logs in FIPS 140-3 HSMs; dual-operator cryptographic approvals; monotonic counters. |
+| **I - Information Disclosure** | Unauthorized data access via SQL injection or unencrypted channels. | Leaking commercial trade details, counterparties, or volumes via transparent ledger state. | Mempool snooping; transaction graph clustering; state storage sniffing on public/shared nodes. | Zero-Knowledge Proofs (zk-SNARKs); sub-transaction privacy (Canton/Corda); private state execution environments. |
+| **D - Denial of Service** | Flooding web servers with SYN floods or volumetric HTTP traffic. | Preventing validator consensus or exhausting network throughput to halt settlement. | Gas limit exhaustion; unbounded storage loops; P2P handshake flooding; mempool spamming with high-fee transactions. | Strict P2P rate-limiting; DMZ Sentry node layers; smart contract gas bounds; static validator peer whitelists. |
+| **E - Elevation of Privilege** | Exploiting OS/app bugs to escalate from user to root/administrator. | Hijacking smart contract governance roles or compromising quorum signing thresholds. | Proxy storage slot collision; uninitialized contract variables; rogue admin key addition in multi-sigs. | Formally verified proxy patterns (ERC-1967); mandatory timelock controllers; segregated `DEFAULT_ADMIN_ROLE`. |
+
+---
+
+### 2.2 The Enterprise DLT MITRE ATT&CK Matrix Crosswalk
+
+Traditional MITRE ATT&CK enterprise tactics map directly to the lifecycle of an institutional blockchain attack:
+
+```text
+The DLT Attack Lifecycle (MITRE ATT&CK):
+┌───────────────────────┐    ┌───────────────────────┐    ┌───────────────────────┐
+│ TA0001: Initial Access │ -> │ TA0002: Execution     │ -> │ TA0003: Persistence   │
+│ Compromise Relayer API│    │ Deploy Malicious Logic│    │ Backdoor Proxy Owner  │
+└───────────────────────┘    └───────────────────────┘    └───────────────────────┘
+                                         │
+┌───────────────────────┐    ┌───────────────────────┐    ┌───────────────────────┐
+│ TA0040: Impact        │ <- │ TA0005: Defense Evasion│ <- │ TA0004: Priv Escalation│
+│ Irrevocable Asset Drain│    │ Mimic Normal DvP Flow │    │ Compromise MPC Quorum │
+└───────────────────────┘    └───────────────────────┘    └───────────────────────┘
+```
+
+The crosswalk table below establishes the mapping between MITRE tactics and concrete DLT techniques:
+
+| MITRE ATT&CK Tactic | Traditional Technique | DLT-Specific TTP (Technique, Tactic, Procedure) | Detection & Defense Mechanism |
+| :--- | :--- | :--- | :--- |
+| **TA0001: Initial Access** | T1190: Exploit Public-Facing Application | Exploiting vulnerable JSON-RPC or REST API endpoints on node relayers to submit raw unsigned transactions. | Isolate node RPC behind API Gateways with mTLS and tokenized authentication; disable administrative RPC methods (`admin_*`, `personal_*`). |
+| **TA0002: Execution** | T1059: Command & Scripting Interpreter | Invoking vulnerable smart contract fallback functions or triggering unconstrained delegatecalls (`DELEGATECALL`). | Static analysis in CI/CD (Slither, Mythril); forbid arbitrary target addresses in delegatecall executions. |
+| **TA0003: Persistence** | T1098: Account Manipulation | Injecting an attacker-controlled public key into an ERC-3643 identity registry or adding a rogue validator to the consensus set. | Enforce multi-signature timelock delays (e.g., 48-hour delay for admin changes); SIEM alerting on `RoleGranted` events. |
+| **TA0004: Privilege Escalation** | T1068: Exploitation for Privilege Escalation | Exploiting storage slot collision in an upgradeable UUPS proxy contract to overwrite the `owner` slot. | Enforce ERC-1967 standardized storage slots; perform storage layout compatibility checks in CI/CD pipelines. |
+| **TA0005: Defense Evasion** | T1070: Indicator Removal | Disabling validator event emission or splitting malicious transactions across multiple blocks to evade velocity rules. | Continuous node audit log shipping; eBPF host monitoring; mempool transaction pattern anomaly analysis. |
+| **TA0006: Credential Access** | T1552: Unsecured Credentials | Extracting private keys from node configuration files (`genesis.json`, `.env`) or intercepting unencrypted MPC communication shares. | Mandate FIPS 140-3 HSM key generation; end-to-end TLS encryption for all inter-MPC node communication shares. |
+| **TA0040: Impact** | T1485: Data Destruction / Exfiltration | Executing an unauthorized atomic DvP transfer or triggering an emergency contract pause (`pause()`) to halt clearing. | Real-time automated circuit breakers; multi-signatory quorums required for administrative pause/unpause actions. |
+
+---
+
+## 3. Reference Architecture: STRIDE Trust Boundary Decomposition
+
+The diagram below illustrates a STRIDE threat decomposition across an enterprise DLT payment gateway:
+
+```mermaid
+graph TB
+    subgraph Untrusted External Zone
+        Attacker[Adversary / Rogue Actor]
+    end
+
+    subgraph Trust Boundary 1: Perimeter & Ingress [Threats: Spoofing, DoS]
+        APIGateway[Core Banking API Gateway<br/>mTLS, Rate-Limiting]
+    end
+
+    subgraph Trust Boundary 2: Middleware & Signing [Threats: Tampering, Elevation]
+        Orchestrator[Transaction Orchestrator Service]
+        PolicyEngine[Cryptographic Policy Engine]
+        HSMCluster[FIPS 140-3 Level 3 HSM Cluster]
+    end
+
+    subgraph Trust Boundary 3: Ledger & Consensus [Threats: Information Disclosure, Repudiation]
+        SentryNode[DMZ Sentry Node]
+        ValidatorNode[Internal QBFT Validator Node]
+        SmartContract[Institutional Settlement Contract]
+    end
+
+    Attacker -.->|DoS Flood / Spoofed Request| APIGateway
+    APIGateway -->|Validated JSON-RPC| Orchestrator
+    
+    Orchestrator -->|Evaluate Velocity & Rules| PolicyEngine
+    PolicyEngine -->|Authorized Payload| HSMCluster
+    HSMCluster -->|Cryptographic Signature (secp256k1)| Orchestrator
+    
+    Orchestrator -->|Signed Raw Transaction| SentryNode
+    SentryNode -->|P2P Gossip (mTLS)| ValidatorNode
+    ValidatorNode -->|Execute State Transition| SmartContract
+```
+
+---
+
+## 4. Threat & Control Matrix
+
+| Threat ID | STRIDE / MITRE Category | Attack Scenario | Financial Impact | Technical Defense & Mitigation |
+| :--- | :--- | :--- | :--- | :--- |
+| **TH-12.1** | **Tampering (T) / TA0002** | Adversary front-runs a large wholesale foreign exchange settlement by bribing or colluding with a validator node to reorder transactions in the block. | Slippage loss on settlement; market manipulation penalties under MiCA. | Deploy encrypted mempools (Threshold Encryption) or private point-to-point topologies (Canton/Corda). |
+| **TH-12.2** | **Elevation of Privilege (E) / TA0004** | Attacker exploits an uninitialized logic contract behind an ERC-1967 proxy, calling `initialize()` to grant themselves `ADMIN_ROLE`. | Total contract compromise; ability to mint tokens or freeze assets arbitrarily. | Use OpenZeppelin `@openzeppelin/contracts-upgradeable` with constructor `_disableInitializers()`. |
+| **TH-12.3** | **Denial of Service (D) / TA0040** | Adversary spams smart contract with transactions that trigger unbounded loops over dynamic arrays, causing out-of-gas errors. | Settlement platform freezes; failure to meet statutory RTGS clearing deadlines. | Enforce pagination on all array iterations; implement strict block gas limits per transaction. |
+| **TH-12.4** | **Spoofing (S) / TA0001** | Compromised microservice inside the bank's internal network sends unauthorized payment commands to the transaction relayer API. | Unauthorized drain of bank reserve deposits. | Enforce mutual TLS (mTLS) and require client-side hardware-bound digital signatures (WebAuthn/FIDO2) on all API commands. |
+| **TH-12.5** | **Repudiation (R) / TA0005** | Sending bank denies having authorized a multimillion-euro transfer, claiming the transaction was fabricated by a rogue consortium node. | Severe legal disputes; regulatory intervention under CPMI-IOSCO standards. | Retain cryptographic non-repudiation proofs: signature + on-chain block inclusion proof + HSM audit log trace. |
+
+---
+
+## 5. Security Architect's Checklist
+
+Use this checklist during STRIDE and MITRE threat modeling workshops for DLT systems:
+
+- [ ] **Mempool Tampering Protections:** Have pre-consensus transaction ordering and front-running risks been evaluated and mitigated via private transaction submission or encrypted mempools?
+- [ ] **Proxy Upgrade Layout Verification:** Has the smart contract proxy architecture been formally verified against storage layout collisions using automated CI/CD linters (e.g., OpenZeppelin Upgrades Plugins)?
+- [ ] **Unbounded Loop Audit:** Have all smart contracts been audited to guarantee that no user-controllable dynamic arrays are iterated over without strict pagination or gas bounds?
+- [ ] **Role Segregation & Timelock Enforcement:** Are administrative privileges strictly segregated so that critical contract upgrades or configuration changes require a multi-day timelock and a multi-institutional quorum?
+- [ ] **RPC Endpoint Hardening:** Are all Ethereum JSON-RPC / WebSocket endpoints restricted to read-only methods, with all debug, miner, and administrative APIs completely disabled?
+- [ ] **MITRE TTP Detection Coverage:** Has the internal SOC mapped its SIEM correlation rules to DLT-specific MITRE techniques (such as unauthorized `RoleGranted` events or P2P handshake floods)?
