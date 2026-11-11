@@ -22,7 +22,7 @@ Enterprise digital asset security differs fundamentally from retail Web3/DeFi bu
 ```text
 enterprise-blockchain-security/
 ├── .github/workflows/
-│   └── ci-verification.yml                 # Automated CI gate (Mermaid + Parity + 26 Lab Tests)
+│   └── ci-verification.yml                 # Automated CI gate (Mermaid + Parity + 32 Lab Tests)
 ├── docs/                                   # Dual-Language Docs-as-Code Playbook
 │   ├── pages/
 │   │   ├── en/                             # 32 Canonical English Units (Module 0 to Bonus)
@@ -38,12 +38,20 @@ enterprise-blockchain-security/
 │   ├── lab-06-siem-circuit-breaker/        # 4-Layer SIEM Telemetry & ERC-7265 Circuit Breaker (6/6 tests)
 │   └── lab-bonus-threat-modeling/          # Programmatic TMaC Graph & FAIR-CAM Monte Carlo (7/7 tests)
 ├── scripts/                                # Master QA, Linter, and CISO Audit Tooling
-│   ├── verify_all.py                       # Master verification runner (Mermaid + Parity + 26/26 Tests)
+│   ├── verify_all.py                       # Master verification runner (Mermaid + Parity + 32/32 Lab Tests)
 │   └── ciso_audit_scorecard.py             # CISO Readiness Scorecard & JSON Audit Exporter (206 Controls)
-├── tracking/                               # Governance, Roadmaps, and Master Catalogs
-│   ├── ROADMAP.md                          # Master curriculum & lab delivery tracker (100% Complete)
-│   ├── COMPLIANCE_TRACEABILITY.md          # DORA, MiCA, NIST, ISO 27001, GDPR, and BCBS mapping
-│   └── MASTER_THREAT_CATALOG.md            # Consolidated EN/TR catalog of all 221 Threat Vectors
+├── tracking/                               # Docs-as-Code i18n Governance & Regulatory Catalogs
+│   ├── README.md                           # Bilingual documentation portal router
+│   ├── en/                                 # Pure English Tracking Assets
+│   │   ├── MASTER_THREAT_CATALOG.md        # Consolidated 221 Threat Vectors (STRIDE-LM & CVSS v3.1)
+│   │   ├── TR_REGULATORY_CROSSWALK.md      # Specialized Türkiye Regulatory Annex (SPK, BDDK, TÜBİTAK, MASAK, KVKK)
+│   │   ├── COMPLIANCE_TRACEABILITY.md      # Global (DORA, MiCA, BCBS, NIST) & National compliance mapping
+│   │   └── ROADMAP.md                      # Milestone & unit delivery tracker (100% Complete)
+│   └── tr/                                 # Pure Turkish Tracking Assets
+│       ├── MASTER_THREAT_CATALOG.md        # 221 Kurumsal Tehdit Vektörü Kataloğu (STRIDE-LM ve CVSS v3.1)
+│       ├── TR_REGULATORY_CROSSWALK.md      # Türkiye Cumhuriyeti Özel Mevzuat Eşleştirmesi (SPK, BDDK, TÜBİTAK, MASAK)
+│       ├── COMPLIANCE_TRACEABILITY.md      # Küresel ve ulusal uyum izlenebilirlik matrisi
+│       └── ROADMAP.md                      # Teslimat takip çizelgesi (100% Tamamlandı)
 └── README.md
 ```
 
@@ -67,7 +75,7 @@ enterprise-blockchain-security/
 ## Quick Start & Verification
 
 ### 1. Run the Master QA & Verification Suite
-Verify all 160 Mermaid diagrams across 89 files, audit 1:1 EN/TR structural parity (189 canonical threats, 206 checklist controls), and execute all 26 automated lab tests with a single command:
+Verify all 160 Mermaid diagrams across 89 files, audit 1:1 EN/TR structural parity (189 canonical threats, 206 checklist controls), and execute all 32 automated lab tests with a single command:
 
 ```bash
 python3 scripts/verify_all.py

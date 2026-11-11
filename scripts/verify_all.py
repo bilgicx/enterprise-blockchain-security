@@ -147,6 +147,28 @@ def verify_dual_language_parity():
         f"{total_threats} Canonical Threat IDs & {total_checklists} Checklist items matched 1:1)."
     )
 
+    # Verify Tracking Directory Strict i18n Segregation & Threat Parity
+    en_tracking_dir = os.path.join(REPO_ROOT, "tracking", "en")
+    tr_tracking_dir = os.path.join(REPO_ROOT, "tracking", "tr")
+    en_tracking_files = set(f for f in os.listdir(en_tracking_dir) if not f.startswith("."))
+    tr_tracking_files = set(f for f in os.listdir(tr_tracking_dir) if not f.startswith("."))
+    assert en_tracking_files == tr_tracking_files, (
+        f"Tracking file mismatch between EN and TR: {en_tracking_files ^ tr_tracking_files}"
+    )
+
+    with open(os.path.join(en_tracking_dir, "MASTER_THREAT_CATALOG.md"), "r", encoding="utf-8") as fp:
+        en_catalog_threats = re.findall(r'\|\s*\*\*(TH-[A-Z0-9\.\-]+)\*\*', fp.read())
+    with open(os.path.join(tr_tracking_dir, "MASTER_THREAT_CATALOG.md"), "r", encoding="utf-8") as fp:
+        tr_catalog_threats = re.findall(r'\|\s*\*\*(TH-[A-Z0-9\.\-]+)\*\*', fp.read())
+
+    assert en_catalog_threats == tr_catalog_threats, (
+        f"Master Threat Catalog mismatch between EN ({len(en_catalog_threats)}) and TR ({len(tr_catalog_threats)})"
+    )
+    print(
+        f" -> Tracking i18n Isolation & Catalog Parity: SUCCESS (Strict EN/TR segregation; "
+        f"{len(en_catalog_threats)} Master Threat IDs verified 1:1 in tracking/en and tracking/tr)."
+    )
+
 
 def run_all_lab_suites():
     print("\n[STAGE 3/3] Executing Companion Hands-On Lab Verification Suites...")
