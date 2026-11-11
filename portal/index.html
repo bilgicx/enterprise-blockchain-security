@@ -10,7 +10,7 @@
 
   <!-- Header -->
   <header class="portal-header">
-    <a href="#/tr/unit/0.1" class="header-brand" id="brand-link">
+    <a href="#/" class="header-brand" id="brand-link">
       <div class="brand-icon">🛡️</div>
       <div>
         <span class="brand-title" id="portal-title">Enterprise DLT Security</span>
@@ -26,6 +26,12 @@
     </div>
 
     <div class="header-actions">
+      <!-- Quick Home Button -->
+      <a href="#/" class="action-btn" id="btn-gateway-home" title="Dil Seçimi & Ana Kapı / Language Gateway">
+        <span>🏠</span>
+        <span id="label-gateway-btn">Ana Sayfa / Home</span>
+      </a>
+
       <!-- CISO Readiness Badge -->
       <div class="ciso-status-pill" id="header-ciso-pill" title="CISO Uyum Hazırlık Skoru">
         <span class="pill-dot">●</span>
@@ -46,34 +52,35 @@
   </header>
 
   <!-- Portal Workspace Grid -->
-  <div class="portal-container">
+  <div class="portal-container" id="portal-workspace-grid">
 
     <!-- Left Navigation Sidebar -->
     <aside class="portal-sidebar" id="portal-sidebar">
-      <div class="sidebar-section-title" id="nav-title-modules">Müfredat & Modüller</div>
+      <div class="sidebar-hub-link-wrapper" style="padding: 4px 6px 10px;">
+        <a href="#/tr/home" class="sidebar-link" id="sidebar-hub-link" style="font-weight: 700;">
+          <span id="nav-title-hub">🧭 Portal Özellik Seçimi</span>
+        </a>
+      </div>
+
+      <div class="sidebar-section-title" id="nav-title-modules">Müfredat & Modüller (32 Ünite)</div>
       <div id="sidebar-module-tree">
         <!-- Rendered dynamically via app.js -->
       </div>
 
-      <div class="sidebar-section-title" id="nav-title-tracking">Yönetişim & Uyum</div>
-      <div id="sidebar-tracking-tree">
-        <!-- Rendered dynamically -->
-      </div>
-
-      <div class="sidebar-section-title" id="nav-title-labs">Uygulamalı Laboratuvarlar (8)</div>
+      <div class="sidebar-section-title" id="nav-title-labs">Uygulamalı Laboratuvarlar (8 Lab)</div>
       <div id="sidebar-labs-tree">
         <!-- Rendered dynamically -->
       </div>
 
-      <div class="sidebar-section-title" id="nav-title-reviews">Tarihsel İnceleme Arşivi</div>
-      <div id="sidebar-reviews-tree">
+      <div class="sidebar-section-title" id="nav-title-tracking">Yönetişim, Katalog & Uyum</div>
+      <div id="sidebar-tracking-tree">
         <!-- Rendered dynamically -->
       </div>
     </aside>
 
     <!-- Center Content Reading Pane -->
     <main class="portal-content" id="portal-content-pane">
-      <div class="content-max-width">
+      <div class="content-max-width" id="content-max-wrapper">
         <div class="breadcrumb-nav" id="breadcrumb-bar">
           <!-- Dynamic Breadcrumbs -->
         </div>
@@ -85,7 +92,7 @@
         <h1 class="doc-title" id="content-doc-title">Yükleniyor...</h1>
 
         <div class="content-body" id="rendered-content-body">
-          <!-- Rendered Markdown HTML -->
+          <!-- Rendered Markdown or Hub HTML -->
         </div>
       </div>
     </main>

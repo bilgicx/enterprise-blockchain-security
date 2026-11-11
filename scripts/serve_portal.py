@@ -55,16 +55,17 @@ def main():
         print(f"[ERROR] Could not bind to port {args.port} or subsequent 20 ports.")
         sys.exit(1)
 
-    url_tr = f"http://localhost:{port}/#/tr/unit/0.1"
-    url_en = f"http://localhost:{port}/#/en/unit/0.1"
+    url_gateway = f"http://localhost:{port}/#/"
+    url_tr = f"http://localhost:{port}/#/tr/home"
+    url_en = f"http://localhost:{port}/#/en/home"
 
     print("\n" + "=" * 80)
     print("ENTERPRISE BLOCKCHAIN SECURITY: DUAL-LANGUAGE WEB PORTAL RUNNING")
     print("=" * 80)
-    print(f" -> 🇹🇷 Türkçe Portal:   {url_tr}")
-    print(f" -> 🇬🇧 English Portal:  {url_en}")
-    print(f" -> 📊 CISO Audit Mode: {url_tr} (Interactive 206 Controls)")
-    print(f" -> 💻 Hands-On Labs:   http://localhost:{port}/#/tr/labs/lab-00-dvp-atomic-settlement")
+    print(f" -> 🌐 Ana Kapı / Gateway (TR & EN): {url_gateway}")
+    print(f" -> 🇹🇷 Türkçe Özellik Menüsü (Hub):  {url_tr}")
+    print(f" -> 🇬🇧 English Feature Hub:          {url_en}")
+    print(f" -> 🧪 Uygulamalı Lablar (8 Lab):    http://localhost:{port}/#/tr/labs/lab-00-dvp-atomic-settlement")
     print("=" * 80)
     print("Serving from:", PORTAL_DIR)
     print("Press Ctrl+C to stop the server.\n")
