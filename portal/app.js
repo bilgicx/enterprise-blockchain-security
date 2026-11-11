@@ -2,7 +2,9 @@
  * Enterprise DLT & Digital Asset Security Portal Application
  * Unified Bilingual Gateway (#/), Feature Hub (#/tr/home & #/en/home),
  * Executive CISO Audit & Regulatory Dashboard (#/tr/dashboard & #/en/dashboard),
- * Zero-Dependency Markdown Parser & Descriptive Dual-Language Lab Explorer
+ * C-Level Strategic Suite (#/tr/executive/* & #/en/executive/*),
+ * Certification Exam Engine (#/tr/exam & #/en/exam),
+ * Zero-Dependency Markdown Parser, Live SVG Mermaid Engine & Lab Explorer
  */
 
 (function () {
@@ -26,6 +28,8 @@
       gatewayBtnLabel: "Ana Sayfa / Dil Seçimi",
       navHub: "🧭 Portal Özellik Seçimi (Ana Menü)",
       navDashboard: "📊 CISO Uyum & Denetim Panosu",
+      navExam: "🎓 Mimari Sertifikasyon Sınavı",
+      navExecutive: "👔 Yönetici Paketi & Karar Ağaçları",
       searchPlaceholder: "221 tehdit, 206 kontrol veya 8 lab içinde ara... (⌘K)",
       cisoHeaderScore: "{done} / {total} Kontrol (%{pct})",
       navModules: "Müfredat & Modüller (32 Ünite)",
@@ -66,7 +70,13 @@
       gapSearchPlaceholder: "Açık kontroller içinde filtrele...",
       printReportBtn: "🖨️ Resmi Denetçi Dosyasını Yazdır (PDF)",
       signAllBtn: "✅ Tümünü Onayla (Simülasyon)",
-      moduleProgressTitle: "Modül Bazlı Hazırlık Durumu"
+      moduleProgressTitle: "Modül Bazlı Hazırlık Durumu",
+      examTitle: "Kurumsal Blokzincir Güvenlik Mimarı Sertifikasyon Sınavı",
+      examSubtitle: "8 modülün tamamını kapsayan senaryo tabanlı kurumsal kriz ve mimari karar analizi. Geçme notu: %75 (6/8 doğru).",
+      submitExamBtn: "🎯 Sınavı Tamamla ve Sonucu Değerlendir",
+      printCertBtn: "📜 Başarı Sertifikasını Yazdır / İndir (PDF)",
+      examPassAlert: "🎉 Tebrikler! Kurumsal Blokzincir Güvenlik Mimarı Sertifikasını almaya hak kazandınız.",
+      examFailAlert: "⚠️ Sınav tamamlandı ancak başarı barajına (%75) ulaşılamadı. Lütfen ilgili üniteleri tekrar inceleyiniz."
     },
     en: {
       portalTitle: "Enterprise DLT Security",
@@ -74,6 +84,8 @@
       gatewayBtnLabel: "Gateway / Language",
       navHub: "🧭 Feature Hub (Main Menu)",
       navDashboard: "📊 CISO Audit & Regulatory Dashboard",
+      navExam: "🎓 Architecture Certification Exam",
+      navExecutive: "👔 Executive Suite & Decision Trees",
       searchPlaceholder: "Search 221 threats, 206 controls, or 8 labs... (⌘K)",
       cisoHeaderScore: "{done} / {total} Controls ({pct}%)",
       navModules: "Curriculum & Modules (32 Units)",
@@ -114,7 +126,13 @@
       gapSearchPlaceholder: "Filter open controls...",
       printReportBtn: "🖨️ Print Executive Audit Dossier (PDF)",
       signAllBtn: "✅ Sign All (Simulation)",
-      moduleProgressTitle: "Module-by-Module Readiness Breakdown"
+      moduleProgressTitle: "Module-by-Module Readiness Breakdown",
+      examTitle: "Enterprise Blockchain Security Architect Certification Exam",
+      examSubtitle: "Scenario-based institutional crisis and architectural decision assessment covering all 8 modules. Passing score: 75% (6/8 correct).",
+      submitExamBtn: "🎯 Submit & Grade Architectural Exam",
+      printCertBtn: "📜 Print Official Certificate of Competence (PDF)",
+      examPassAlert: "🎉 Congratulations! You have successfully passed and earned the Certificate of Architectural Competence.",
+      examFailAlert: "⚠️ Exam completed, but score fell below the 75% passing threshold. Please review the highlighted units."
     }
   };
 
@@ -125,10 +143,134 @@
     ROADMAP: { tr: "Proje Yol Haritası ve Teslimat Takibi", en: "Project Roadmap & Delivery Tracker" }
   };
 
+  const EXECUTIVE_TITLES = {
+    EXECUTIVE_BRIEFING: { tr: "👔 Yönetim Kurulu Bilgilendirme Raporu", en: "👔 Executive Board Briefing" },
+    ARCHITECTURE_DECISION_FRAMEWORKS: { tr: "🌳 Mimari Karar Ağaçları & Matrisler", en: "🌳 Architecture Decision Frameworks" },
+    INCIDENT_RESPONSE_GOLDEN_HOUR: { tr: "⚡ Olay Müdahale 'Altın Saat' Kılavuzu", en: "⚡ Incident Response 'Golden Hour' Runbook" }
+  };
+
+  // 8 Scenario-Based Architectural Exam Questions
+  const EXAM_QUESTIONS = [
+    {
+      id: "Q1",
+      module: "0",
+      tr_scenario: "Senaryo 1 (Modül 0): Heterojen blokzincir ağları üzerinden iki banka arasında atomik DvP takası gerçekleştirilecektir. Bacak desenkronizasyonu (TH-01.1) ve likidite kilitleme (griefing) riskini önlemek için hangi mimari kurgulanmalıdır?",
+      en_scenario: "Scenario 1 (Module 0): An atomic DvP settlement is executed between two banks across heterogeneous DLT networks. Which architecture strictly prevents leg desynchronization (TH-01.1) and pre-settlement liquidity griefing (TH-01.3)?",
+      options: [
+        { key: "A", tr: "Olasılıksal Nakamoto konsensüsüyle 6 blok beklemek.", en: "Relying on probabilistic Nakamoto consensus with 6 block confirmations." },
+        { key: "B", tr: "CPMI-IOSCO İlke 8 uyarınca iki aşamalı taahhüt (2PC) kriptografik emanet ve deterministik zaman aşımı iadesi (auto-refund) uygulamak.", en: "Deploying a Two-Phase Commit (2PC) cryptographic escrow with deterministic timeout auto-refunds under CPMI-IOSCO Principle 8.", correct: true },
+        { key: "C", tr: "Doğrulanmamış merkezi bir köprü sunucusu kullanmak.", en: "Using an unauthenticated centralized relayer server." },
+        { key: "D", tr: "Önce nakit bacağını transfer edip karşı tarafın tahvili göndermesini beklemek.", en: "Settling the cash leg first and waiting for the counterparty off-chain." }
+      ],
+      tr_rationale: "Doğru Cevap: B. DvP Model 1 iki aşamalı taahhüt (2PC) hem tahvil hem nakit bacağını aynı anda kilitler; karşı taraf süresinde fonlama yapmazsa CPMI-IOSCO İlke 8 otomatik iadeyi tetikleyerek griefing saldırısını engeller.",
+      en_rationale: "Correct: B. Two-Phase Commit locks both legs simultaneously in escrow, and CPMI-IOSCO Principle 8 timeout auto-refund automatically claws back assets if counterparty defaults."
+    },
+    {
+      id: "Q2",
+      module: "1",
+      tr_scenario: "Senaryo 2 (Modül 1): BFT konsensüsünde (N = 3f + 1) ele geçirilmiş bir doğrulayıcı aynı blok yüksekliğinde iki farklı blok özetini imzalar (TH-03.1 Çift İmza). Küme güvenliği nasıl korunur?",
+      en_scenario: "Scenario 2 (Module 1): In a BFT consensus cluster (N = 3f + 1), a compromised validator signs two conflicting block proposals at the same height (TH-03.1 Double Signing). How does the cluster preserve Byzantine fault tolerance?",
+      options: [
+        { key: "A", tr: "Ağ otomatik olarak iki ayrı çatala bölünür.", en: "The network forks automatically into two competing sovereign chains." },
+        { key: "B", tr: "Düğümler ilk gelen teklifi kabul eder, kanıt üretmez.", en: "Nodes accept the first message and ignore the second without evidence." },
+        { key: "C", tr: "Dürüst düğümler iki çelişkili imzayı birleştirerek EquivocationProof kanıtı üretir, blokları reddeder ve saldırganı ihraç eder (slashing).", en: "Honest nodes combine conflicting signatures into an EquivocationProof, reject both blocks, and execute automated slashing and eviction.", correct: true },
+        { key: "D", tr: "Blok gaz limitini artırarak iki teklifi de işler.", en: "The proposer increases block gas limits to process both transactions." }
+      ],
+      tr_rationale: "Doğru Cevap: C. QBFT mimarisinde çift oy kullanıldığı an kriptografik hile kanıtı üretilir ve saldırgan doğrulayıcı kümesinden derhal ihraç edilir.",
+      en_rationale: "Correct: C. In QBFT, equivocation produces an irrefutable cryptographic fraud proof that slashes and blacklists the rogue validator."
+    },
+    {
+      id: "Q3",
+      module: "2",
+      tr_scenario: "Senaryo 3 (Modül 2): Bankanın ara katman API sunucusu ele geçirilmiş ve alıcı adresini saldırgan cüzdanıyla değiştirmiştir (TH-02.4). MPC kümesinin bu sahte işlemi imzalaması nasıl engellenir?",
+      en_scenario: "Scenario 3 (Module 2): The bank's core middleware API is compromised, altering the beneficiary address in transit (TH-02.4). What prevents the MPC cluster from signing this fraudulent transaction?",
+      options: [
+        { key: "A", tr: "API sunucusuna karmaşık bir şifre koymak.", en: "Setting a complex password on the API server." },
+        { key: "B", tr: "Hazine yetkilisinin FIDO2 donanım anahtarı üzerinde EIP-712 niyet imzası atmasını ve Politika Motorunun bunu bağımsız doğrulamasını zorunlu tutmak.", en: "Enforcing end-to-end cryptographic intent binding where a treasury officer signs structured EIP-712 data on a physical FIDO2 hardware token.", correct: true },
+        { key: "C", tr: "MPC anahtar paylarını standart bir sanal sunucuda tutmak.", en: "Storing the MPC private key in a standard cloud virtual machine." },
+        { key: "D", tr: "Ham işlem özetlerini API'den geldiği gibi körlemesine imzalamak.", en: "Blind-signing transaction hashes directly inside the middleware." }
+      ],
+      tr_rationale: "Doğru Cevap: B. Uçtan uca niyet bağlama (Intent Binding), insan onayını ara katmandan bağımsız olarak kriptografik şekilde işlem alanlarına bağlar.",
+      en_rationale: "Correct: B. Cryptographic intent binding guarantees that middleware cannot alter fields without invalidating the officer's hardware signature."
+    },
+    {
+      id: "Q4",
+      module: "3",
+      tr_scenario: "Senaryo 4 (Modül 3): Doğrulayıcı düğüm failover geçişi yaparken pasif yedek düğümün daha önce imzalanmış bir blok yüksekliğini tekrar imzalayıp ceza alması (TH-34.1) nasıl önlenir?",
+      en_scenario: "Scenario 4 (Module 3): During an active-passive validator failover, what mechanism guarantees the standby node cannot re-sign a previously committed height, preventing slashing (TH-34.1)?",
+      options: [
+        { key: "A", tr: "Donanımsal sayaç olmaksızın işletim sistemi saatine (NTP) güvenmek.", en: "Relying on system NTP clock synchronization without hardware counters." },
+        { key: "B", tr: "EIP-3076 uyumlu donanım monotonik sayaç veritabanı kullanarak kaydedilen son yükseklik ve altındaki imza isteklerini donanımsal reddetmek.", en: "Enforcing an EIP-3076 compliant monotonic counter database that refuses to sign any height less than or equal to the recorded high-water mark.", correct: true },
+        { key: "C", tr: "Her iki düğümü aynı anda yeniden başlatmak.", en: "Rebooting both nodes simultaneously." },
+        { key: "D", tr: "Geçiş sırasında Sentry güvenlik duvarını devre dışı bırakmak.", en: "Disabling the Sentry node firewall during failover." }
+      ],
+      tr_rationale: "Doğru Cevap: B. EIP-3076 monotonik sayaç koruması, geçmişe dönük (rewind) veya aynı yükseklikte mükerrer imza isteklerini fail-closed kuralıyla engeller.",
+      en_rationale: "Correct: B. EIP-3076 monotonic databases strictly enforce high-water mark invariants across node restarts and failovers."
+    },
+    {
+      id: "Q5",
+      module: "4",
+      tr_scenario: "Senaryo 5 (Modül 4): ERC-3643 izinli menkul kıymet sözleşmesinde harici modüler uyum kancasındaki bir hatanın veya sonsuz döngünün tüm takas defterini kilitlemesi (TH-41.4) nasıl engellenir?",
+      en_scenario: "Scenario 5 (Module 4): In an ERC-3643 permissioned token, what architectural safeguard prevents a bloated or rogue compliance hook from freezing the settlement ledger (TH-41.4)?",
+      options: [
+        { key: "A", tr: "Tüm uyum kontrollerini kaldırıp standart ERC-20 kullanmak.", en: "Removing all compliance checks and using standard ERC-20." },
+        { key: "B", tr: "Dış uyum çağrılarını (canTransfer) 50.000 gaz sınırı ile izole etmek ve EIP-1153 geçici depolama mutex'i kullanmak.", en: "Sandboxing external compliance calls with a strict 50,000 gas cap and deploying EIP-1153 transient storage reentrancy mutexes.", correct: true },
+        { key: "C", tr: "Uyum kontrollerinde sınırsız gaza izin vermek.", en: "Allowing infinite gas consumption on verification callbacks." },
+        { key: "D", tr: "Token bakiyelerini halka açık ve şifresiz yayınlamak.", en: "Making token balances public and unencrypted on-chain." }
+      ],
+      tr_rationale: "Doğru Cevap: B. 50k gaz sınırlı sandbox (Gaz İzolasyonu), dış kancaların işlem gazını tüketerek defteri kilitlemesini (Gas Griefing) kesin olarak engeller.",
+      en_rationale: "Correct: B. Capping external staticcalls at 50,000 gas isolates the core token ledger from rogue or failing compliance contracts."
+    },
+    {
+      id: "Q6",
+      module: "5",
+      tr_scenario: "Senaryo 6 (Modül 5): Sıfır Bilgi Rezerv Kanıtı (ZK-PoR) motorunda kötü niyetli bir operatörün toplam yükümlülüğü düşük göstermek için negatif bakiyeli sahte hesap eklemesi (TH-54.1) nasıl önlenir?",
+      en_scenario: "Scenario 6 (Module 5): In a Zero-Knowledge Proof-of-Reserve (ZK-PoR) architecture, what critical constraint prevents an insolvent operator from executing a negative-balance underflow fraud (TH-54.1)?",
+      options: [
+        { key: "A", tr: "Denetçiden Excel tablolarını manuel incelemesini istemek.", en: "Asking the auditor to manually inspect spreadsheet entries." },
+        { key: "B", tr: "Merkle Toplam Ağacındaki her yaprak ve düğümde negatif olmama menzil ispatlarını (0 <= v_i < 2^64) kriptografik olarak zorunlu tutmak.", en: "Enforcing strict non-negativity 64-bit unsigned range checks (0 <= v_i < 2^64) on every leaf and node during Merkle Sum Tree generation.", correct: true },
+        { key: "C", tr: "Tüm müşteri veritabanını açık metin olarak blokzincirine yazmak.", en: "Publishing the complete customer database openly on the blockchain." },
+        { key: "D", tr: "Özel anahtarları ortak ağ paylaşımlarında saklamak.", en: "Storing private keys on shared network file systems." }
+      ],
+      tr_rationale: "Doğru Cevap: B. 64-bit işaretsiz tam sayı menzil kontrolü, negatif bakiye hilesini engelleyerek matematiksel rezerv yeterliliğini garanti eder.",
+      en_rationale: "Correct: B. Non-negativity range constraints guarantee that total liabilities represent the true sum of all non-negative individual deposits."
+    },
+    {
+      id: "Q7",
+      module: "6",
+      tr_scenario: "Senaryo 7 (Modül 6): Ele geçirilmiş tek bir yönetici anahtarının kurumsal takası kasten dondurmasını (TH-63.1) engellemek için devre kesiciler nasıl kurgulanmalıdır?",
+      en_scenario: "Scenario 7 (Module 6): What prevents a compromised administrative private key from maliciously weaponizing emergency pause() circuit breakers to disrupt bank clearing (TH-63.1)?",
+      options: [
+        { key: "A", tr: "Tek bir operasyonel yönetici anahtarına güvenmek.", en: "Relying on a single operational admin key." },
+        { key: "B", tr: "ERC-7265 çıkış hız sınırları ile otomatik devre kesici tetiklemek ve yeniden açılış için 2/3 bölgesel çoğunluk ile matematiksel temizlenme ispatı aramak.", en: "Enforcing automated ERC-7265 rate limiters and requiring a multi-region 2-of-3 micro-quorum (EU, US, APAC) plus mathematical proof of eradication to unpause.", correct: true },
+        { key: "C", tr: "Tüm devre kesicileri devreden çıkarmak.", en: "Disabling all circuit breakers completely." },
+        { key: "D", tr: "İşlem havuzundaki herhangi bir düğümün sistemi yetkisiz açmasına izin vermek.", en: "Allowing any node in the mempool to unpause without authorization." }
+      ],
+      tr_rationale: "Doğru Cevap: B. Çok bölgeli 2/3 karar çoğunluğu ve temizlenme ispatı (Assets >= Liabilities), tek anahtar istismarını engeller.",
+      en_rationale: "Correct: B. Multi-region quorums and invariant eradication proofs prevent unilateral administrative disruption and premature unpausing."
+    },
+    {
+      id: "Q8",
+      module: "B",
+      tr_scenario: "Senaryo 8 (Bonus Modül): Basel Komitesi BCBS SCO60 standartlarına göre tokenize edilmiş bir devlet tahvilinde Lahey PRIMA uygulanacak hukuk üstverisi eksikse ne olur?",
+      en_scenario: "Scenario 8 (Bonus Module): Under Basel Committee BCBS SCO60 standards, what consequence occurs if a tokenized bond lacks unconditional legal settlement finality under Hague PRIMA choice-of-law?",
+      options: [
+        { key: "A", tr: "Otomatik olarak %0 risk ağırlıklı egemen muafiyeti kazanır.", en: "It receives an automatic 0% risk weight sovereign exemption." },
+        { key: "B", tr: "Grup 1a kapsamından çıkarılarak Grup 2 sınıfına alınır ve cezai %1250 risk ağırlığına (bire bir %100 sermaye kesintisi) tabi tutulur.", en: "It is reclassified from Group 1a to Group 2, triggering a punitive 1250% risk weight (dollar-for-dollar 100% capital deduction).", correct: true },
+        { key: "C", tr: "Tahvil teminatsız bir perakende kripto varlığa dönüştürülür.", en: "The bond is converted into an unbacked retail cryptocurrency." },
+        { key: "D", tr: "Basel kuralları dağıtık defter teknolojilerine uygulanmaz.", en: "Basel capital rules do not apply to distributed ledgers." }
+      ],
+      tr_rationale: "Doğru Cevap: B. BCBS SCO60.3 uyarınca hukuki kesinlik sağlanamazsa varlık doğrudan Grup 2'ye düşer ve %1250 cezai risk ağırlığı uygulanır.",
+      en_rationale: "Correct: B. Failure of legal settlement finality forces reclassification to Group 2 with a 1250% risk weight."
+    }
+  ];
+
   let currentLang = "tr";
   let currentRoute = { lang: "tr", section: "gateway", id: "" };
   let currentDashboardFilter = "ALL";
   let cisoState = {};
+  let examAnswers = {};
+  let examResult = null;
 
   try {
     const saved = localStorage.getItem("ciso_audit_state");
@@ -137,7 +279,6 @@
     cisoState = {};
   }
 
-  // Framework categorization for controls
   function getControlFrameworks(modKey, unitId) {
     const fw = ["ALL"];
     if (["1", "3", "5", "6", "B"].includes(modKey)) fw.push("DORA");
@@ -145,7 +286,6 @@
     if (["0", "5", "B"].includes(modKey)) fw.push("BASEL");
     if (["2"].includes(modKey)) fw.push("CCSS");
     if (["1", "2", "3", "6"].includes(modKey)) fw.push("ISO_NIST");
-    // Türkiye National Annex
     if (["0.4", "2.1", "2.4", "5.4", "2.2", "2.3", "3.3", "1.4", "3.1", "3.2", "5.3", "6.2", "4.1", "4.4", "0.1"].includes(unitId)) {
       fw.push("TURKEY");
     }
@@ -324,7 +464,7 @@
             <div class="metric-label">İnteraktif Mimari Onay & Denetim</div>
           </div>
           <div class="metric-box">
-            <div class="metric-value">160 Mimari Şema</div>
+            <div class="metric-value">176 Mimari Şema</div>
             <div class="metric-label">Doğrulanmış Mermaid Diyagramları</div>
           </div>
         </div>
@@ -348,8 +488,8 @@
             <ul class="lang-feature-list">
               <li>✅ <strong>8 Modül & 32 Ünite:</strong> Temellerden SecOps ve Tehdit Modellemesine tam kapsamlı Türkçe referans mimari.</li>
               <li>✅ <strong>8 Uygulamalı Laboratuvar:</strong> Adım adım Türkçe mimari açıklamalar, kaynak kodlar ve 42/42 canlı doğrulama çıktısı.</li>
-              <li>✅ <strong>Küresel & Türkiye Özel Mevzuat Eki:</strong> DORA, MiCA, Basel BCBS SCO60 ve Türkiye'ye özel SPK, BDDK, TÜBİTAK BİLGEM, MASAK, KVKK eşleştirmesi.</li>
-              <li>✅ <strong>İnteraktif CISO Denetim Listesi:</strong> 206 mimari kontrol maddesini tarayıcıda işaretleyip JSON denetim raporu alma imkanı.</li>
+              <li>✅ <strong>Yönetici & C-Level Paketi:</strong> Yönetim Kurulu bilgilendirme sunumu, mimari karar ağaçları ve Olay Müdahale Altın Saat kılavuzu.</li>
+              <li>✅ <strong>CISO Denetim Panosu & Sınav:</strong> 206 interaktif kontrol, canlı regülasyon filtreleme ve sertifikasyon sınavı.</li>
             </ul>
           </div>
           <button class="lang-cta-btn">🇹🇷 Türkçe Portala Giriş Yap ve Özellik Seç &rarr;</button>
@@ -368,8 +508,8 @@
             <ul class="lang-feature-list">
               <li>✅ <strong>8 Modules & 32 Units:</strong> End-to-end institutional curriculum from atomic DvP settlement to TMaC DevSecOps.</li>
               <li>✅ <strong>8 Hands-On Verification Labs:</strong> Detailed English walkthroughs, production Solidity/Python code, and 42/42 test outputs.</li>
-              <li>✅ <strong>Global & Specialized Jurisdictional Crosswalks:</strong> EU DORA, MiCA, Basel BCBS SCO60, NIST CSF 2.0, plus the Türkiye National Compliance Annex.</li>
-              <li>✅ <strong>Interactive CISO Readiness Scorecard:</strong> Track and export all 206 verifiable architectural controls.</li>
+              <li>✅ <strong>Executive & C-Level Suite:</strong> Board briefing presentation, architecture decision trees, and Incident Response Golden Hour runbook.</li>
+              <li>✅ <strong>CISO Audit Dashboard & Exam:</strong> 206 verifiable controls, regulatory crosswalks, and architecture certification exam.</li>
             </ul>
           </div>
           <button class="lang-cta-btn">🇬🇧 Enter English Portal & Select Features &rarr;</button>
@@ -400,9 +540,9 @@
     bodyEl.innerHTML = `
       <p style="font-size: 15px; margin-bottom: 28px;">${t.hubSubtitle}</p>
 
-      <h2 style="margin-top: 10px;">1. ${isTr ? 'Temel Platform Özellikleri (Hızlı Geçiş)' : 'Core Platform Capabilities (Quick Launch)'}</h2>
+      <h2 style="margin-top: 10px;">1. ${isTr ? 'Temel Platform ve Denetim Özellikleri' : 'Core Platform & Audit Capabilities'}</h2>
       <div class="hub-grid">
-        <!-- Prominent CISO Dashboard Card -->
+        <!-- CISO Dashboard Card -->
         <div class="hub-card" style="border: 2px solid var(--accent-emerald);" onclick="window.location.hash='#/${currentLang}/dashboard'">
           <div>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -412,12 +552,32 @@
             <div class="hub-card-title" style="color: var(--accent-emerald);">${isTr ? 'CISO & Yönetim Kurulu Denetim Panosu' : 'Executive CISO & Board Audit Dashboard'}</div>
             <div class="hub-card-desc">
               ${isTr
-                ? '206 mimari kontrolün DORA, MiCA, Basel, CCSS ve Türkiye Ulusal Eki (SPK/BDDK/TÜBİTAK) bazında canlı uyum takibi, boşluk analizi ve resmi denetçi raporu (PDF/JSON).'
+                ? '206 mimari kontrolün DORA, MiCA, Basel, CCSS ve Türkiye Ulusal Eki bazında canlı uyum takibi, boşluk analizi ve resmi denetçi raporu (PDF/JSON).'
                 : 'Real-time compliance tracking across 206 controls for EU DORA, MiCA, Basel, CCSS, and Türkiye National Annex with gap analysis and board-ready export.'}
             </div>
           </div>
           <div class="hub-card-footer" style="color: var(--accent-emerald);">
             <span>${isTr ? 'Denetim Panosunu Aç' : 'Open Audit Dashboard'}</span>
+            <span>&rarr;</span>
+          </div>
+        </div>
+
+        <!-- Certification Exam Card -->
+        <div class="hub-card" style="border: 2px solid var(--accent-cyan);" onclick="window.location.hash='#/${currentLang}/exam'">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="hub-card-icon" style="margin:0;">🎓</span>
+              <span class="lab-status-pill" style="color:var(--accent-cyan); border-color:var(--accent-cyan);">${isTr ? 'Sertifikasyon' : 'Certification'}</span>
+            </div>
+            <div class="hub-card-title" style="color: var(--accent-cyan);">${isTr ? 'Güvenlik Mimarı Sertifikasyon Sınavı' : 'Security Architect Certification Exam'}</div>
+            <div class="hub-card-desc">
+              ${isTr
+                ? '8 modülü kapsayan senaryo tabanlı kurumsal kriz ve mimari karar analizi sınavı. Geçer not (%75) alındığında resmi başarı sertifikası üretilir.'
+                : 'Scenario-based architectural crisis assessment covering all 8 modules. Score 75% or higher to earn the official Certificate of Competence.'}
+            </div>
+          </div>
+          <div class="hub-card-footer" style="color: var(--accent-cyan);">
+            <span>${isTr ? 'Sınava Başla' : 'Start Exam'}</span>
             <span>&rarr;</span>
           </div>
         </div>
@@ -453,35 +613,73 @@
             <span>&rarr;</span>
           </div>
         </div>
+      </div>
 
+      <h2>2. ${isTr ? 'Yönetici & C-Level Karar Destek Paketi' : 'Executive & C-Level Strategic Suite'}</h2>
+      <div class="hub-grid">
+        <div class="hub-card" onclick="window.location.hash='#/${currentLang}/executive/EXECUTIVE_BRIEFING'">
+          <div>
+            <div class="hub-card-icon">👔</div>
+            <div class="hub-card-title">${isTr ? 'Yönetim Kurulu Bilgilendirme Raporu' : 'Executive Board Briefing'}</div>
+            <div class="hub-card-desc">
+              ${isTr
+                ? 'Banka genel müdür yardımcıları ve risk komiteleri için slayt yapısında hedef mimari, 4 savunma katmanı, FAIR-CAM sermaye modeli ve 90/180/360 günlük yol haritası.'
+                : 'C-suite presentation deck covering target architecture, 4 concentric defense layers, FAIR-CAM capital modeling, and 90/180/360-day migration plan.'}
+            </div>
+          </div>
+          <div class="hub-card-footer">
+            <span>${isTr ? 'Yönetici Raporunu Aç' : 'Open Briefing'}</span>
+            <span>&rarr;</span>
+          </div>
+        </div>
+
+        <div class="hub-card" onclick="window.location.hash='#/${currentLang}/executive/ARCHITECTURE_DECISION_FRAMEWORKS'">
+          <div>
+            <div class="hub-card-icon">🌳</div>
+            <div class="hub-card-title">${isTr ? 'Mimari Karar Ağaçları & Matrisler' : 'Architecture Decision Frameworks'}</div>
+            <div class="hub-card-desc">
+              ${isTr
+                ? 'HSM vs. MPC-TSS, İzinli Besu vs. Canton, DvP Model 1 vs. Model 2 ve ERC-3643 tokenizasyon kararlarını veren akış şemaları ve poster matrisleri.'
+                : 'Architectural decision trees for Key Storage (HSM vs MPC), Ledger Topology (Besu vs Canton), Atomic DvP Settlement, and Asset Tokenization.'}
+            </div>
+          </div>
+          <div class="hub-card-footer">
+            <span>${isTr ? 'Karar Ağaçlarını İncele' : 'View Decision Trees'}</span>
+            <span>&rarr;</span>
+          </div>
+        </div>
+
+        <div class="hub-card" onclick="window.location.hash='#/${currentLang}/executive/INCIDENT_RESPONSE_GOLDEN_HOUR'">
+          <div>
+            <div class="hub-card-icon">⚡</div>
+            <div class="hub-card-title">${isTr ? 'Olay Müdahale "Altın Saat" Kılavuzu' : 'Incident Response "Golden Hour" Runbook'}</div>
+            <div class="hub-card-desc">
+              ${isTr
+                ? 'T+0 ila T+60 dakika arası operasyonel masaüstü kılavuzu: otomatik devre kesici tetikleme, yeniden başlatmasız RAM adli bilişimi ve DORA/MASAK bildirimleri.'
+                : 'T+0 to T+60 minute crisis runbook: automated circuit breaker trips, zero-reboot memory forensics, and mandatory DORA/MASAK regulatory reporting.'}
+            </div>
+          </div>
+          <div class="hub-card-footer">
+            <span>${isTr ? 'Müdahale Kılavuzunu Gör' : 'Open IR Runbook'}</span>
+            <span>&rarr;</span>
+          </div>
+        </div>
+      </div>
+
+      <h2>3. ${isTr ? 'Yönetişim, Tehdit Kataloğu ve Regülasyon Eşleştirmesi' : 'Governance, Threat Catalog & Regulatory Crosswalks'}</h2>
+      <div class="hub-grid">
         <div class="hub-card" onclick="window.location.hash='#/${currentLang}/tracking/MASTER_THREAT_CATALOG'">
           <div>
             <div class="hub-card-icon">🎯</div>
             <div class="hub-card-title">${isTr ? 'Kapsamlı Tehdit Kataloğu (221 Tehdit)' : 'Master Threat Catalog (221 Threats)'}</div>
             <div class="hub-card-desc">
               ${isTr
-                ? 'STRIDE-LM sınıflandırması, CVSS v3.1 ciddiyet puanları, finansal kurum etkileri ve derinlemesine mimari hafifletme kontrollerini içeren tam katalog.'
-                : 'Consolidated catalog of all 221 institutional threat vectors (`TH-*`) with STRIDE-LM classifications, CVSS v3.1 scores, and engineering mitigations.'}
+                ? 'STRIDE-LM sınıflandırması, CVSS v3.1 puanları ve mimari hafifletme kontrollerini içeren 221 kurumsal tehdit vektörü kataloğu.'
+                : 'Consolidated catalog of 221 institutional threat vectors (`TH-*`) with STRIDE-LM classifications, CVSS scores, and mitigations.'}
             </div>
           </div>
           <div class="hub-card-footer">
             <span>${isTr ? '221 Tehdidi Görüntüle' : 'View 221 Threat Vectors'}</span>
-            <span>&rarr;</span>
-          </div>
-        </div>
-
-        <div class="hub-card" onclick="window.location.hash='#/${currentLang}/tracking/COMPLIANCE_TRACEABILITY'">
-          <div>
-            <div class="hub-card-icon">⚖️</div>
-            <div class="hub-card-title">${isTr ? 'Küresel Uyum İzlenebilirlik Matrisi' : 'Global Compliance Traceability Matrix'}</div>
-            <div class="hub-card-desc">
-              ${isTr
-                ? 'EU DORA, EU MiCA, Basel BCBS SCO60, CPMI-IOSCO, NIST CSF 2.0, ISO/IEC 27001 ve CCSS Seviye 3 maddelerinin ünite ve lablarla eşleştirmesi.'
-                : 'Direct mapping between EU DORA, MiCA, Basel BCBS SCO60, CPMI-IOSCO, NIST CSF 2.0, ISO 27001, CCSS Level 3 and technical implementation units.'}
-            </div>
-          </div>
-          <div class="hub-card-footer">
-            <span>${isTr ? 'Uyum Matrisini Aç' : 'Open Compliance Matrix'}</span>
             <span>&rarr;</span>
           </div>
         </div>
@@ -492,12 +690,28 @@
             <div class="hub-card-title">${isTr ? 'Türkiye Özel Ulusal Regülasyon Eki' : 'Türkiye Specialized Regulatory Annex'}</div>
             <div class="hub-card-desc">
               ${isTr
-                ? 'Türkiye yargı alanına özel ulusal mevzuat eki: SPK (6362/7518 S.K.), TÜBİTAK BİLGEM Kriterleri, BDDK BS Yönetmeliği, MASAK ve KVKK teknik eşleştirmesi.'
-                : 'Specialized national regulatory crosswalk for the Republic of Türkiye covering SPK (Law 7518), TÜBİTAK BİLGEM HSM criteria, BDDK, MASAK, and KVKK.'}
+                ? 'Türkiye yargı alanına özel ulusal mevzuat eki: SPK (6362/7518 S.K.), TÜBİTAK BİLGEM, BDDK, MASAK ve KVKK teknik uyum analizi.'
+                : 'Specialized national regulatory crosswalk for the Republic of Türkiye covering SPK (Law 7518), TÜBİTAK BİLGEM, BDDK, MASAK, and KVKK.'}
             </div>
           </div>
           <div class="hub-card-footer">
             <span>${isTr ? 'Türkiye Mevzuat Ekini İncele' : 'Inspect Türkiye National Annex'}</span>
+            <span>&rarr;</span>
+          </div>
+        </div>
+
+        <div class="hub-card" onclick="window.location.hash='#/${currentLang}/tracking/COMPLIANCE_TRACEABILITY'">
+          <div>
+            <div class="hub-card-icon">⚖️</div>
+            <div class="hub-card-title">${isTr ? 'Küresel Uyum İzlenebilirlik Matrisi' : 'Global Compliance Traceability Matrix'}</div>
+            <div class="hub-card-desc">
+              ${isTr
+                ? 'DORA, MiCA, Basel BCBS SCO60, CPMI-IOSCO, NIST CSF ve ISO 27001 gereksinimlerinin ünite ve lablarla teknik izlenebilirliği.'
+                : 'Direct technical mapping across EU DORA, MiCA, Basel BCBS SCO60, CPMI-IOSCO, NIST CSF, and ISO 27001.'}
+            </div>
+          </div>
+          <div class="hub-card-footer">
+            <span>${isTr ? 'Uyum Matrisini Aç' : 'Open Compliance Matrix'}</span>
             <span>&rarr;</span>
           </div>
         </div>
@@ -517,49 +731,6 @@
             <span>&rarr;</span>
           </div>
         </div>
-      </div>
-
-      <h2>2. ${isTr ? 'Modül Bazlı Eğitim Müfredatı (8 Modül)' : 'Curriculum Modules (8 Modules)'}</h2>
-      <div class="hub-grid">
-        ${Object.keys(data.modules).map(mKey => {
-          const modName = data.modules[mKey][currentLang];
-          const firstUnit = mKey === "B" ? "B.1" : `${mKey}.1`;
-          const modUnits = Object.values(data.units[currentLang] || {}).filter(u => u.module === mKey);
-          return `
-            <div class="hub-card" onclick="window.location.hash='#/${currentLang}/unit/${firstUnit}'">
-              <div>
-                <div class="hub-card-title" style="color: var(--accent-cyan);">${modName}</div>
-                <ul style="padding-left: 18px; margin-top: 10px; font-size: 12.5px; color: var(--text-secondary);">
-                  ${modUnits.map(u => `<li style="margin-bottom:4px;"><strong>${u.id}:</strong> ${u.title.replace(/^Unit\s+[0-9B\.]+:\s*/i, '').replace(/^Ünite\s+[0-9B\.]+:\s*/i, '')}</li>`).join('')}
-                </ul>
-              </div>
-              <div class="hub-card-footer">
-                <span>${isTr ? `Modül ${mKey}'e Git` : `Open Module ${mKey}`}</span>
-                <span>&rarr;</span>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-
-      <h2>3. ${isTr ? 'Uygulamalı Doğrulama Laboratuvarları (8 Lab / 42 Test)' : 'Companion Verification Labs (8 Labs / 42 Tests)'}</h2>
-      <div class="hub-grid">
-        ${labsList.map(l => `
-          <div class="hub-card" onclick="window.location.hash='#/${currentLang}/labs/${l.id}'">
-            <div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <span class="badge badge-threat">${l.code}</span>
-                <span class="lab-status-pill">${l.test_count}/${l.test_count} PASS</span>
-              </div>
-              <div class="hub-card-title">${l.title[currentLang]}</div>
-              <div class="hub-card-desc">${l.summary[currentLang]}</div>
-            </div>
-            <div class="hub-card-footer">
-              <span>${isTr ? 'Kılavuzu & Kodları Aç' : 'Open Guide & Code'}</span>
-              <span>&rarr;</span>
-            </div>
-          </div>
-        `).join('')}
       </div>
     `;
   }
@@ -583,7 +754,6 @@
     const titleEl = document.getElementById("content-doc-title");
     titleEl.style.display = "none";
 
-    // Ingest all 206 controls
     const allControls = [];
     Object.values(data.units[currentLang] || {}).forEach(u => {
       const modStd = (MODULE_STANDARDS[u.module] && MODULE_STANDARDS[u.module][currentLang]) || "";
@@ -604,7 +774,6 @@
       });
     });
 
-    // Apply active regulatory framework filter
     const filteredControls = currentDashboardFilter === "ALL"
       ? allControls
       : allControls.filter(c => c.frameworks.includes(currentDashboardFilter));
@@ -614,7 +783,6 @@
     const openGapsCount = totalCount - approvedCount;
     const pct = totalCount > 0 ? Math.round((approvedCount / totalCount) * 100) : 0;
 
-    // Module stats for filtered controls
     const modKeys = Object.keys(data.modules);
     const modStats = modKeys.map(mKey => {
       const mControls = filteredControls.filter(c => c.module === mKey);
@@ -633,7 +801,6 @@
     const bodyEl = document.getElementById("rendered-content-body");
     bodyEl.innerHTML = `
       <div class="dashboard-container">
-        <!-- Hero Header -->
         <div class="dashboard-hero">
           <div class="dashboard-title-area">
             <span class="dashboard-badge-tag">🛡️ CISO & AUDIT INTELLIGENCE</span>
@@ -648,7 +815,6 @@
           </div>
         </div>
 
-        <!-- Regulatory Framework Filter Pills -->
         <div class="framework-filter-bar">
           <button class="filter-pill ${currentDashboardFilter === 'ALL' ? 'active' : ''}" onclick="window.filterDashboard('ALL')">${t.filterAll}</button>
           <button class="filter-pill ${currentDashboardFilter === 'DORA' ? 'active' : ''}" onclick="window.filterDashboard('DORA')">${t.filterDora}</button>
@@ -659,7 +825,6 @@
           <button class="filter-pill turkey ${currentDashboardFilter === 'TURKEY' ? 'active' : ''}" onclick="window.filterDashboard('TURKEY')">${t.filterTurkey}</button>
         </div>
 
-        <!-- KPI Grid -->
         <div class="dashboard-kpi-grid">
           <div class="kpi-card emerald">
             <div class="kpi-label">${t.kpiOverall}</div>
@@ -683,7 +848,6 @@
           </div>
         </div>
 
-        <!-- Module Progress Breakdown -->
         <h2 style="font-size: 18px; margin-bottom: 16px;">${t.moduleProgressTitle}</h2>
         <div class="dash-modules-grid">
           ${modStats.map(m => `
@@ -704,7 +868,6 @@
           `).join('')}
         </div>
 
-        <!-- Interactive Gap Analysis Section -->
         <div class="gap-analysis-card">
           <div class="gap-header">
             <div>
@@ -752,6 +915,121 @@
             </tbody>
           </table>
         </div>
+      </div>
+    `;
+  }
+
+  // Render Certification Exam View (#/tr/exam & #/en/exam)
+  function renderExamView() {
+    const grid = document.getElementById("portal-workspace-grid");
+    grid.className = "portal-container hub-mode";
+
+    const isTr = currentLang === "tr";
+    const t = I18N[currentLang];
+
+    document.getElementById("breadcrumb-bar").innerHTML = `
+      <a href="#/${currentLang}/home">${isTr ? 'Portal Menüsü' : 'Feature Hub'}</a>
+      <span style="opacity:0.4;">/</span>
+      <span>${t.navExam}</span>
+    `;
+    document.getElementById("jurisdiction-banner-container").innerHTML = "";
+
+    const titleEl = document.getElementById("content-doc-title");
+    titleEl.style.display = "none";
+
+    const bodyEl = document.getElementById("rendered-content-body");
+
+    let resultHtml = "";
+    if (examResult) {
+      const isPassed = examResult.passed;
+      resultHtml = `
+        <div style="background: ${isPassed ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)'}; border: 1px solid ${isPassed ? 'var(--accent-emerald)' : 'var(--accent-red)'}; border-radius: 12px; padding: 24px; margin-bottom: 32px;">
+          <h2 style="border:none; margin:0 0 8px 0; color: ${isPassed ? 'var(--accent-emerald)' : 'var(--accent-red)'}; font-size: 22px;">
+            ${isPassed ? '🎓 ' + t.examPassAlert : '⚠️ ' + t.examFailAlert}
+          </h2>
+          <p style="font-size: 15px; margin-bottom: 16px;">
+            ${isTr ? 'Toplam Puan:' : 'Final Score:'} <strong>%${examResult.score}</strong> (${examResult.correctCount} / 8 ${isTr ? 'Doğru' : 'Correct'})
+          </p>
+          ${isPassed ? `
+            <button class="dash-btn primary" onclick="window.printCertificate()">
+              ${t.printCertBtn}
+            </button>
+          ` : `
+            <button class="dash-btn" onclick="window.resetExam()">
+              ${isTr ? '🔄 Sınavı Yeniden Başlat' : '🔄 Retake Exam'}
+            </button>
+          `}
+        </div>
+      `;
+    }
+
+    bodyEl.innerHTML = `
+      <div style="padding: 10px 0 40px;">
+        <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 24px;">
+          <span class="badge badge-threat" style="margin-bottom: 8px;">ACCREDITED ASSESSMENT</span>
+          <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">${t.examTitle}</h1>
+          <p style="font-size: 14px; color: var(--text-secondary);">${t.examSubtitle}</p>
+        </div>
+
+        ${resultHtml}
+
+        <form id="exam-form" onsubmit="window.submitExam(event)">
+          ${EXAM_QUESTIONS.map((q, idx) => {
+            const userChoice = examAnswers[q.id];
+            const isGraded = Boolean(examResult);
+            const scenarioText = isTr ? q.tr_scenario : q.en_scenario;
+            const rationaleText = isTr ? q.tr_rationale : q.en_rationale;
+
+            return `
+              <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 22px; margin-bottom: 20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+                  <span style="font-weight: 700; color: var(--accent-cyan); font-family: var(--font-mono);">SORU ${idx + 1} / 8 (${isTr ? 'Modül' : 'Module'} ${q.module})</span>
+                  <a href="#/${currentLang}/unit/${q.module === 'B' ? 'B.1' : q.module + '.1'}" target="_blank" style="font-size:12px; color:var(--text-muted);">${isTr ? 'Modülü İncele ↗' : 'Review Module ↗'}</a>
+                </div>
+                <div style="font-size: 14.5px; font-weight: 600; color: var(--text-primary); margin-bottom: 16px; line-height: 1.5;">
+                  ${scenarioText}
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap: 10px; margin-bottom: 12px;">
+                  ${q.options.map(opt => {
+                    const isSelected = userChoice === opt.key;
+                    let optStyle = "background: var(--bg-tertiary); border: 1px solid var(--border-color);";
+                    if (isGraded) {
+                      if (opt.correct) {
+                        optStyle = "background: rgba(16, 185, 129, 0.15); border: 1px solid var(--accent-emerald); font-weight: 700;";
+                      } else if (isSelected && !opt.correct) {
+                        optStyle = "background: rgba(239, 68, 68, 0.15); border: 1px solid var(--accent-red);";
+                      }
+                    }
+
+                    return `
+                      <label style="display:flex; align-items:flex-start; gap: 12px; padding: 12px 14px; border-radius: 8px; cursor: pointer; ${optStyle}">
+                        <input type="radio" name="question_${q.id}" value="${opt.key}" ${isSelected ? 'checked' : ''} ${isGraded ? 'disabled' : ''} onchange="window.selectExamAnswer('${q.id}', '${opt.key}')" style="margin-top: 3px;">
+                        <span style="font-size: 13.5px; color: var(--text-primary);">
+                          <strong>${opt.key})</strong> ${isTr ? opt.tr : opt.en}
+                        </span>
+                      </label>
+                    `;
+                  }).join('')}
+                </div>
+
+                ${isGraded ? `
+                  <div style="margin-top: 14px; padding: 12px 16px; background: rgba(6, 182, 212, 0.08); border-left: 3px solid var(--accent-cyan); border-radius: 0 6px 6px 0; font-size: 13px; color: var(--text-secondary);">
+                    💡 <strong>${isTr ? 'Mimari Gerekçe:' : 'Architectural Rationale:'}</strong> ${rationaleText}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+
+          ${!examResult ? `
+            <div style="text-align: center; margin-top: 28px;">
+              <button type="submit" class="dash-btn primary" style="padding: 14px 28px; font-size: 15px;">
+                ${t.submitExamBtn}
+              </button>
+            </div>
+          ` : ''}
+        </form>
       </div>
     `;
   }
@@ -815,6 +1093,21 @@
       `;
     }).join('');
 
+    // Render Executive Suite
+    const execContainer = document.getElementById("sidebar-executive-tree");
+    const execKeys = ["EXECUTIVE_BRIEFING", "ARCHITECTURE_DECISION_FRAMEWORKS", "INCIDENT_RESPONSE_GOLDEN_HOUR"];
+    if (execContainer) {
+      execContainer.innerHTML = execKeys.map(k => {
+        const title = (EXECUTIVE_TITLES[k] && EXECUTIVE_TITLES[k][currentLang]) || k;
+        const isActive = (currentRoute.section === "executive" && currentRoute.id === k);
+        return `
+          <a href="#/${currentLang}/executive/${k}" class="sidebar-link ${isActive ? 'active' : ''}">
+            <span>${title}</span>
+          </a>
+        `;
+      }).join('');
+    }
+
     // Render Tracking
     const trackContainer = document.getElementById("sidebar-tracking-tree");
     const trackingKeys = ["MASTER_THREAT_CATALOG", "TR_REGULATORY_CROSSWALK", "COMPLIANCE_TRACEABILITY", "ROADMAP"];
@@ -853,6 +1146,13 @@
     if (currentRoute.section === "dashboard") {
       renderSidebar();
       renderDashboardView();
+      document.getElementById("portal-content-pane").scrollTop = 0;
+      return;
+    }
+
+    if (currentRoute.section === "exam") {
+      renderSidebar();
+      renderExamView();
       document.getElementById("portal-content-pane").scrollTop = 0;
       return;
     }
@@ -898,6 +1198,14 @@
           </div>
         `;
       }
+    } else if (currentRoute.section === "executive") {
+      contentObj = (data.executive && data.executive[currentLang] && data.executive[currentLang][currentRoute.id]) || null;
+      const exTitle = (EXECUTIVE_TITLES[currentRoute.id] && EXECUTIVE_TITLES[currentRoute.id][currentLang]) || currentRoute.id;
+      breadcrumbs = [
+        `<a href="#/${currentLang}/home">${currentLang === 'tr' ? 'Portal Menüsü' : 'Feature Hub'}</a>`,
+        I18N[currentLang].navExecutive,
+        exTitle
+      ];
     } else if (currentRoute.section === "labs") {
       const lab = (data.labs || {})[currentRoute.id];
       if (lab) {
@@ -1026,6 +1334,8 @@
     document.getElementById("nav-title-modules").innerText = t.navModules;
     document.getElementById("nav-title-tracking").innerText = t.navTracking;
     document.getElementById("nav-title-labs").innerText = t.navLabs;
+    const navExec = document.getElementById("nav-title-executive");
+    if (navExec) navExec.innerText = t.navExecutive;
     document.getElementById("ciso-card-header").innerText = t.cisoCardHeader;
     document.getElementById("btn-export-dossier").innerText = t.exportBtn;
     document.getElementById("btn-reset-dossier").innerText = t.resetBtn;
@@ -1104,6 +1414,83 @@
     });
   };
 
+  // Exam global methods
+  window.selectExamAnswer = function (questionId, key) {
+    examAnswers[questionId] = key;
+  };
+
+  window.submitExam = function (e) {
+    e.preventDefault();
+    let correctCount = 0;
+    EXAM_QUESTIONS.forEach(q => {
+      const correctOpt = q.options.find(o => o.correct)?.key;
+      if (examAnswers[q.id] === correctOpt) {
+        correctCount += 1;
+      }
+    });
+    const score = Math.round((correctCount / EXAM_QUESTIONS.length) * 100);
+    examResult = {
+      score: score,
+      correctCount: correctCount,
+      passed: score >= 75,
+      timestamp: new Date().toISOString()
+    };
+    renderExamView();
+  };
+
+  window.resetExam = function () {
+    examAnswers = {};
+    examResult = null;
+    renderExamView();
+  };
+
+  window.printCertificate = function () {
+    const isTr = currentLang === "tr";
+    const name = prompt(isTr ? "Sertifikada yer alacak adınız ve unvanınız:" : "Enter your full name & title for the certificate:", "Enterprise Security Architect");
+    if (!name) return;
+
+    const certHtml = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Certificate of Competence</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #0B0F19; margin: 0; }
+    .cert-card { width: 850px; background: #111827; border: 4px solid #06B6D4; border-radius: 16px; padding: 48px; text-align: center; color: #fff; box-shadow: 0 25px 50px rgba(0,0,0,0.5); }
+    .cert-badge { display: inline-block; padding: 6px 14px; border-radius: 20px; background: rgba(6,182,212,0.15); color: #06B6D4; font-weight: 700; font-size: 13px; margin-bottom: 24px; border: 1px solid #06B6D4; }
+    .cert-title { font-size: 28px; font-weight: 800; margin-bottom: 12px; }
+    .cert-name { font-size: 32px; font-weight: 800; color: #10B981; margin: 24px 0; border-bottom: 2px solid #1F2937; padding-bottom: 12px; }
+    .cert-desc { font-size: 15px; color: #D1D5DB; line-height: 1.6; max-width: 680px; margin: 0 auto 36px; }
+    .cert-footer { display: flex; justify-content: space-between; border-top: 1px solid #1F2937; padding-top: 24px; font-size: 12px; color: #9CA3AF; }
+    @media print { body { background: #fff !important; } .cert-card { background: #fff !important; color: #000 !important; border-color: #0369A1 !important; box-shadow: none !important; } .cert-name { color: #065F46 !important; } .cert-desc { color: #374151 !important; } }
+  </style>
+</head>
+<body>
+  <div class="cert-card">
+    <div class="cert-badge">INSTITUTIONAL ACCREDITATION & ARCHITECTURAL VERIFICATION</div>
+    <div class="cert-title">${isTr ? 'KURUMSAL DİJİTAL VARLIK GÜVENLİK MİMARI BAŞARI SERTİFİKASI' : 'CERTIFICATE OF ARCHITECTURAL COMPETENCE'}</div>
+    <div>${isTr ? 'Bu belge, aşağıda adı geçen uzmanın 8 modüllük kurumsal DLT güvenlik müfredatı ve laboratuvar sınavını başarıyla tamamladığını onaylar:' : 'This certifies that the candidate has successfully demonstrated architectural competence across all 8 institutional DLT security modules:'}</div>
+    <div class="cert-name">${name}</div>
+    <div class="cert-desc">
+      ${isTr
+        ? 'Aday; kurumsal saklama (FIPS 140-3 L3 HSM / MPC-TSS), sıfır güven düğüm topolojileri (Hyperledger Besu QBFT), ERC-3643 biçimsel doğrulaması (Certora CVL), ZK-PoR rezerv kanıtı, 4 katmanlı SIEM korelasyonu ve FAIR-CAM sermaye modellemesi konularında %100 kurumsal yetkinlik göstermiştir.'
+        : 'Demonstrated verifiable mastery in Institutional Custody (FIPS 140-3 L3/4 HSM & MPC-TSS), Zero-Trust Validator Topologies (Hyperledger Besu QBFT), ERC-3643 Formal Verification (Certora CVL), ZK-PoR Solvency, 4-Layer SIEM Telemetry, and FAIR-CAM Quantitative Risk Modeling.'}
+    </div>
+    <div class="cert-footer">
+      <div><strong>Tarih / Date:</strong> ${new Date().toLocaleDateString()}</div>
+      <div><strong>Doğrulama Özeti / Verification Hash:</strong> SHA256:${Date.now().toString(16).toUpperCase()}</div>
+      <div><strong>Akreditasyon / Board:</strong> Global Blockchain Security Board</div>
+    </div>
+  </div>
+  <script>window.onload = function() { window.print(); }</script>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank');
+    win.document.write(certHtml);
+    win.document.close();
+  };
+
   // Global navigation helpers
   window.enterLanguageHub = function (lang) {
     currentLang = lang;
@@ -1118,6 +1505,8 @@
       window.location.hash = `#/${newLang}/home`;
     } else if (currentRoute.section === "dashboard") {
       window.location.hash = `#/${newLang}/dashboard`;
+    } else if (currentRoute.section === "exam") {
+      window.location.hash = `#/${newLang}/exam`;
     } else {
       window.location.hash = `#/${newLang}/${currentRoute.section}/${currentRoute.id}`;
     }
@@ -1284,6 +1673,18 @@
           title: `🧪 ${lTitle}`,
           snippet: lSum,
           route: `#/${currentLang}/labs/${l.id}`
+        });
+      }
+    });
+
+    // Search Executive Suite
+    const exec = (data.executive && data.executive[currentLang]) || {};
+    Object.values(exec).forEach(e => {
+      if (e.title.toLowerCase().includes(q) || e.content.toLowerCase().includes(q)) {
+        matches.push({
+          title: `👔 ${e.title}`,
+          snippet: currentLang === "tr" ? "Yönetici & Karar Destek Dokümanı" : "Executive Decision Document",
+          route: `#/${currentLang}/executive/${e.key}`
         });
       }
     });

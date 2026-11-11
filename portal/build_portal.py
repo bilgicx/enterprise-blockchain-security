@@ -191,6 +191,32 @@ def compile_tracking(lang: str) -> dict:
     return tracking_docs
 
 
+def compile_executive(lang: str) -> dict:
+    exec_docs = {}
+    exec_dir = os.path.join(REPO_ROOT, "executive", lang)
+    if not os.path.exists(exec_dir):
+        return exec_docs
+
+    for f in sorted(os.listdir(exec_dir)):
+        if not f.endswith(".md"):
+            continue
+        doc_key = f[:-3]
+        full_path = os.path.join(exec_dir, f)
+        with open(full_path, "r", encoding="utf-8") as fp:
+            raw = fp.read()
+
+        meta = extract_metadata(raw, doc_key, doc_key.replace("_", " "))
+        exec_docs[doc_key] = {
+            "key": doc_key,
+            "filename": f,
+            "path": os.path.relpath(full_path, REPO_ROOT),
+            "title": meta["title"],
+            "toc": meta["toc"],
+            "content": raw
+        }
+    return exec_docs
+
+
 def compile_labs() -> dict:
     labs = {}
     labs_dir = os.path.join(REPO_ROOT, "labs")
@@ -310,6 +336,10 @@ def build():
         "tracking": {
             "en": compile_tracking("en"),
             "tr": compile_tracking("tr")
+        },
+        "executive": {
+            "en": compile_executive("en"),
+            "tr": compile_executive("tr")
         },
         "labs": compile_labs()
     }

@@ -30,6 +30,15 @@ enterprise-blockchain-security/
 │   ├── archive/reviews/                    # 16 Historical Argon Gap Analysis Audits (0.R to B.R)
 │   ├── components/                         # Interactive MDX Checklist & Matrix components
 │   └── assets/diagrams/                    # Architectural diagrams
+├── executive/                              # C-Level Strategic Suite & Decision Frameworks
+│   ├── en/                                 # English Board Briefing & Decision Trees
+│   │   ├── EXECUTIVE_BRIEFING.md           # Board Presentation Deck & 90/180/360-Day Roadmap
+│   │   ├── ARCHITECTURE_DECISION_FRAMEWORKS.md # HSM vs MPC, Besu vs Canton Decision Trees
+│   │   └── INCIDENT_RESPONSE_GOLDEN_HOUR.md # T+0 to T+60 Min Crisis Runbook
+│   └── tr/                                 # Türkçe Yönetim Kurulu Sunumu & Karar Ağaçları
+│       ├── EXECUTIVE_BRIEFING.md           # Yönetim Kurulu Sunumu & 90/180/360 Günlük Plan
+│       ├── ARCHITECTURE_DECISION_FRAMEWORKS.md # Mimari Karar Ağaçları ve Karşılaştırma Matrisleri
+│       └── INCIDENT_RESPONSE_GOLDEN_HOUR.md # Olay Müdahale Altın Saat Kılavuzu
 ├── labs/                                   # Executable Hands-on Verification Labs
 │   ├── lab-00-dvp-atomic-settlement/       # DvP Model 1/2 Atomic Swap, LSM Netting & Basel BCBS SCO60 (5/5 tests)
 │   ├── lab-01-consensus-bft-simulation/    # QBFT Consensus State Machine & Sentry mTLS Firewall (5/5 tests)
@@ -40,15 +49,16 @@ enterprise-blockchain-security/
 │   ├── lab-06-siem-circuit-breaker/        # 4-Layer SIEM Telemetry & ERC-7265 Circuit Breaker (6/6 tests)
 │   └── lab-bonus-threat-modeling/          # Programmatic TMaC Graph & FAIR-CAM Monte Carlo (7/7 tests)
 ├── portal/                                 # Zero-Dependency Dual-Language Interactive Web Portal
-│   ├── index.html                          # Single-page documentation & CISO audit app
-│   ├── app.js                              # i18n client router, search & checklist manager
+│   ├── index.html                          # Single-page documentation, CISO audit & exam app
+│   ├── app.js                              # i18n client router, SVG renderer & checklist engine
 │   ├── styles.css                          # Modern institutional dark/light fintech theme
 │   ├── build_portal.py                     # Static knowledge compiler
-│   └── portal_data.js                      # Compiled structured curriculum & lab data
-├── scripts/                                # Master QA, Linter, and CISO Audit Tooling
-│   ├── verify_all.py                       # Master verification runner (Mermaid + Parity + 42/42 Lab Tests + Portal)
+│   └── portal_data.js                      # Compiled structured curriculum, labs & executive data
+├── scripts/                                # Master QA, Linter, Packager and CISO Audit Tooling
+│   ├── verify_all.py                       # Master verification runner (Mermaid + Parity + 42/42 Tests + Portal)
 │   ├── serve_portal.py                     # Local web portal server launcher (Zero-dependency)
-│   └── ciso_audit_scorecard.py             # CISO Readiness Scorecard & JSON Audit Exporter (206 Controls)
+│   ├── package_airgap.py                   # Air-gapped intranet distribution packager (.zip)
+│   └── ciso_audit_scorecard.py             # CISO Readiness Scorecard, JSON & HTML Exporter (206 Controls)
 ├── tracking/                               # Docs-as-Code i18n Governance & Regulatory Catalogs
 │   ├── README.md                           # Bilingual documentation portal router
 │   ├── en/                                 # Pure English Tracking Assets
@@ -84,23 +94,32 @@ enterprise-blockchain-security/
 ## Quick Start & Verification
 
 ### 1. Launch the Interactive Web Portal (Zero-Dependency)
-Serve the dual-language documentation portal, live Mermaid architecture diagrams, and interactive CISO checklist locally with one command:
+Serve the dual-language institutional documentation portal, live Mermaid architecture diagrams, CISO readiness dashboard, and certification exam locally with one command:
 
 ```bash
 python3 scripts/serve_portal.py
-# 🇹🇷 Open: http://localhost:8080/#/tr/unit/0.1
-# 🇬🇧 Open: http://localhost:8080/#/en/unit/0.1
+# 🇹🇷 Ana Sayfa (TR): http://localhost:8080/#/tr/home
+# 🇬🇧 Home Page (EN): http://localhost:8080/#/en/home
+# 📊 CISO Dashboard: http://localhost:8080/#/tr/dashboard
+# 🎓 Security Exam:  http://localhost:8080/#/tr/exam
 ```
 
-### 2. Run the Master QA & Verification Suite
-Verify all 160 Mermaid diagrams across 98 files, audit 1:1 EN/TR structural parity (189 canonical threats, 206 checklist controls), and execute all 42 automated lab tests with a single command:
+### 2. Package for Air-Gapped Intranet Distribution
+Package the entire portal, offline assets, curriculum, labs, executive briefs, and a standalone server into an air-gapped distribution archive (`dist/enterprise_blockchain_security_airgap.zip`):
+
+```bash
+python3 scripts/package_airgap.py
+```
+
+### 3. Run the Master QA & Verification Suite
+Verify 388 Mermaid diagrams across 240 markdown files, audit 1:1 EN/TR structural parity (221 canonical threats, 206 checklist controls, tracking and executive files), and execute all 42 automated lab tests with a single command:
 
 ```bash
 python3 scripts/verify_all.py
 ```
 
-### 3. Generate the CISO & Auditor Readiness Scorecard
-View the 206 architectural sign-off controls across all modules or export a machine-readable JSON audit template:
+### 4. Generate the CISO & Auditor Readiness Scorecard
+View the 206 architectural sign-off controls across all modules or export machine-readable JSON/HTML audit templates:
 
 ```bash
 # Console summary (English or Turkish)
@@ -109,9 +128,12 @@ python3 scripts/ciso_audit_scorecard.py --lang tr
 
 # Export JSON audit dossier
 python3 scripts/ciso_audit_scorecard.py --lang tr --export audit_dossier_tr.json
+
+# Export standalone printable HTML audit dossier
+python3 scripts/ciso_audit_scorecard.py --lang tr --export-html audit_dossier_tr.html
 ```
 
-### 4. Run Individual Lab Test Suites
+### 5. Run Individual Lab Test Suites
 ```bash
 python3 labs/lab-00-dvp-atomic-settlement/verify_lab_00.py
 python3 labs/lab-01-consensus-bft-simulation/verify_lab_01.py

@@ -169,6 +169,19 @@ def verify_dual_language_parity():
         f"{len(en_catalog_threats)} Master Threat IDs verified 1:1 in tracking/en and tracking/tr)."
     )
 
+    # Verify Executive Suite Strict i18n Segregation
+    en_exec_dir = os.path.join(REPO_ROOT, "executive", "en")
+    tr_exec_dir = os.path.join(REPO_ROOT, "executive", "tr")
+    en_exec_files = set(f for f in os.listdir(en_exec_dir) if not f.startswith("."))
+    tr_exec_files = set(f for f in os.listdir(tr_exec_dir) if not f.startswith("."))
+    assert en_exec_files == tr_exec_files, (
+        f"Executive file mismatch between EN and TR: {en_exec_files ^ tr_exec_files}"
+    )
+    print(
+        f" -> Executive Suite i18n Isolation: SUCCESS (Strict EN/TR segregation across "
+        f"{len(en_exec_files)} executive strategic documents)."
+    )
+
 
 def run_all_lab_suites():
     print("\n[STAGE 3/4] Executing Companion Hands-On Lab Verification Suites...")
