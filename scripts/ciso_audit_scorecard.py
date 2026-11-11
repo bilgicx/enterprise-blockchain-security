@@ -69,7 +69,8 @@ def generate_scorecard(lang: str = "en", export_json: str = "") -> Dict[str, Any
                 "CCSS Level 3",
                 "ISO/IEC 27001:2022",
                 "NIST CSF 2.0",
-                "GDPR Article 17"
+                "GDPR Article 17",
+                "Republic of Türkiye National Compliance Annex (SPK / BDDK / TÜBİTAK BİLGEM / MASAK / KVKK)"
             ]
         },
         "modules": []
@@ -94,6 +95,38 @@ def generate_scorecard(lang: str = "en", export_json: str = "") -> Dict[str, Any
 
     print("-" * 80)
     print(f"{'TOTAL ARCHITECTURAL SIGN-OFF CONTROLS':<52} | {total_controls:^8} | 100% Traceable")
+    print("================================================================================")
+
+    # Display Türkiye National Annex Summary
+    print("\n--------------------------------------------------------------------------------")
+    if lang == "tr":
+        print("ULUSAL UYUM EKİ: TÜRKİYE CUMHURİYETİ ÖZEL YARGI ALANI EŞLEŞTİRMESİ")
+        print("(Not: Küresel bir standart olmayıp, Türkiye'de yerleşik kurumlar için ulusal ektir)")
+    else:
+        print("NATIONAL COMPLIANCE ANNEX: REPUBLIC OF TÜRKIYE SPECIALIZED CROSSWALK")
+        print("(Note: Specialized national annex for institutions operating in Türkiye)")
+    print("--------------------------------------------------------------------------------")
+    print(f"{'Regülatör / Mevzuat (Türkiye)' if lang=='tr' else 'Authority / Law (Türkiye)':<42} | {'Odak / Şart' if lang=='tr' else 'Focus / Mandate':<26} | {'Kapsanan Üniteler' if lang=='tr' else 'Mapped Units'}")
+    print("-" * 80)
+    
+    tr_mappings = [
+        ("SPK 6362 S.K. (7518 S.K. Değişiklikleri)", "Varlık Ayrımı & Soğuk Cüzdan", "Unit 2.1, 2.4, 5.4, Lab 2, 5"),
+        ("TÜBİTAK BİLGEM Kriterleri Bölüm 3 & 4", "FIPS 140-3 L3+ HSM & Törenler", "Unit 2.1, 2.2, 3.3, Lab 2, 3"),
+        ("BDDK Bilgi Sistemleri Yön. Md. 9, 10, 33", "Veri Yerelliği & Müşteri Sırrı", "Unit 1.4, 3.1, 3.2, 5.3, Lab 3"),
+        ("MASAK 5549 S.K. & 21 Nolu Tebliğ", "İşlem Öncesi KYT & Seyahat Kuralı", "Unit 6.2, Lab 6"),
+        ("KVKK 6698 S.K. Madde 7 & 9", "Kriptografik İmha (Madde 7)", "Unit 4.1, 5.3, Lab 4, Lab 5"),
+        ("TCMB Ödeme Yasağı Yönetmeliği (2021)", "Toptan Takas Ayrımı", "Unit 0.1, 4.1, 4.4, Lab 4"),
+    ] if lang == "tr" else [
+        ("SPK Law No. 6362 (amended by Law 7518)", "Asset Segregation & Cold Storage", "Unit 2.1, 2.4, 5.4, Lab 2, 5"),
+        ("TÜBİTAK BİLGEM Criteria Sec. 3 & 4", "FIPS 140-3 L3+ HSM & Ceremonies", "Unit 2.1, 2.2, 3.3, Lab 2, 3"),
+        ("BDDK Banks IS Reg. Art. 9, 10, 33", "Data Localization & Privacy", "Unit 1.4, 3.1, 3.2, 5.3, Lab 3"),
+        ("MASAK Law 5549 & Communiqué No. 21", "Pre-Tx KYT & Travel Rule (IVMS101)", "Unit 6.2, Lab 6"),
+        ("KVKK Law No. 6698 Art. 7 & 9", "Crypto-Shredding & Sovereignty", "Unit 4.1, 5.3, Lab 4, Lab 5"),
+        ("TCMB Crypto Payment Disuse Reg. (2021)", "Wholesale Settlement Only", "Unit 0.1, 4.1, 4.4, Lab 4"),
+    ]
+
+    for auth, focus, units in tr_mappings:
+        print(f"{auth:<42} | {focus:<26} | {units}")
     print("================================================================================")
 
     if export_json:

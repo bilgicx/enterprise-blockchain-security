@@ -19,3 +19,22 @@ This matrix maps technical architecture requirements to financial regulations an
 | **DORA (Regulation EU 2022/2554)** | Article 8: ICT Risk Identification & Asset Mapping | Unit B.1, Unit B.4, Bonus Lab | Threat Modeling as Code (TMaC) in Python with Git-lineage automated risk dossiers. |
 | **BCBS SCO60 (Basel Committee)** | Prudential Operational Capital Reserves (99% VaR) | Unit B.3, Bonus Lab | FAIR-CAM 10,000-run Monte Carlo modeling computing currency-denominated capital requirements. |
 | **CPMI-IOSCO Principles** | Principle 1 (Legal Basis) & Principle 17 (Operational Risk) | Unit B.1, Unit B.2, Unit B.3 | PRIMA choice-of-law token metadata embedding and economic adversary payoff inversion. |
+
+---
+
+## National Regulatory Annex: Republic of Türkiye (Specialized Jurisdictional Crosswalk)
+## Ulusal Uyum Eki: Türkiye Cumhuriyeti Özel Yargı Alanı Eşleştirmesi
+
+> **Jurisdictional Notice / Yargı Alanı Açıklaması:**  
+> **EN:** The entries below represent a **specialized national compliance mapping applicable exclusively within the jurisdiction of the Republic of Türkiye (Türkiye Cumhuriyeti)**, complementing the global/international frameworks above. See [`tracking/TR_REGULATORY_CROSSWALK.md`](TR_REGULATORY_CROSSWALK.md) for the exhaustive statutory article-by-article audit mapping.  
+> **TR:** Aşağıdaki maddeler, yukarıdaki küresel/uluslararası standartların yanı sıra, **münhasıran Türkiye Cumhuriyeti yargı alanı altındaki finansal kurumlar ve KVHS'ler için geçerli ulusal uyum eşleştirmesini** temsil etmektedir. Madde bazında ayrıntılı denetim analizi için [`tracking/TR_REGULATORY_CROSSWALK.md`](TR_REGULATORY_CROSSWALK.md) dokümanını inceleyiniz.
+
+| Regulatory Authority (Türkiye) | Primary Law & Regulation | Domain / Requirement | Mapped Units & Labs | Technical Implementation |
+| :--- | :--- | :--- | :--- | :--- |
+| **SPK (Capital Markets Board)** | 6362 S.K. Art. 35/B & 35/C (Law 7518) | Client Asset Segregation & Cold Storage Mandate | Unit 0.4, Unit 2.1, Unit 2.4, Unit 5.4, Lab 2, Lab 5 | Mandatory cold wallet quorums, client fiat segregation in domestic banks, and ZK proof-of-reserve solvency. |
+| **TÜBİTAK BİLGEM** | CASP Cryptographic Key Security Criteria | FIPS 140-3 L3 / CC EAL4+ HSM & Faraday Key Ceremonies | Unit 2.1, Unit 2.2, Unit 2.3, Unit 3.3, Lab 2, Lab 3 | Hardware-enforced tamper-proof HSM key lifecycle, Nitro enclaves, and split-key ceremonies. |
+| **BDDK (Banking Regulation)** | Banks IS Regulation Art. 9, 10 & 33 | Data Localization & In-Country Primary/Secondary Systems | Unit 1.4, Unit 3.1, Unit 3.2, Lab 3 | In-country sovereign data center deployment (Istanbul/Ankara) with dual-homed sentry proxy boundary. |
+| **BDDK** | Banking Law No. 5411 Art. 73 | Client Confidentiality (*Müşteri Sırrı*) Protection | Unit 4.1, Unit 5.3, Lab 4, Lab 5 | Zero on-chain PII, 256-bit salted Poseidon commitments, and zk-SNARK verification. |
+| **MASAK (Financial Crimes)** | Law No. 5549 & Communiqué No. 21 | Pre-Transaction KYT, Sanctions Gating & Travel Rule (IVMS101) | Unit 6.2, Lab 6 | Pre-transaction screening API gate before MPC signing, fail-closed rule, and encrypted TRISA/IVMS101 exchange. |
+| **KVKK (Data Protection)** | Law No. 6698 Art. 7 & 9 | Right to Erasure (Crypto-Shredding) & Cross-Border Restrictions | Unit 4.1, Unit 5.3, Lab 4, Lab 5 | Per-subject ephemeral key zeroization (`C_DestroyObject`) in HSM and off-chain PII sovereign storage. |
+| **TCMB (Central Bank)** | Crypto Payment Disuse Regulation (2021) | Wholesale Settlement Separation (No Retail Consumer Payments) | Unit 0.1, Unit 4.1, Unit 4.4, Lab 4 | Architectural limitation to wholesale interbank settlement (DvP/PvP) and tokenized debt securities (ERC-3643). |
