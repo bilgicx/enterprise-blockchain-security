@@ -154,6 +154,7 @@ def run_all_lab_suites():
         ("Lab 2: Cryptographic Intent Binding & MPC Policy", "labs/lab-02-mpc-intent-binding/test_harness.py"),
         ("Lab 3: Hyperledger Besu Sentry Cluster & Slashing", "labs/lab-03-besu-sentry-cluster/verify_cluster.py"),
         ("Lab 4: ERC-3643 Permissioned Token & Invariants", "labs/lab-04-erc3643-verification/test_invariants.py"),
+        ("Lab 5: ZK Proof of Reserve & GDPR Crypto-Shredding", "labs/lab-05-zk-por-crypto-shredding/verify_lab_05.py"),
         ("Lab 6: Unified SIEM Telemetry & Circuit Breaker", "labs/lab-06-siem-circuit-breaker/verify_siem_engine.py"),
         ("Bonus Lab: Enterprise TMaC & FAIR-CAM Risk Engine", "labs/lab-bonus-threat-modeling/verify_threat_model.py"),
     ]
@@ -182,7 +183,7 @@ def main():
     verify_dual_language_parity()
     run_all_lab_suites()
     print("======================================================================")
-    print("ALL REPOSITORY QUALITY GATES & 26/26 LAB TESTS PASSED SUCCESSFULLY")
+    print("ALL REPOSITORY QUALITY GATES & 32/32 LAB TESTS PASSED SUCCESSFULLY")
     print("======================================================================")
 
 

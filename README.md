@@ -34,6 +34,7 @@ enterprise-blockchain-security/
 │   ├── lab-02-mpc-intent-binding/          # FIDO2 EIP-712 Intent Binding & MPC Policy Engine (4/4 tests)
 │   ├── lab-03-besu-sentry-cluster/         # 4-node Besu QBFT + Sentry Isolation + EIP-3076 (4/4 tests)
 │   ├── lab-04-erc3643-verification/        # ERC-3643 Permissioned Token & 10k Invariant Fuzzing (5/5 tests)
+│   ├── lab-05-zk-por-crypto-shredding/     # ZK Proof of Reserve & GDPR Article 17 Shredding (6/6 tests)
 │   ├── lab-06-siem-circuit-breaker/        # 4-Layer SIEM Telemetry & ERC-7265 Circuit Breaker (6/6 tests)
 │   └── lab-bonus-threat-modeling/          # Programmatic TMaC Graph & FAIR-CAM Monte Carlo (7/7 tests)
 ├── scripts/                                # Master QA, Linter, and CISO Audit Tooling
@@ -57,7 +58,7 @@ enterprise-blockchain-security/
 | **Module 2** | Institutional Custody & Key Mgt / Kurumsal Saklama ve Anahtar Yönetimi | `2.1` – `2.4` | **Lab 2** (`4/4 Passed`) | 🟢 |
 | **Module 3** | Secure Infrastructure & Nodes / Güvenli Altyapı ve Düğüm Operasyonları | `3.1` – `3.4` | **Lab 3** (`4/4 Passed`) | 🟢 |
 | **Module 4** | Smart Contracts, Oracles & Middleware / Akıllı Sözleşmeler ve Ara Katman | `4.1` – `4.4` | **Lab 4** (`5/5 Passed`) | 🟢 |
-| **Module 5** | Governance, Risk & Compliance (GRC) / Yönetişim, Risk ve Uyumluluk | `5.1` – `5.4` | Regulatory Crosswalks | 🟢 |
+| **Module 5** | Governance, Risk & Compliance (GRC) / Yönetişim, Risk ve Uyumluluk | `5.1` – `5.4` | **Lab 5** (`6/6 Passed`) | 🟢 |
 | **Module 6** | SecOps, Monitoring & Incident Response / SecOps, İzleme ve Olay Müdahale | `6.1` – `6.4` | **Lab 6** (`6/6 Passed`) | 🟢 |
 | **Bonus** | Enterprise Threat Modeling / Kurumsal Tehdit Modellemesi (STRIDE-LM) | `B.1` – `B.4` | **Bonus Lab** (`7/7 Passed`) | 🟢 |
 
@@ -89,6 +90,7 @@ python3 scripts/ciso_audit_scorecard.py --lang tr --export audit_dossier_tr.json
 python3 labs/lab-02-mpc-intent-binding/test_harness.py
 python3 labs/lab-03-besu-sentry-cluster/verify_cluster.py
 python3 labs/lab-04-erc3643-verification/test_invariants.py
+python3 labs/lab-05-zk-por-crypto-shredding/verify_lab_05.py
 python3 labs/lab-06-siem-circuit-breaker/verify_siem_engine.py
 python3 labs/lab-bonus-threat-modeling/verify_threat_model.py
 ```

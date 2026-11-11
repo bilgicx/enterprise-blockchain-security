@@ -123,6 +123,7 @@ This document tracks delivery progress for all curriculum units (dual-language E
 | **Lab 2** | `lab-02-mpc-intent-binding` | Cryptographic Intent Binding & MPC Signing Policy | Python / WebAuthn / MPC Mock | 🟢 |
 | **Lab 3** | `lab-03-besu-sentry-cluster` | 4-Node Besu Cluster with Sentry Node & mTLS | Docker Compose / Hyperledger Besu | 🟢 |
 | **Lab 4** | `lab-04-erc3643-verification` | ERC-3643 Compliance Token Invariant Testing & Halmos | Foundry / Solidity / Halmos | 🟢 |
+| **Lab 5** | `lab-05-zk-por-crypto-shredding` | ZK Proof of Reserve & GDPR Article 17 Crypto-Shredding | Python / ZK Merkle / KMS | 🟢 |
 | **Lab 6** | `lab-06-siem-circuit-breaker` | Mempool Anomaly Ingestion & Automated Circuit Breaker | Python / OpenSearch / Web3.py | 🟢 |
 | **Bonus Lab** | `lab-bonus-threat-modeling` | Programmatic TMaC Graph & FAIR-CAM Monte Carlo Risk Engine | Python / pytm / Monte Carlo | 🟢 |
 
