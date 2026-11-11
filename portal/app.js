@@ -1,11 +1,23 @@
 /**
  * Enterprise DLT & Digital Asset Security Portal Application
  * Unified Bilingual Gateway (#/), Feature Hub (#/tr/home & #/en/home),
- * Zero-Dependency Markdown Parser, CISO Audit State & Descriptive Dual-Language Lab Explorer
+ * Executive CISO Audit & Regulatory Dashboard (#/tr/dashboard & #/en/dashboard),
+ * Zero-Dependency Markdown Parser & Descriptive Dual-Language Lab Explorer
  */
 
 (function () {
   'use strict';
+
+  const MODULE_STANDARDS = {
+    "0": { en: "Basel BCBS SCO60 & CPMI-IOSCO PFMI", tr: "Basel BCBS SCO60 ve CPMI-IOSCO PFMI" },
+    "1": { en: "EU DORA Art. 9 & NIST CSF 2.0 (PR.AC, PR.DS)", tr: "AB DORA Md. 9 ve NIST CSF 2.0" },
+    "2": { en: "CCSS Level 3, FIPS 140-3 L3/L4 & TÜBİTAK BİLGEM", tr: "CCSS Seviye 3, FIPS 140-3 L3/L4 ve TÜBİTAK BİLGEM" },
+    "3": { en: "EU DORA Art. 9/11, EIP-3076 & BDDK IS Reg. Art. 9/10/33", tr: "AB DORA Md. 9/11, EIP-3076 ve BDDK BS Yön. Md. 9/10/33" },
+    "4": { en: "ERC-3643, EU MiCA Title III/IV, Hague PRIMA & KVKK Art. 7", tr: "ERC-3643, AB MiCA Başlık III/IV, Lahey PRIMA ve KVKK Md. 7" },
+    "5": { en: "EU DORA Art. 26 (TLPT/TIBER-EU), GDPR Art. 17 & SPK Law 7518", tr: "AB DORA Md. 26 (TLPT/TIBER-EU), GDPR Md. 17 ve SPK 7518 S.K." },
+    "6": { en: "EU DORA Art. 10/17, ERC-7265 & MASAK Law 5549 / Comm. 21", tr: "AB DORA Md. 10/17, ERC-7265 ve MASAK 5549 S.K. / 21 Nolu Tebliğ" },
+    "B": { en: "EU DORA Art. 8, Basel BCBS SCO60 VaR 99% & CPMI-IOSCO", tr: "AB DORA Md. 8, Basel BCBS SCO60 VaR %99 ve CPMI-IOSCO" }
+  };
 
   const I18N = {
     tr: {
@@ -13,6 +25,7 @@
       badge: "Kurumsal v2.0",
       gatewayBtnLabel: "Ana Sayfa / Dil Seçimi",
       navHub: "🧭 Portal Özellik Seçimi (Ana Menü)",
+      navDashboard: "📊 CISO Uyum & Denetim Panosu",
       searchPlaceholder: "221 tehdit, 206 kontrol veya 8 lab içinde ara... (⌘K)",
       cisoHeaderScore: "{done} / {total} Kontrol (%{pct})",
       navModules: "Müfredat & Modüller (32 Ünite)",
@@ -35,13 +48,32 @@
       labModuleBadge: "Modül {mod} Doğrulama Laboratuvarı",
       labVerifiedBadge: "{count}/{count} Otomatize Test Başarılı",
       hubTitle: "Kurumsal Blokzincir ve Dijital Varlık Güvenliği Portalı",
-      hubSubtitle: "İlgilenmek istediğiniz eğitim modülünü, uygulamalı doğrulama laboratuvarını veya regülasyon/tehdit matrisini aşağıdan seçerek ilerleyebilirsiniz."
+      hubSubtitle: "İlgilenmek istediğiniz eğitim modülünü, uygulamalı doğrulama laboratuvarını veya regülasyon/tehdit matrisini aşağıdan seçerek ilerleyebilirsiniz.",
+      dashTitle: "CISO & Yönetim Kurulu Uyum Denetim Panosu",
+      dashSubtitle: "206 mimari kontrolün küresel standartlar ve Türkiye Ulusal Eki bazında gerçek zamanlı uyum takibi, boşluk analizi ve resmi denetçi raporu.",
+      filterAll: "Tüm Standartlar (206 Kontrol)",
+      filterDora: "EU DORA (BİT Riski & Dayanıklılık)",
+      filterMica: "EU MiCA (Saklama & İzahname)",
+      filterBasel: "Basel BCBS SCO60 (İhtiyati Sermaye)",
+      filterCcss: "CCSS Seviye 3 (Anahtar Güvenliği)",
+      filterIsoNist: "ISO 27001 & NIST CSF 2.0",
+      filterTurkey: "🇹🇷 Türkiye Ulusal Eki (SPK / BDDK / TÜBİTAK / MASAK / KVKK)",
+      kpiOverall: "Genel Uyum Skoru",
+      kpiApproved: "Onaylanan Kontroller",
+      kpiOpenGaps: "Açık Kalan Boşluklar (Gaps)",
+      kpiFrameworks: "Kapsanan Standartlar",
+      gapSectionTitle: "Açık Kalan Kontrol Boşlukları & Doğrudan Onay",
+      gapSearchPlaceholder: "Açık kontroller içinde filtrele...",
+      printReportBtn: "🖨️ Resmi Denetçi Dosyasını Yazdır (PDF)",
+      signAllBtn: "✅ Tümünü Onayla (Simülasyon)",
+      moduleProgressTitle: "Modül Bazlı Hazırlık Durumu"
     },
     en: {
       portalTitle: "Enterprise DLT Security",
       badge: "Institutional v2.0",
       gatewayBtnLabel: "Gateway / Language",
       navHub: "🧭 Feature Hub (Main Menu)",
+      navDashboard: "📊 CISO Audit & Regulatory Dashboard",
       searchPlaceholder: "Search 221 threats, 206 controls, or 8 labs... (⌘K)",
       cisoHeaderScore: "{done} / {total} Controls ({pct}%)",
       navModules: "Curriculum & Modules (32 Units)",
@@ -64,7 +96,25 @@
       labModuleBadge: "Module {mod} Companion Lab",
       labVerifiedBadge: "{count}/{count} Automated Tests Passed",
       hubTitle: "Enterprise DLT & Digital Asset Security Platform",
-      hubSubtitle: "Select the curriculum track, hands-on verification lab, threat catalog, or regulatory compliance matrix you wish to explore below."
+      hubSubtitle: "Select the curriculum track, hands-on verification lab, threat catalog, or regulatory compliance matrix you wish to explore below.",
+      dashTitle: "Executive CISO & Board Audit Readiness Dashboard",
+      dashSubtitle: "Real-time compliance tracking across 206 architectural controls mapped to international frameworks and the Türkiye National Compliance Annex.",
+      filterAll: "All Standards (206 Controls)",
+      filterDora: "EU DORA (ICT Resilience)",
+      filterMica: "EU MiCA (Custody & Disclosure)",
+      filterBasel: "Basel BCBS SCO60 (Prudential Capital)",
+      filterCcss: "CCSS Level 3 (Key Security)",
+      filterIsoNist: "ISO 27001 & NIST CSF 2.0",
+      filterTurkey: "🇹🇷 Türkiye National Annex (SPK / BDDK / TÜBİTAK / MASAK)",
+      kpiOverall: "Overall Readiness Score",
+      kpiApproved: "Approved Controls",
+      kpiOpenGaps: "Open Control Gaps",
+      kpiFrameworks: "Regulatory Frameworks",
+      gapSectionTitle: "Open Control Gaps & Direct Sign-Off",
+      gapSearchPlaceholder: "Filter open controls...",
+      printReportBtn: "🖨️ Print Executive Audit Dossier (PDF)",
+      signAllBtn: "✅ Sign All (Simulation)",
+      moduleProgressTitle: "Module-by-Module Readiness Breakdown"
     }
   };
 
@@ -77,6 +127,7 @@
 
   let currentLang = "tr";
   let currentRoute = { lang: "tr", section: "gateway", id: "" };
+  let currentDashboardFilter = "ALL";
   let cisoState = {};
 
   try {
@@ -84,6 +135,21 @@
     if (saved) cisoState = JSON.parse(saved);
   } catch (e) {
     cisoState = {};
+  }
+
+  // Framework categorization for controls
+  function getControlFrameworks(modKey, unitId) {
+    const fw = ["ALL"];
+    if (["1", "3", "5", "6", "B"].includes(modKey)) fw.push("DORA");
+    if (["2", "4", "5"].includes(modKey)) fw.push("MICA");
+    if (["0", "5", "B"].includes(modKey)) fw.push("BASEL");
+    if (["2"].includes(modKey)) fw.push("CCSS");
+    if (["1", "2", "3", "6"].includes(modKey)) fw.push("ISO_NIST");
+    // Türkiye National Annex
+    if (["0.4", "2.1", "2.4", "5.4", "2.2", "2.3", "3.3", "1.4", "3.1", "3.2", "5.3", "6.2", "4.1", "4.4", "0.1"].includes(unitId)) {
+      fw.push("TURKEY");
+    }
+    return fw;
   }
 
   // Markdown Parser
@@ -269,7 +335,6 @@
       </div>
 
       <div class="lang-gateway-grid">
-        <!-- Turkish Card -->
         <div class="lang-gateway-card" onclick="window.enterLanguageHub('tr')">
           <div>
             <div class="lang-card-header">
@@ -290,7 +355,6 @@
           <button class="lang-cta-btn">🇹🇷 Türkçe Portala Giriş Yap ve Özellik Seç &rarr;</button>
         </div>
 
-        <!-- English Card -->
         <div class="lang-gateway-card" onclick="window.enterLanguageHub('en')">
           <div>
             <div class="lang-card-header">
@@ -338,6 +402,26 @@
 
       <h2 style="margin-top: 10px;">1. ${isTr ? 'Temel Platform Özellikleri (Hızlı Geçiş)' : 'Core Platform Capabilities (Quick Launch)'}</h2>
       <div class="hub-grid">
+        <!-- Prominent CISO Dashboard Card -->
+        <div class="hub-card" style="border: 2px solid var(--accent-emerald);" onclick="window.location.hash='#/${currentLang}/dashboard'">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="hub-card-icon" style="margin:0;">📊</span>
+              <span class="lab-status-pill">${isTr ? 'Canlı Pano' : 'Live Dashboard'}</span>
+            </div>
+            <div class="hub-card-title" style="color: var(--accent-emerald);">${isTr ? 'CISO & Yönetim Kurulu Denetim Panosu' : 'Executive CISO & Board Audit Dashboard'}</div>
+            <div class="hub-card-desc">
+              ${isTr
+                ? '206 mimari kontrolün DORA, MiCA, Basel, CCSS ve Türkiye Ulusal Eki (SPK/BDDK/TÜBİTAK) bazında canlı uyum takibi, boşluk analizi ve resmi denetçi raporu (PDF/JSON).'
+                : 'Real-time compliance tracking across 206 controls for EU DORA, MiCA, Basel, CCSS, and Türkiye National Annex with gap analysis and board-ready export.'}
+            </div>
+          </div>
+          <div class="hub-card-footer" style="color: var(--accent-emerald);">
+            <span>${isTr ? 'Denetim Panosunu Aç' : 'Open Audit Dashboard'}</span>
+            <span>&rarr;</span>
+          </div>
+        </div>
+
         <div class="hub-card" onclick="window.location.hash='#/${currentLang}/unit/0.1'">
           <div>
             <div class="hub-card-icon">📚</div>
@@ -480,6 +564,198 @@
     `;
   }
 
+  // Render Executive CISO Audit & Regulatory Readiness Dashboard (#/tr/dashboard & #/en/dashboard)
+  function renderDashboardView() {
+    const grid = document.getElementById("portal-workspace-grid");
+    grid.className = "portal-container hub-mode";
+
+    const isTr = currentLang === "tr";
+    const t = I18N[currentLang];
+    const data = window.PORTAL_DATA;
+
+    document.getElementById("breadcrumb-bar").innerHTML = `
+      <a href="#/${currentLang}/home">${isTr ? 'Portal Menüsü' : 'Feature Hub'}</a>
+      <span style="opacity:0.4;">/</span>
+      <span>${t.navDashboard}</span>
+    `;
+    document.getElementById("jurisdiction-banner-container").innerHTML = "";
+
+    const titleEl = document.getElementById("content-doc-title");
+    titleEl.style.display = "none";
+
+    // Ingest all 206 controls
+    const allControls = [];
+    Object.values(data.units[currentLang] || {}).forEach(u => {
+      const modStd = (MODULE_STANDARDS[u.module] && MODULE_STANDARDS[u.module][currentLang]) || "";
+      const frameworks = getControlFrameworks(u.module, u.id);
+      u.checklists.forEach(c => {
+        const key = `${u.id}::${c.title}`;
+        const isApproved = Boolean(cisoState[key]);
+        allControls.push({
+          key: key,
+          unitId: u.id,
+          module: u.module,
+          title: c.title,
+          question: c.question,
+          standard: modStd,
+          frameworks: frameworks,
+          approved: isApproved
+        });
+      });
+    });
+
+    // Apply active regulatory framework filter
+    const filteredControls = currentDashboardFilter === "ALL"
+      ? allControls
+      : allControls.filter(c => c.frameworks.includes(currentDashboardFilter));
+
+    const totalCount = filteredControls.length;
+    const approvedCount = filteredControls.filter(c => c.approved).length;
+    const openGapsCount = totalCount - approvedCount;
+    const pct = totalCount > 0 ? Math.round((approvedCount / totalCount) * 100) : 0;
+
+    // Module stats for filtered controls
+    const modKeys = Object.keys(data.modules);
+    const modStats = modKeys.map(mKey => {
+      const mControls = filteredControls.filter(c => c.module === mKey);
+      const mApproved = mControls.filter(c => c.approved).length;
+      const mPct = mControls.length > 0 ? Math.round((mApproved / mControls.length) * 100) : 0;
+      return {
+        key: mKey,
+        name: data.modules[mKey][currentLang],
+        standard: (MODULE_STANDARDS[mKey] && MODULE_STANDARDS[mKey][currentLang]) || "",
+        total: mControls.length,
+        approved: mApproved,
+        pct: mPct
+      };
+    }).filter(m => m.total > 0);
+
+    const bodyEl = document.getElementById("rendered-content-body");
+    bodyEl.innerHTML = `
+      <div class="dashboard-container">
+        <!-- Hero Header -->
+        <div class="dashboard-hero">
+          <div class="dashboard-title-area">
+            <span class="dashboard-badge-tag">🛡️ CISO & AUDIT INTELLIGENCE</span>
+            <h1 style="font-size: 28px; font-weight: 800; line-height: 1.25; margin-bottom: 8px;">${t.dashTitle}</h1>
+            <p style="font-size: 14px; color: var(--text-secondary); line-height: 1.5;">${t.dashSubtitle}</p>
+          </div>
+          <div class="dashboard-actions-area">
+            <button class="dash-btn primary" onclick="window.printAuditDossier()">${t.printReportBtn}</button>
+            <button class="dash-btn" onclick="window.exportCisoAuditReport()">${t.exportBtn}</button>
+            <button class="dash-btn" onclick="window.signAllDashboardControls()">${t.signAllBtn}</button>
+            <button class="dash-btn" onclick="window.resetCisoChecklist()">${t.resetBtn}</button>
+          </div>
+        </div>
+
+        <!-- Regulatory Framework Filter Pills -->
+        <div class="framework-filter-bar">
+          <button class="filter-pill ${currentDashboardFilter === 'ALL' ? 'active' : ''}" onclick="window.filterDashboard('ALL')">${t.filterAll}</button>
+          <button class="filter-pill ${currentDashboardFilter === 'DORA' ? 'active' : ''}" onclick="window.filterDashboard('DORA')">${t.filterDora}</button>
+          <button class="filter-pill ${currentDashboardFilter === 'MICA' ? 'active' : ''}" onclick="window.filterDashboard('MICA')">${t.filterMica}</button>
+          <button class="filter-pill ${currentDashboardFilter === 'BASEL' ? 'active' : ''}" onclick="window.filterDashboard('BASEL')">${t.filterBasel}</button>
+          <button class="filter-pill ${currentDashboardFilter === 'CCSS' ? 'active' : ''}" onclick="window.filterDashboard('CCSS')">${t.filterCcss}</button>
+          <button class="filter-pill ${currentDashboardFilter === 'ISO_NIST' ? 'active' : ''}" onclick="window.filterDashboard('ISO_NIST')">${t.filterIsoNist}</button>
+          <button class="filter-pill turkey ${currentDashboardFilter === 'TURKEY' ? 'active' : ''}" onclick="window.filterDashboard('TURKEY')">${t.filterTurkey}</button>
+        </div>
+
+        <!-- KPI Grid -->
+        <div class="dashboard-kpi-grid">
+          <div class="kpi-card emerald">
+            <div class="kpi-label">${t.kpiOverall}</div>
+            <div class="kpi-value" style="color: var(--accent-emerald);">%${pct}</div>
+            <div class="kpi-sub">${approvedCount} / ${totalCount} ${t.completed}</div>
+          </div>
+          <div class="kpi-card cyan">
+            <div class="kpi-label">${t.kpiApproved}</div>
+            <div class="kpi-value">${approvedCount}</div>
+            <div class="kpi-sub">${isTr ? 'Denetimden geçen kontroller' : 'Verified architectural controls'}</div>
+          </div>
+          <div class="kpi-card amber">
+            <div class="kpi-label">${t.kpiOpenGaps}</div>
+            <div class="kpi-value" style="color: var(--accent-amber);">${openGapsCount}</div>
+            <div class="kpi-sub">${isTr ? 'Onay bekleyen mimari açıklar' : 'Controls requiring sign-off'}</div>
+          </div>
+          <div class="kpi-card blue">
+            <div class="kpi-label">${t.kpiFrameworks}</div>
+            <div class="kpi-value">8</div>
+            <div class="kpi-sub">DORA, MiCA, Basel, CCSS, SPK, BDDK, TÜBİTAK, MASAK</div>
+          </div>
+        </div>
+
+        <!-- Module Progress Breakdown -->
+        <h2 style="font-size: 18px; margin-bottom: 16px;">${t.moduleProgressTitle}</h2>
+        <div class="dash-modules-grid">
+          ${modStats.map(m => `
+            <div class="dash-mod-card">
+              <div class="dash-mod-header">
+                <span class="dash-mod-title">${m.name}</span>
+                <span class="dash-mod-score">%${m.pct}</span>
+              </div>
+              <div class="dash-mod-standards">${m.standard}</div>
+              <div class="progress-bar-container" style="margin-bottom: 8px;">
+                <div class="progress-bar-fill" style="width: ${m.pct}%;"></div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-muted);">
+                <span>${m.approved} / ${m.total} ${t.completed}</span>
+                <a href="#/${currentLang}/unit/${m.key === 'B' ? 'B.1' : m.key + '.1'}" style="font-weight:600;">${isTr ? 'Üniteye Git &rarr;' : 'Open &rarr;'}</a>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Interactive Gap Analysis Section -->
+        <div class="gap-analysis-card">
+          <div class="gap-header">
+            <div>
+              <h3 style="font-size: 16px; margin: 0 0 4px 0;">${t.gapSectionTitle}</h3>
+              <p style="font-size: 12.5px; color: var(--text-muted); margin: 0;">
+                ${isTr
+                  ? 'Filtrelenen regülasyon kapsamında henüz onaylanmamış kontrolleri aşağıda inceleyebilir, kutucukları işaretleyerek panoyu güncelleyebilirsiniz.'
+                  : 'Review all unapproved controls under the active filter and check boxes directly to update readiness scores.'}
+              </p>
+            </div>
+            <input type="text" class="gap-search-input" id="gap-search-box" placeholder="${t.gapSearchPlaceholder}" oninput="window.filterGapTable(this.value)">
+          </div>
+
+          <table class="gap-table">
+            <thead>
+              <tr>
+                <th style="width: 40px; text-align:center;">Onay</th>
+                <th style="width: 80px;">Ünite</th>
+                <th style="width: 220px;">Kontrol Başlığı</th>
+                <th>Denetim Sorusu & Mimari Kriter</th>
+                <th style="width: 180px;">Regülasyon Çerçevesi</th>
+              </tr>
+            </thead>
+            <tbody id="gap-table-body">
+              ${filteredControls.filter(c => !c.approved).map(c => `
+                <tr class="gap-row" data-search="${(c.unitId + ' ' + c.title + ' ' + c.question + ' ' + c.standard).toLowerCase()}">
+                  <td style="text-align:center;">
+                    <input type="checkbox" class="checklist-checkbox" data-control-key="${c.key}" onchange="window.toggleCisoControlFromDashboard(this, '${c.key}')">
+                  </td>
+                  <td>
+                    <a href="#/${currentLang}/unit/${c.unitId}" class="badge badge-threat">${c.unitId}</a>
+                  </td>
+                  <td><strong>${c.title}</strong></td>
+                  <td>${c.question}</td>
+                  <td style="color: var(--accent-cyan); font-size:11.5px;">${c.standard}</td>
+                </tr>
+              `).join('')}
+              ${filteredControls.filter(c => !c.approved).length === 0 ? `
+                <tr>
+                  <td colspan="5" style="text-align:center; padding: 24px; color: var(--accent-emerald); font-weight:700;">
+                    🎉 ${isTr ? 'Tebrikler! Seçili regülasyon çerçevesindeki tüm kontroller başarıyla onaylandı (%100 Uyum).' : 'Congratulations! All controls in this framework have been signed off (100% Compliant).'}
+                  </td>
+                </tr>
+              ` : ''}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
   function renderSidebar() {
     const data = window.PORTAL_DATA;
     if (!data) return;
@@ -490,7 +766,12 @@
       hubLink.classList.toggle("active", currentRoute.section === "home");
     }
 
-    // Render Modules & Units
+    const dashLink = document.getElementById("sidebar-dashboard-link");
+    if (dashLink) {
+      dashLink.href = `#/${currentLang}/dashboard`;
+      dashLink.classList.toggle("active", currentRoute.section === "dashboard");
+    }
+
     const modContainer = document.getElementById("sidebar-module-tree");
     let modHtml = "";
 
@@ -520,7 +801,7 @@
     });
     modContainer.innerHTML = modHtml;
 
-    // Render Labs (with localized descriptive titles)
+    // Render Labs
     const labsContainer = document.getElementById("sidebar-labs-tree");
     labsContainer.innerHTML = Object.keys(data.labs || {}).map(lId => {
       const lab = data.labs[lId];
@@ -565,6 +846,13 @@
     if (currentRoute.section === "home") {
       renderSidebar();
       renderFeatureHubView();
+      document.getElementById("portal-content-pane").scrollTop = 0;
+      return;
+    }
+
+    if (currentRoute.section === "dashboard") {
+      renderSidebar();
+      renderDashboardView();
       document.getElementById("portal-content-pane").scrollTop = 0;
       return;
     }
@@ -733,6 +1021,7 @@
     document.getElementById("portal-badge").innerText = t.badge;
     document.getElementById("label-gateway-btn").innerText = t.gatewayBtnLabel;
     document.getElementById("nav-title-hub").innerText = t.navHub;
+    document.getElementById("nav-title-dashboard").innerText = t.navDashboard;
     document.getElementById("search-placeholder-text").innerText = t.searchPlaceholder;
     document.getElementById("nav-title-modules").innerText = t.navModules;
     document.getElementById("nav-title-tracking").innerText = t.navTracking;
@@ -745,6 +1034,9 @@
 
     document.getElementById("btn-lang-tr").classList.toggle("active", currentLang === "tr");
     document.getElementById("btn-lang-en").classList.toggle("active", currentLang === "en");
+
+    const dashPill = document.getElementById("header-ciso-pill");
+    if (dashPill) dashPill.href = `#/${currentLang}/dashboard`;
 
     updateCisoScorecard();
   }
@@ -766,6 +1058,52 @@
     document.getElementById("ciso-stats-total").innerText = `${totalControls} ${I18N[currentLang].total}`;
   }
 
+  // Dashboard global methods
+  window.filterDashboard = function (framework) {
+    currentDashboardFilter = framework;
+    renderDashboardView();
+  };
+
+  window.toggleCisoControlFromDashboard = function (checkbox, key) {
+    const checked = checkbox.checked;
+    cisoState[key] = checked;
+    try {
+      localStorage.setItem("ciso_audit_state", JSON.stringify(cisoState));
+    } catch (e) {}
+    updateCisoScorecard();
+    renderDashboardView();
+  };
+
+  window.signAllDashboardControls = function () {
+    const data = window.PORTAL_DATA;
+    Object.values(data.units[currentLang] || {}).forEach(u => {
+      const frameworks = getControlFrameworks(u.module, u.id);
+      if (currentDashboardFilter === "ALL" || frameworks.includes(currentDashboardFilter)) {
+        u.checklists.forEach(c => {
+          cisoState[`${u.id}::${c.title}`] = true;
+        });
+      }
+    });
+    try {
+      localStorage.setItem("ciso_audit_state", JSON.stringify(cisoState));
+    } catch (e) {}
+    updateCisoScorecard();
+    renderDashboardView();
+  };
+
+  window.printAuditDossier = function () {
+    window.print();
+  };
+
+  window.filterGapTable = function (query) {
+    const q = query.trim().toLowerCase();
+    const rows = document.querySelectorAll(".gap-row");
+    rows.forEach(r => {
+      const match = !q || r.getAttribute("data-search").includes(q);
+      r.style.display = match ? "" : "none";
+    });
+  };
+
   // Global navigation helpers
   window.enterLanguageHub = function (lang) {
     currentLang = lang;
@@ -778,6 +1116,8 @@
       window.location.hash = `#/${newLang}/home`;
     } else if (currentRoute.section === "home") {
       window.location.hash = `#/${newLang}/home`;
+    } else if (currentRoute.section === "dashboard") {
+      window.location.hash = `#/${newLang}/dashboard`;
     } else {
       window.location.hash = `#/${newLang}/${currentRoute.section}/${currentRoute.id}`;
     }
@@ -813,6 +1153,7 @@
     const report = {
       timestamp: new Date().toISOString(),
       language: currentLang,
+      active_framework_filter: currentDashboardFilter,
       total_controls: 206,
       completed_controls: Object.values(cisoState).filter(Boolean).length,
       completion_percentage: Math.round((Object.values(cisoState).filter(Boolean).length / 206) * 100),
@@ -831,6 +1172,7 @@
     if (confirm(currentLang === "tr" ? "Tüm CISO denetim onaylarını sıfırlamak istediğinize emin misiniz?" : "Are you sure you want to reset all CISO audit sign-offs?")) {
       cisoState = {};
       localStorage.removeItem("ciso_audit_state");
+      updateCisoScorecard();
       renderPage();
     }
   };

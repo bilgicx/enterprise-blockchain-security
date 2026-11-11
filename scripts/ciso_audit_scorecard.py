@@ -137,9 +137,92 @@ def generate_scorecard(lang: str = "en", export_json: str = "") -> Dict[str, Any
     return report
 
 
+def export_html_dossier(report: Dict[str, Any], output_path: str, lang: str = "en"):
+    is_tr = lang == "tr"
+    title = "CISO & Yönetim Kurulu Uyum Denetim Dosyası" if is_tr else "Executive CISO & Board Audit Dossier"
+    sub = "Kurumsal Blokzincir ve Dijital Varlık Güvenliği Referans Mimarisi" if is_tr else "Enterprise DLT & Digital Asset Security Reference Architecture"
+
+    html = f"""<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+  <meta charset="UTF-8">
+  <title>{title}</title>
+  <style>
+    body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.5; color: #111; max-width: 900px; margin: 40px auto; padding: 0 20px; }}
+    h1 {{ font-size: 24px; margin-bottom: 4px; color: #0B192C; }}
+    .subtitle {{ color: #555; font-size: 14px; margin-bottom: 24px; }}
+    .meta-box {{ background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px; margin-bottom: 24px; font-size: 13px; }}
+    table {{ width: 100%; border-collapse: collapse; margin-bottom: 28px; font-size: 12.5px; }}
+    th, td {{ padding: 8px 12px; border: 1px solid #CBD5E1; text-align: left; }}
+    th {{ background: #F1F5F9; font-weight: 700; }}
+    .badge {{ display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; background: #E0F2FE; color: #0369A1; }}
+    .notice {{ background: #FEF3C7; border: 1px solid #F59E0B; padding: 12px; border-radius: 6px; font-size: 12px; margin-bottom: 24px; color: #92400E; }}
+    @media print {{ body {{ margin: 0; padding: 0; }} }}
+  </style>
+</head>
+<body>
+  <h1>🛡️ {title}</h1>
+  <div class="subtitle">{sub} | {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime(report['audit_metadata']['timestamp']))}</div>
+
+  <div class="meta-box">
+    <strong>{'Denetim Kapsamı' if is_tr else 'Audit Scope'}:</strong> 8 {'Modül' if is_tr else 'Modules'} | 32 {'Ünite' if is_tr else 'Units'} | 206 {'Mimari Kontrol' if is_tr else 'Controls'}<br>
+    <strong>{'Regülasyon Standartları' if is_tr else 'Applicable Standards'}:</strong> {', '.join(report['audit_metadata']['regulatory_regimes'])}<br>
+    <strong>{'Uyum Durumu' if is_tr else 'Compliance Traceability'}:</strong> 100% Traceable to Production Architectures & Companion Labs
+  </div>
+
+  <h2>{'1. Modül Bazlı Hazırlık Tablosu' if is_tr else '1. Module-by-Module Readiness Breakdown'}</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>{'Modül' if is_tr else 'Module'}</th>
+        <th style="width: 80px; text-align:center;">{'Kontrol' if is_tr else 'Controls'}</th>
+        <th>{'Temel Regülasyon Standartları' if is_tr else 'Primary Regulatory Standards'}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {''.join(f"<tr><td><strong>{m['title']}</strong></td><td style='text-align:center;'>{m['control_count']}</td><td>{m['primary_standards']}</td></tr>" for m in report['modules'])}
+    </tbody>
+  </table>
+
+  <h2>{'2. Türkiye Cumhuriyeti Ulusal Uyum Eki' if is_tr else '2. Republic of Türkiye Specialized National Annex'}</h2>
+  <div class="notice">
+    <strong>{'Yargı Alanı Açıklaması' if is_tr else 'Specialized Jurisdictional Notice'}:</strong> 
+    {'Aşağıdaki maddeler küresel standart olmayıp, münhasıran Türkiye Cumhuriyeti yargı alanı altındaki finansal kurumlar ve KVHS’ler için geçerli ulusal uyum ekidir.' if is_tr else 'The entries below represent a specialized national compliance mapping applicable exclusively within the jurisdiction of the Republic of Türkiye, not a global standard.'}
+  </div>
+
+  <h2>{'3. Kontrol Envanteri ve Denetim İmzaları' if is_tr else '3. Complete Control Inventory & Sign-Off Checklist'}</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 60px;">{'Ünite' if is_tr else 'Unit'}</th>
+        <th style="width: 220px;">{'Kontrol Başlığı' if is_tr else 'Control Title'}</th>
+        <th>{'Denetim Sorusu & Mimari Doğrulama Kriteri' if is_tr else 'Audit Inquiry & Architecture Requirement'}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {''.join(''.join(f"<tr><td><span class='badge'>{c['unit']}</span></td><td><strong>{c['title']}</strong></td><td>{c['question']}</td></tr>" for c in m['controls']) for m in report['modules'])}
+    </tbody>
+  </table>
+
+  <div style="margin-top: 40px; border-top: 1px solid #CBD5E1; padding-top: 20px; display: flex; justify-content: space-between; font-size: 12px; color: #555;">
+    <div><strong>CISO / Head of Security:</strong> ______________________</div>
+    <div><strong>Chief Compliance Officer (CCO):</strong> ______________________</div>
+    <div><strong>Lead Technical Auditor:</strong> ______________________</div>
+  </div>
+</body>
+</html>"""
+
+    with open(output_path, "w", encoding="utf-8") as fp:
+        fp.write(html)
+    print(f" -> Exported printable executive HTML audit dossier to: {output_path}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Generate Institutional CISO Audit Scorecard")
     parser.add_argument("--lang", choices=["en", "tr"], default="en", help="Language (en or tr)")
     parser.add_argument("--export", default="", help="Optional path to export JSON scorecard template")
+    parser.add_argument("--export-html", default="", help="Optional path to export printable HTML audit dossier")
     args = parser.parse_args()
-    generate_scorecard(args.lang, args.export)
+    rep = generate_scorecard(args.lang, args.export)
+    if args.export_html:
+        export_html_dossier(rep, args.export_html, args.lang)

@@ -32,11 +32,11 @@
         <span id="label-gateway-btn">Ana Sayfa / Home</span>
       </a>
 
-      <!-- CISO Readiness Badge -->
-      <div class="ciso-status-pill" id="header-ciso-pill" title="CISO Uyum Hazırlık Skoru">
+      <!-- CISO Readiness Dashboard Link -->
+      <a href="#/tr/dashboard" class="ciso-status-pill" id="header-ciso-pill" title="CISO Uyum Hazırlık Panosunu Aç / Open CISO Dashboard">
         <span class="pill-dot">●</span>
         <span id="ciso-header-score">0 / 206 Kontrol (%0)</span>
-      </div>
+      </a>
 
       <!-- Language Switcher -->
       <div class="lang-switch">
@@ -56,9 +56,12 @@
 
     <!-- Left Navigation Sidebar -->
     <aside class="portal-sidebar" id="portal-sidebar">
-      <div class="sidebar-hub-link-wrapper" style="padding: 4px 6px 10px;">
+      <div class="sidebar-hub-link-wrapper" style="padding: 4px 6px 10px; display: flex; flex-direction: column; gap: 4px;">
         <a href="#/tr/home" class="sidebar-link" id="sidebar-hub-link" style="font-weight: 700;">
           <span id="nav-title-hub">🧭 Portal Özellik Seçimi</span>
+        </a>
+        <a href="#/tr/dashboard" class="sidebar-link" id="sidebar-dashboard-link" style="font-weight: 700; color: var(--accent-emerald);">
+          <span id="nav-title-dashboard">📊 CISO Denetim Panosu</span>
         </a>
       </div>
 
