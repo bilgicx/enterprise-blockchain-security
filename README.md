@@ -1,16 +1,19 @@
 # Enterprise DLT & Digital Asset Security
 
-A dual-language (English / Turkish) comprehensive reference architecture, playbook, and hands-on training platform for digital assets and blockchain security in global financial institutions.
+A dual-language (**English / Turkish**) reference architecture, operational playbook, and hands-on verification platform for digital assets and blockchain security in global financial institutions (FIs).
+
+---
 
 ## Core Philosophy
 
-Enterprise digital asset security differs fundamentally from public Web3/DeFi bug bounties. This platform addresses institutional requirements:
-- **Atomic Settlement & Finality:** Delivery versus Payment (DvP) and Payment versus Payment (PvP) eliminating counterparty and settlement risks.
-- **Institutional Custody & Key Lifecycle:** Multi-Party Computation (MPC-TSS), Hardware Security Modules (FIPS 140-3 L3/4), and End-to-End Cryptographic Intent Binding.
-- **Zero-Trust Infrastructure:** Validator isolation via Sentry Node topologies, confidential computing (TEEs), and P2P mTLS communication.
-- **Enterprise Smart Contracts & Middleware:** Role-Based Access Control (RBAC), ERC-3643 compliance tokens, multi-paradigm contract verification (EVM, UTXO, DAML), and Core Banking / SWIFT ISO 20022 integration.
-- **Regulatory Resilience:** DORA Article 26 Threat-Led Penetration Testing (TLPT / TIBER-EU), MiCA compliance, GDPR vs. immutability crypto-shredding, and Basel Committee (BCBS SCO60) prudential capital standards.
-- **Unified SecOps & Incident Response:** Correlating off-chain infrastructure/HSM logs with on-chain mempool telemetry, automated circuit breakers, and on-chain forensics.
+Enterprise digital asset security differs fundamentally from retail Web3/DeFi bug bounties. This curriculum and laboratory suite addresses mission-critical institutional requirements:
+- **Atomic Settlement & Finality:** Delivery versus Payment (DvP) and Payment versus Payment (PvP) eliminating counterparty credit and settlement risks.
+- **Institutional Custody & Key Lifecycle:** Multi-Party Computation (MPC-TSS: CGGMP21/FROST), Hardware Security Modules (FIPS 140-3 Level 3/4), and End-to-End Cryptographic Intent Binding (FIDO2/WebAuthn + EIP-712).
+- **Zero-Trust Node Infrastructure:** Validator isolation via Sentry Node topologies, confidential computing (AWS Nitro Enclaves / Intel TDX / AMD SEV-SNP), Tetragon eBPF kernel enforcement, and EIP-3076 monotonic slashing protection.
+- **Enterprise Smart Contracts & Middleware:** ERC-3643 (T-REX) permissioned tokens with ONCHAINID, multi-paradigm security (EVM, R3 Corda, DAML Canton), formal verification (Certora CVL / Halmos), and SWIFT ISO 20022 transactional outbox integration.
+- **Regulatory Resilience (GRC):** DORA Article 26 Threat-Led Penetration Testing (TLPT / TIBER-EU), MiCA reserve segregation, GDPR Article 17 cryptographic shredding, and Basel Committee (BCBS SCO60) capital standards.
+- **Unified SecOps & Incident Response:** Correlating 4-layer off-chain/on-chain telemetry into enterprise SIEMs, pre-transaction KYT & FATF Travel Rule (IVMS101), automated ERC-7265 circuit breakers, and LiME zero-reboot forensics.
+- **Enterprise Threat Modeling (Bonus Module):** STRIDE-LM taxonomy (Legal & Market manipulation), 8-boundary DFD deconstruction, FAIR-CAM 10,000-run Monte Carlo risk engines ($\text{ALE}$ & $\text{VaR}_{99\%}$), and Threat Modeling as Code (TMaC).
 
 ---
 
@@ -18,40 +21,74 @@ Enterprise digital asset security differs fundamentally from public Web3/DeFi bu
 
 ```text
 enterprise-blockchain-security/
-├── docs/                             # Docs-as-Code Platform (Nextra / Docusaurus)
+├── .github/workflows/
+│   └── ci-verification.yml                 # Automated CI gate (Mermaid + Parity + 26 Lab Tests)
+├── docs/                                   # Dual-Language Docs-as-Code Playbook
 │   ├── pages/
-│   │   ├── en/                       # English Units (Module 0 to Module 6)
-│   │   └── tr/                       # Turkish Units (Modül 0 to Modül 6)
-│   ├── components/                   # Interactive MDX Checklist & Matrix components
-│   └── assets/diagrams/              # Architecture diagrams (Mermaid / Excalidraw)
-├── labs/                             # Hands-on Verification Labs (Docker & Foundry)
-│   ├── lab-02-mpc-intent-binding/    # Orchestration API & MPC signing policy harness
-│   ├── lab-03-besu-sentry-cluster/   # 4-node private Besu + Sentry node isolation
-│   ├── lab-04-erc3643-verification/  # Foundry + Halmos invariant tests for compliance tokens
-│   └── lab-06-siem-circuit-breaker/  # Mempool anomaly detection + automated pause hook
-├── tracking/                         # Governance, roadmaps, and compliance tracking
-│   ├── ROADMAP.md                    # Master curriculum progress tracker
-│   └── COMPLIANCE_TRACEABILITY.md    # DORA, MiCA, NIST, ISO 27001, and BCBS mapping
+│   │   ├── en/                             # 32 Canonical English Units (Module 0 to Bonus)
+│   │   └── tr/                             # 32 Canonical Turkish Units (Modül 0 to Bonus)
+│   ├── archive/reviews/                    # 16 Historical Argon Gap Analysis Audits (0.R to B.R)
+│   ├── components/                         # Interactive MDX Checklist & Matrix components
+│   └── assets/diagrams/                    # Architectural diagrams
+├── labs/                                   # Executable Hands-on Verification Labs
+│   ├── lab-02-mpc-intent-binding/          # FIDO2 EIP-712 Intent Binding & MPC Policy Engine (4/4 tests)
+│   ├── lab-03-besu-sentry-cluster/         # 4-node Besu QBFT + Sentry Isolation + EIP-3076 (4/4 tests)
+│   ├── lab-04-erc3643-verification/        # ERC-3643 Permissioned Token & 10k Invariant Fuzzing (5/5 tests)
+│   ├── lab-06-siem-circuit-breaker/        # 4-Layer SIEM Telemetry & ERC-7265 Circuit Breaker (6/6 tests)
+│   └── lab-bonus-threat-modeling/          # Programmatic TMaC Graph & FAIR-CAM Monte Carlo (7/7 tests)
+├── scripts/                                # Master QA, Linter, and CISO Audit Tooling
+│   ├── verify_all.py                       # Master verification runner (Mermaid + Parity + 26/26 Tests)
+│   └── ciso_audit_scorecard.py             # CISO Readiness Scorecard & JSON Audit Exporter (206 Controls)
+├── tracking/                               # Governance, Roadmaps, and Master Catalogs
+│   ├── ROADMAP.md                          # Master curriculum & lab delivery tracker (100% Complete)
+│   ├── COMPLIANCE_TRACEABILITY.md          # DORA, MiCA, NIST, ISO 27001, GDPR, and BCBS mapping
+│   └── MASTER_THREAT_CATALOG.md            # Consolidated EN/TR catalog of all 221 Threat Vectors
 └── README.md
 ```
 
 ---
 
-## Unit Blueprint Standard
+## Curriculum Overview
 
-Every unit follows a strict 5-part architecture playbook standard in both EN and TR:
-1. **Executive Summary & Business Context:** Business driver, settlement impact, and core problem solved.
-2. **Technical Deep-Dive:** Protocol, cryptographic, or infrastructural mechanics.
-3. **Reference Architecture & Diagrams:** Mermaid.js diagrams illustrating data flows, network boundaries, and trust zones.
-4. **Threat & Control Matrix:** Attack vectors, mitigations, and standards mapping (DORA, ISO 27001, NIST CSF, CCSS).
-5. **Security Architect's Checklist:** Design sign-off audit criteria for security reviews.
+| Module | Title (EN / TR) | Units | Companion Lab | Status |
+| :--- | :--- | :---: | :--- | :---: |
+| **Module 0** | DLT & Digital Asset Fundamentals / DLT ve Dijital Varlık Temelleri | `0.1` – `0.4` | Theoretical Primitives | 🟢 |
+| **Module 1** | Threat Landscape & Architecture / Tehdit Modeli ve Güvenlik Mimarisi | `1.1` – `1.4` | Threat Matrices | 🟢 |
+| **Module 2** | Institutional Custody & Key Mgt / Kurumsal Saklama ve Anahtar Yönetimi | `2.1` – `2.4` | **Lab 2** (`4/4 Passed`) | 🟢 |
+| **Module 3** | Secure Infrastructure & Nodes / Güvenli Altyapı ve Düğüm Operasyonları | `3.1` – `3.4` | **Lab 3** (`4/4 Passed`) | 🟢 |
+| **Module 4** | Smart Contracts, Oracles & Middleware / Akıllı Sözleşmeler ve Ara Katman | `4.1` – `4.4` | **Lab 4** (`5/5 Passed`) | 🟢 |
+| **Module 5** | Governance, Risk & Compliance (GRC) / Yönetişim, Risk ve Uyumluluk | `5.1` – `5.4` | Regulatory Crosswalks | 🟢 |
+| **Module 6** | SecOps, Monitoring & Incident Response / SecOps, İzleme ve Olay Müdahale | `6.1` – `6.4` | **Lab 6** (`6/6 Passed`) | 🟢 |
+| **Bonus** | Enterprise Threat Modeling / Kurumsal Tehdit Modellemesi (STRIDE-LM) | `B.1` – `B.4` | **Bonus Lab** (`7/7 Passed`) | 🟢 |
 
 ---
 
-## Getting Started
+## Quick Start & Verification
 
-### Documentation Platform
-The documentation platform is built using a Docs-as-Code approach. See `docs/` for setup and build instructions.
+### 1. Run the Master QA & Verification Suite
+Verify all 160 Mermaid diagrams across 89 files, audit 1:1 EN/TR structural parity (189 canonical threats, 206 checklist controls), and execute all 26 automated lab tests with a single command:
 
-### Tracking Progress
-Review `tracking/ROADMAP.md` for current unit drafting statuses, review milestones, and lab delivery progress.
+```bash
+python3 scripts/verify_all.py
+```
+
+### 2. Generate the CISO & Auditor Readiness Scorecard
+View the 206 architectural sign-off controls across all modules or export a machine-readable JSON audit template:
+
+```bash
+# Console summary (English or Turkish)
+python3 scripts/ciso_audit_scorecard.py --lang en
+python3 scripts/ciso_audit_scorecard.py --lang tr
+
+# Export JSON audit dossier
+python3 scripts/ciso_audit_scorecard.py --lang tr --export audit_dossier_tr.json
+```
+
+### 3. Run Individual Lab Test Suites
+```bash
+python3 labs/lab-02-mpc-intent-binding/test_harness.py
+python3 labs/lab-03-besu-sentry-cluster/verify_cluster.py
+python3 labs/lab-04-erc3643-verification/test_invariants.py
+python3 labs/lab-06-siem-circuit-breaker/verify_siem_engine.py
+python3 labs/lab-bonus-threat-modeling/verify_threat_model.py
+```
