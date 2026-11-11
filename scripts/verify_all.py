@@ -173,6 +173,8 @@ def verify_dual_language_parity():
 def run_all_lab_suites():
     print("\n[STAGE 3/3] Executing Companion Hands-On Lab Verification Suites...")
     labs = [
+        ("Lab 0: Delivery versus Payment (DvP) Settlement & Basel BCBS SCO60", "labs/lab-00-dvp-atomic-settlement/verify_lab_00.py"),
+        ("Lab 1: BFT Consensus Simulation & Zero-Trust Sentry Defense", "labs/lab-01-consensus-bft-simulation/verify_lab_01.py"),
         ("Lab 2: Cryptographic Intent Binding & MPC Policy", "labs/lab-02-mpc-intent-binding/test_harness.py"),
         ("Lab 3: Hyperledger Besu Sentry Cluster & Slashing", "labs/lab-03-besu-sentry-cluster/verify_cluster.py"),
         ("Lab 4: ERC-3643 Permissioned Token & Invariants", "labs/lab-04-erc3643-verification/test_invariants.py"),
@@ -205,7 +207,7 @@ def main():
     verify_dual_language_parity()
     run_all_lab_suites()
     print("======================================================================")
-    print("ALL REPOSITORY QUALITY GATES & 32/32 LAB TESTS PASSED SUCCESSFULLY")
+    print("ALL REPOSITORY QUALITY GATES & 42/42 LAB TESTS PASSED SUCCESSFULLY")
     print("======================================================================")
 
 

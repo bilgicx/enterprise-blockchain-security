@@ -22,7 +22,7 @@ Enterprise digital asset security differs fundamentally from retail Web3/DeFi bu
 ```text
 enterprise-blockchain-security/
 ├── .github/workflows/
-│   └── ci-verification.yml                 # Automated CI gate (Mermaid + Parity + 32 Lab Tests)
+│   └── ci-verification.yml                 # Automated CI gate (Mermaid + Parity + 42 Lab Tests)
 ├── docs/                                   # Dual-Language Docs-as-Code Playbook
 │   ├── pages/
 │   │   ├── en/                             # 32 Canonical English Units (Module 0 to Bonus)
@@ -31,6 +31,8 @@ enterprise-blockchain-security/
 │   ├── components/                         # Interactive MDX Checklist & Matrix components
 │   └── assets/diagrams/                    # Architectural diagrams
 ├── labs/                                   # Executable Hands-on Verification Labs
+│   ├── lab-00-dvp-atomic-settlement/       # DvP Model 1/2 Atomic Swap, LSM Netting & Basel BCBS SCO60 (5/5 tests)
+│   ├── lab-01-consensus-bft-simulation/    # QBFT Consensus State Machine & Sentry mTLS Firewall (5/5 tests)
 │   ├── lab-02-mpc-intent-binding/          # FIDO2 EIP-712 Intent Binding & MPC Policy Engine (4/4 tests)
 │   ├── lab-03-besu-sentry-cluster/         # 4-node Besu QBFT + Sentry Isolation + EIP-3076 (4/4 tests)
 │   ├── lab-04-erc3643-verification/        # ERC-3643 Permissioned Token & 10k Invariant Fuzzing (5/5 tests)
@@ -38,7 +40,7 @@ enterprise-blockchain-security/
 │   ├── lab-06-siem-circuit-breaker/        # 4-Layer SIEM Telemetry & ERC-7265 Circuit Breaker (6/6 tests)
 │   └── lab-bonus-threat-modeling/          # Programmatic TMaC Graph & FAIR-CAM Monte Carlo (7/7 tests)
 ├── scripts/                                # Master QA, Linter, and CISO Audit Tooling
-│   ├── verify_all.py                       # Master verification runner (Mermaid + Parity + 32/32 Lab Tests)
+│   ├── verify_all.py                       # Master verification runner (Mermaid + Parity + 42/42 Lab Tests)
 │   └── ciso_audit_scorecard.py             # CISO Readiness Scorecard & JSON Audit Exporter (206 Controls)
 ├── tracking/                               # Docs-as-Code i18n Governance & Regulatory Catalogs
 │   ├── README.md                           # Bilingual documentation portal router
@@ -61,8 +63,8 @@ enterprise-blockchain-security/
 
 | Module | Title (EN / TR) | Units | Companion Lab | Status |
 | :--- | :--- | :---: | :--- | :---: |
-| **Module 0** | DLT & Digital Asset Fundamentals / DLT ve Dijital Varlık Temelleri | `0.1` – `0.4` | Theoretical Primitives | 🟢 |
-| **Module 1** | Threat Landscape & Architecture / Tehdit Modeli ve Güvenlik Mimarisi | `1.1` – `1.4` | Threat Matrices | 🟢 |
+| **Module 0** | DLT & Digital Asset Fundamentals / DLT ve Dijital Varlık Temelleri | `0.1` – `0.4` | **Lab 0** (`5/5 Passed`) | 🟢 |
+| **Module 1** | Threat Landscape & Architecture / Tehdit Modeli ve Güvenlik Mimarisi | `1.1` – `1.4` | **Lab 1** (`5/5 Passed`) | 🟢 |
 | **Module 2** | Institutional Custody & Key Mgt / Kurumsal Saklama ve Anahtar Yönetimi | `2.1` – `2.4` | **Lab 2** (`4/4 Passed`) | 🟢 |
 | **Module 3** | Secure Infrastructure & Nodes / Güvenli Altyapı ve Düğüm Operasyonları | `3.1` – `3.4` | **Lab 3** (`4/4 Passed`) | 🟢 |
 | **Module 4** | Smart Contracts, Oracles & Middleware / Akıllı Sözleşmeler ve Ara Katman | `4.1` – `4.4` | **Lab 4** (`5/5 Passed`) | 🟢 |
@@ -75,7 +77,7 @@ enterprise-blockchain-security/
 ## Quick Start & Verification
 
 ### 1. Run the Master QA & Verification Suite
-Verify all 160 Mermaid diagrams across 89 files, audit 1:1 EN/TR structural parity (189 canonical threats, 206 checklist controls), and execute all 32 automated lab tests with a single command:
+Verify all 160 Mermaid diagrams across 98 files, audit 1:1 EN/TR structural parity (189 canonical threats, 206 checklist controls), and execute all 42 automated lab tests with a single command:
 
 ```bash
 python3 scripts/verify_all.py
@@ -95,6 +97,8 @@ python3 scripts/ciso_audit_scorecard.py --lang tr --export audit_dossier_tr.json
 
 ### 3. Run Individual Lab Test Suites
 ```bash
+python3 labs/lab-00-dvp-atomic-settlement/verify_lab_00.py
+python3 labs/lab-01-consensus-bft-simulation/verify_lab_01.py
 python3 labs/lab-02-mpc-intent-binding/test_harness.py
 python3 labs/lab-03-besu-sentry-cluster/verify_cluster.py
 python3 labs/lab-04-erc3643-verification/test_invariants.py

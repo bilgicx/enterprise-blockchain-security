@@ -120,6 +120,8 @@ This document tracks delivery progress for all curriculum units and companion ve
 
 | Lab ID | Name | Focus | Stack | Status |
 | :--- | :--- | :--- | :--- | :---: |
+| **Lab 0** | `lab-00-dvp-atomic-settlement` | DvP Model 1 Atomic Settlement, LSM Netting & Basel BCBS SCO60 | Python / 2PC / Cryptographic Escrow | 🟢 |
+| **Lab 1** | `lab-01-consensus-bft-simulation` | BFT Consensus State Machine, Equivocation Slashing & Sentry Defense | Python / QBFT / mTLS Firewall | 🟢 |
 | **Lab 2** | `lab-02-mpc-intent-binding` | Cryptographic Intent Binding & MPC Signing Policy | Python / WebAuthn / MPC Mock | 🟢 |
 | **Lab 3** | `lab-03-besu-sentry-cluster` | 4-Node Besu Cluster with Sentry Node & mTLS | Docker Compose / Hyperledger Besu | 🟢 |
 | **Lab 4** | `lab-04-erc3643-verification` | ERC-3643 Compliance Token Invariant Testing & Halmos | Foundry / Solidity / Halmos | 🟢 |

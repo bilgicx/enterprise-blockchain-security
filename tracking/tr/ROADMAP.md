@@ -120,6 +120,8 @@ Bu doküman, tüm müfredat üniteleri ve eşlik eden doğrulama laboratuvarlar�
 
 | Lab Kodu | İsim | Odak Alanı | Teknoloji Yığını | Durum |
 | :--- | :--- | :--- | :--- | :---: |
+| **Lab 0** | `lab-00-dvp-atomic-settlement` | DvP Model 1 Atomik Takas, LSM Netleştirme ve Basel BCBS SCO60 | Python / 2PC / Kriptografik Emanet | 🟢 |
+| **Lab 1** | `lab-01-consensus-bft-simulation` | BFT Konsensüs Durum Makinesi, Çift İmza Cezalandırma ve Sentry Koruması | Python / QBFT / mTLS Güvenlik Duvarı | 🟢 |
 | **Lab 2** | `lab-02-mpc-intent-binding` | Kriptografik Niyet Bağlama ve MPC İmza Politikası | Python / WebAuthn / MPC Mock | 🟢 |
 | **Lab 3** | `lab-03-besu-sentry-cluster` | Sentry Düğümlü ve mTLS Korumalı 4 Düğümlü Besu Kümesi | Docker Compose / Hyperledger Besu | 🟢 |
 | **Lab 4** | `lab-04-erc3643-verification` | ERC-3643 Uyumlu Token Değişmezlik Testleri ve Biçimsel İspat | Foundry / Solidity / Halmos / Certora | 🟢 |
