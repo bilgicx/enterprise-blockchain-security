@@ -39,8 +39,15 @@ enterprise-blockchain-security/
 │   ├── lab-05-zk-por-crypto-shredding/     # ZK Proof of Reserve & GDPR Article 17 Shredding (6/6 tests)
 │   ├── lab-06-siem-circuit-breaker/        # 4-Layer SIEM Telemetry & ERC-7265 Circuit Breaker (6/6 tests)
 │   └── lab-bonus-threat-modeling/          # Programmatic TMaC Graph & FAIR-CAM Monte Carlo (7/7 tests)
+├── portal/                                 # Zero-Dependency Dual-Language Interactive Web Portal
+│   ├── index.html                          # Single-page documentation & CISO audit app
+│   ├── app.js                              # i18n client router, search & checklist manager
+│   ├── styles.css                          # Modern institutional dark/light fintech theme
+│   ├── build_portal.py                     # Static knowledge compiler
+│   └── portal_data.js                      # Compiled structured curriculum & lab data
 ├── scripts/                                # Master QA, Linter, and CISO Audit Tooling
-│   ├── verify_all.py                       # Master verification runner (Mermaid + Parity + 42/42 Lab Tests)
+│   ├── verify_all.py                       # Master verification runner (Mermaid + Parity + 42/42 Lab Tests + Portal)
+│   ├── serve_portal.py                     # Local web portal server launcher (Zero-dependency)
 │   └── ciso_audit_scorecard.py             # CISO Readiness Scorecard & JSON Audit Exporter (206 Controls)
 ├── tracking/                               # Docs-as-Code i18n Governance & Regulatory Catalogs
 │   ├── README.md                           # Bilingual documentation portal router
@@ -76,14 +83,23 @@ enterprise-blockchain-security/
 
 ## Quick Start & Verification
 
-### 1. Run the Master QA & Verification Suite
+### 1. Launch the Interactive Web Portal (Zero-Dependency)
+Serve the dual-language documentation portal, live Mermaid architecture diagrams, and interactive CISO checklist locally with one command:
+
+```bash
+python3 scripts/serve_portal.py
+# 🇹🇷 Open: http://localhost:8080/#/tr/unit/0.1
+# 🇬🇧 Open: http://localhost:8080/#/en/unit/0.1
+```
+
+### 2. Run the Master QA & Verification Suite
 Verify all 160 Mermaid diagrams across 98 files, audit 1:1 EN/TR structural parity (189 canonical threats, 206 checklist controls), and execute all 42 automated lab tests with a single command:
 
 ```bash
 python3 scripts/verify_all.py
 ```
 
-### 2. Generate the CISO & Auditor Readiness Scorecard
+### 3. Generate the CISO & Auditor Readiness Scorecard
 View the 206 architectural sign-off controls across all modules or export a machine-readable JSON audit template:
 
 ```bash
@@ -95,7 +111,7 @@ python3 scripts/ciso_audit_scorecard.py --lang tr
 python3 scripts/ciso_audit_scorecard.py --lang tr --export audit_dossier_tr.json
 ```
 
-### 3. Run Individual Lab Test Suites
+### 4. Run Individual Lab Test Suites
 ```bash
 python3 labs/lab-00-dvp-atomic-settlement/verify_lab_00.py
 python3 labs/lab-01-consensus-bft-simulation/verify_lab_01.py

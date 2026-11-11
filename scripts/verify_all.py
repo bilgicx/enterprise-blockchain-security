@@ -17,7 +17,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def verify_mermaid_syntax() -> int:
-    print("[STAGE 1/3] Running Mermaid.js Syntax & Structural Linter across all Markdown/MDX files...")
+    print("[STAGE 1/4] Running Mermaid.js Syntax & Structural Linter across all Markdown/MDX files...")
     md_files = []
     for root, _, files in os.walk(REPO_ROOT):
         if "/.git" in root:
@@ -83,7 +83,7 @@ def verify_mermaid_syntax() -> int:
 
 
 def verify_dual_language_parity():
-    print("\n[STAGE 2/3] Auditing Dual-Language (EN/TR) Unit, Threat ID & Checklist Parity...")
+    print("\n[STAGE 2/4] Auditing Dual-Language (EN/TR) Unit, Threat ID & Checklist Parity...")
 
     def scan_lang(base_subpath):
         units = {}
@@ -171,7 +171,7 @@ def verify_dual_language_parity():
 
 
 def run_all_lab_suites():
-    print("\n[STAGE 3/3] Executing Companion Hands-On Lab Verification Suites...")
+    print("\n[STAGE 3/4] Executing Companion Hands-On Lab Verification Suites...")
     labs = [
         ("Lab 0: Delivery versus Payment (DvP) Settlement & Basel BCBS SCO60", "labs/lab-00-dvp-atomic-settlement/verify_lab_00.py"),
         ("Lab 1: BFT Consensus Simulation & Zero-Trust Sentry Defense", "labs/lab-01-consensus-bft-simulation/verify_lab_01.py"),
@@ -199,6 +199,23 @@ def run_all_lab_suites():
         print(f" -> {label}: PASSED")
 
 
+def verify_portal_build():
+    print("\n[STAGE 4/4] Verifying Zero-Dependency Web Portal Data Compiler...")
+    portal_builder = os.path.join(REPO_ROOT, "portal", "build_portal.py")
+    assert os.path.exists(portal_builder), f"Portal builder missing: {portal_builder}"
+    res = subprocess.run([sys.executable, portal_builder], cwd=REPO_ROOT, capture_output=True, text=True)
+    if res.returncode != 0:
+        print(res.stdout)
+        print(res.stderr)
+        raise RuntimeError("Portal compiler failed!")
+
+    data_file = os.path.join(REPO_ROOT, "portal", "portal_data.js")
+    assert os.path.exists(data_file), "portal_data.js not generated!"
+    size_kb = os.path.getsize(data_file) // 1024
+    assert size_kb > 500, f"portal_data.js is too small ({size_kb} KB)"
+    print(f" -> Web Portal Compiler: SUCCESS (Compiled {size_kb} KB structured knowledge graph).")
+
+
 def main():
     print("======================================================================")
     print("ENTERPRISE BLOCKCHAIN SECURITY: MASTER QA & VERIFICATION SUITE")
@@ -206,8 +223,9 @@ def main():
     verify_mermaid_syntax()
     verify_dual_language_parity()
     run_all_lab_suites()
+    verify_portal_build()
     print("======================================================================")
-    print("ALL REPOSITORY QUALITY GATES & 42/42 LAB TESTS PASSED SUCCESSFULLY")
+    print("ALL REPOSITORY QUALITY GATES, 42/42 LAB TESTS & WEB PORTAL PASSED")
     print("======================================================================")
 
 

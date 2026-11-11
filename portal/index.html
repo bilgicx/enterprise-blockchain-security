@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enterprise DLT & Digital Asset Security Platform</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="theme-dark">
+
+  <!-- Header -->
+  <header class="portal-header">
+    <a href="#/tr/unit/0.1" class="header-brand" id="brand-link">
+      <div class="brand-icon">🛡️</div>
+      <div>
+        <span class="brand-title" id="portal-title">Enterprise DLT Security</span>
+        <span class="brand-badge" id="portal-badge">v2.0 Institutional</span>
+      </div>
+    </a>
+
+    <div class="header-search">
+      <button class="search-trigger" id="search-trigger-btn" aria-label="Search">
+        <span id="search-placeholder-text">🔍 221 tehdit ve 206 kontrol içinde ara...</span>
+        <span class="search-shortcut">⌘K</span>
+      </button>
+    </div>
+
+    <div class="header-actions">
+      <!-- CISO Readiness Badge -->
+      <div class="ciso-status-pill" id="header-ciso-pill" title="CISO Uyum Hazırlık Skoru">
+        <span class="pill-dot">●</span>
+        <span id="ciso-header-score">0 / 206 Kontrol (%0)</span>
+      </div>
+
+      <!-- Language Switcher -->
+      <div class="lang-switch">
+        <button class="lang-btn active" id="btn-lang-tr" onclick="window.switchLanguage('tr')">🇹🇷 TR</button>
+        <button class="lang-btn" id="btn-lang-en" onclick="window.switchLanguage('en')">🇬🇧 EN</button>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button class="theme-toggle-btn" id="theme-toggle-btn" title="Toggle Theme" onclick="window.toggleTheme()">
+        <span id="theme-icon">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Portal Workspace Grid -->
+  <div class="portal-container">
+
+    <!-- Left Navigation Sidebar -->
+    <aside class="portal-sidebar" id="portal-sidebar">
+      <div class="sidebar-section-title" id="nav-title-modules">Müfredat & Modüller</div>
+      <div id="sidebar-module-tree">
+        <!-- Rendered dynamically via app.js -->
+      </div>
+
+      <div class="sidebar-section-title" id="nav-title-tracking">Yönetişim & Uyum</div>
+      <div id="sidebar-tracking-tree">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <div class="sidebar-section-title" id="nav-title-labs">Uygulamalı Laboratuvarlar (8)</div>
+      <div id="sidebar-labs-tree">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <div class="sidebar-section-title" id="nav-title-reviews">Tarihsel İnceleme Arşivi</div>
+      <div id="sidebar-reviews-tree">
+        <!-- Rendered dynamically -->
+      </div>
+    </aside>
+
+    <!-- Center Content Reading Pane -->
+    <main class="portal-content" id="portal-content-pane">
+      <div class="content-max-width">
+        <div class="breadcrumb-nav" id="breadcrumb-bar">
+          <!-- Dynamic Breadcrumbs -->
+        </div>
+
+        <div id="jurisdiction-banner-container">
+          <!-- Displayed only for TR regulatory crosswalk -->
+        </div>
+
+        <h1 class="doc-title" id="content-doc-title">Yükleniyor...</h1>
+
+        <div class="content-body" id="rendered-content-body">
+          <!-- Rendered Markdown HTML -->
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Table of Contents & CISO Scorecard Pane -->
+    <aside class="portal-toc-pane" id="portal-toc-pane">
+      <div class="ciso-audit-card">
+        <div class="ciso-card-title">
+          <span id="ciso-card-header">CISO Denetim Durumu</span>
+          <span id="ciso-pct-label" style="color: var(--accent-emerald);">%0</span>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar-fill" id="ciso-progress-fill"></div>
+        </div>
+        <div class="progress-stats">
+          <span id="ciso-stats-completed">0 Tamamlandı</span>
+          <span id="ciso-stats-total">206 Toplam</span>
+        </div>
+        <button class="card-action-btn" onclick="window.exportCisoAuditReport()" id="btn-export-dossier">
+          📥 Denetim Raporunu İndir (JSON)
+        </button>
+        <button class="card-action-btn" onclick="window.resetCisoChecklist()" id="btn-reset-dossier" style="background: transparent;">
+          🔄 Onayları Sıfırla
+        </button>
+      </div>
+
+      <div class="toc-title" id="toc-header-title">Bu Sayfada</div>
+      <ul class="toc-list" id="toc-list-container">
+        <!-- Dynamic TOC headings -->
+      </ul>
+    </aside>
+
+  </div>
+
+  <!-- Search Modal -->
+  <div class="modal-backdrop" id="search-modal-backdrop">
+    <div class="search-modal">
+      <input type="text" class="modal-search-input" id="modal-search-input" placeholder="Tehdit ID (TH-*), standart veya anahtar kelime ara..." autofocus>
+      <div class="modal-search-results" id="modal-search-results">
+        <!-- Dynamic search results -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="portal_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
