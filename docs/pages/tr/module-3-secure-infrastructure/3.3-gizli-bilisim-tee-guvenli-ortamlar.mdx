@@ -57,19 +57,19 @@ Kurumsal bulut dağıtımlarında doğrulayıcı imzalama anahtarları, konsens�
 
 ```mermaid
 graph TB
-    subgraph Ana EC2 Sunucusu [Güvensiz Ana Makine Ortamı]
+    subgraph AnaEC2Sunucusu ["Ana EC2 Sunucusu [Güvensiz Ana Makine Ortamı]"]
         HostOS[Ana Linux İşletim Sistemi<br/>Güvenilmeyen Hipervizör/Sistem Yöneticisi]
         BesuNode[Konsensüs Doğrulayıcı Düğümü<br/>Besu/P2P/Konsensüs Motoru]
         ProxyDaemon[Yerel Vsock Vekil Servisi<br/>Doğrudan IP Yönlendirmesi Yok]
     end
 
-    subgraph AWS Nitro Enclave [Silikon İzolasyonlu Donanım Sınırı]
+    subgraph AWSNitroEnclave ["AWS Nitro Enclave [Silikon İzolasyonlu Donanım Sınırı]"]
         EnclaveOS[Sıkılaştırılmış Minimalist Çekirdek]
         SignerApp[Web3Signer İmzalama Motoru<br/>Sıfır Harici Ağ / Kalıcı Disk Yok]
         EnclaveKey[Doğrulayıcı Özel Anahtarı / MPC Payı<br/>Şifreli Donanım RAM'inde Mühürlü]
     end
 
-    subgraph Donanımsal Güven Kökü [AWS Nitro Güvenlik Çipi]
+    subgraph DonanmsalGvenKk ["Donanımsal Güven Kökü [AWS Nitro Güvenlik Çipi]"]
         NitroASIC[Nitro Donanım Güvenlik Kartı<br/>Silikon Ölçüm ve Doğrulama Motoru]
     end
 
@@ -156,19 +156,19 @@ Aşağıdaki diyagram, AWS Nitro Enclave tabanlı imzalayıcı ile izole Hyperle
 
 ```mermaid
 graph TB
-    subgraph Kurumsal Bulut Hesabı [AWS Üretim VPC'si]
-        subgraph Ana EC2 Örneği [c6i.2xlarge - Konsensüs Sunucusu]
+    subgraph KurumsalBulutHesab ["Kurumsal Bulut Hesabı [AWS Üretim VPC'si]"]
+        subgraph AnaEC2rnei ["Ana EC2 Örneği [c6i.2xlarge - Konsensüs Sunucusu]"]
             BesuConsensus[Hyperledger Besu Düğümü<br/>QBFT Konsensüs İstemcisi<br/>Özel Anahtar Bulunmaz]
             VsockProxy[nitro-cli vsock vekili<br/>Port 5000 Köprüsü]
         end
 
-        subgraph Nitro Enclave Sınırı [İzole Silikon Anklavı]
+        subgraph NitroEnclaveSnr ["Nitro Enclave Sınırı [İzole Silikon Anklavı]"]
             EnclaveApp[Enclave İmzalama Motoru<br/>EIP-3076 Slashing Koruması]
             AttestationClient[Uzaktan Doğrulama Motoru<br/>PCR 0/1/2 Doğrulaması]
             EphemeralStore[Bellek İçi Mühürlü Anahtar Saklama<br/>Diske Yazım Yok]
         end
 
-        subgraph Harici Güvenlik Servisleri [Kurumsal Güvenlik Çekirdeği]
+        subgraph HariciGvenlikServisleri ["Harici Güvenlik Servisleri [Kurumsal Güvenlik Çekirdeği]"]
             EnterpriseKMS[AWS KMS / CloudHSM<br/>PCR Kuralına Bağlı Anahtar Dağıtımı]
             SIEMCollector[SOC SIEM Log Toplayıcı<br/>Vsock Denetim Günlüğü]
         end

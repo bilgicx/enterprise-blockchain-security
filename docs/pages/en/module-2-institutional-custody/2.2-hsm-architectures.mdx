@@ -81,13 +81,13 @@ If an attacker compromises the application server, they can alter the recipient 
 
 ```mermaid
 graph TD
-    subgraph Vulnerable Blind Signing Pipeline
+    subgraph VulnerableBlindSigningPipeline ["Vulnerable Blind Signing Pipeline"]
         App1[Compromised App Server] -->|Alters Recipient to Attacker| H1[Compute Keccak Hash]
         H1 -->|Passes Raw 32-Byte Hash| HSM1[HSM Signs Blindly via C_Sign]
         HSM1 --> Drained[Catastrophic Loss: $100M Drained]
     end
 
-    subgraph Institutional WYSIWYS Pipeline [Target Architecture]
+    subgraph InstitutionalWYSIWYSPipeline ["Institutional WYSIWYS Pipeline [Target Architecture]"]
         App2[App Server] -->|Sends Raw RLP / EIP-712 Payload| Enclave[Hardware Parsing Engine]
         Enclave -->|1. Parse Target Contract| Pol[On-Board Policy Evaluator]
         Enclave -->|2. Check Whitelist & Limits| Pol

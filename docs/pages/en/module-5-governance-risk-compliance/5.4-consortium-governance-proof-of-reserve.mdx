@@ -27,7 +27,7 @@ In an institutional consortium (e.g., Fnality, Partior, Canton Network), smart c
 
 ```mermaid
 graph TB
-    subgraph Consortium Member Banks [Decentralized Governance Board]
+    subgraph ConsortiumMemberBanks ["Consortium Member Banks [Decentralized Governance Board]"]
         Bank1[Bank A Governor]
         Bank2[Bank B Governor]
         Bank3[Bank C Governor]
@@ -35,12 +35,12 @@ graph TB
         Bank5[Bank E Governor]
     end
 
-    subgraph Governance Execution Engine [On-Chain Quorum Layer]
+    subgraph GovernanceExecutionEngine ["Governance Execution Engine [On-Chain Quorum Layer]"]
         GovernorContract[Consortium Governor Contract<br/>Quorum: 4-of-5 Supermajority]
         TimelockController[72-Hour Timelock Controller<br/>Mandatory Delay for All Upgrades]
     end
 
-    subgraph Core Financial Infrastructure [Target Settlement Contracts]
+    subgraph CoreFinancialInfrastructure ["Core Financial Infrastructure [Target Settlement Contracts]"]
         SettlementEngine[Institutional DvP Settlement]
         ReserveRegistry[Proof of Reserve Registry]
     end
@@ -66,7 +66,7 @@ Traditional accounting audits produce static quarterly PDF reports that are obso
 
 ```mermaid
 graph TD
-    subgraph Merkle Sum Tree Structure [Cryptographic Solvency Tree]
+    subgraph MerkleSumTreeStructure ["Merkle Sum Tree Structure [Cryptographic Solvency Tree]"]
         Root["Merkle Root Hash: H_root<br/>Total Liabilities: €1,000,000,000"]
         NodeL["Hash: H_L | Sum: €600,000,000"]
         NodeR["Hash: H_R | Sum: €400,000,000"]
@@ -76,7 +76,7 @@ graph TD
         LeafD["User D: €250,000"]
     end
 
-    subgraph Real-World Reserve Verification [Independent Custodian]
+    subgraph RealWorldReserveVerification ["Real-World Reserve Verification [Independent Custodian]"]
         CentralBankReserve["Central Bank / Eurosystem Reserve Account<br/>Cash Holdings: €1,000,000,000"]
         OracleAttestation["Chainlink Automated Reserve Oracle<br/>Daily Cryptographic Signature"]
     end
@@ -144,21 +144,21 @@ To qualify for Group 1b, the price spread between the tokenized asset and the pe
 
 ```mermaid
 graph TB
-    subgraph Consortium Legal & Governance Layer [Off-Chain Framework]
+    subgraph ConsortiumLegalGovernanceLayer ["Consortium Legal & Governance Layer [Off-Chain Framework]"]
         ConsortiumCharter[Consortium Legal Charter<br/>Jurisdiction: Luxembourg / UK]
         StatutoryTrust[Special Purpose Statutory Trust<br/>Segregated Central Bank Deposits]
     end
 
-    subgraph On-Chain Governance Engine [Consensus Multi-Sig]
+    subgraph OnChainGovernanceEngine ["On-Chain Governance Engine [Consensus Multi-Sig]"]
         GovernorTimelock[Governor Contract<br/>4-of-5 Multi-Bank Supermajority<br/>72-Hour Public Timelock]
     end
 
-    subgraph Proof of Reserve Verification [Daily Audit Rails]
+    subgraph ProofofReserveVerification ["Proof of Reserve Verification [Daily Audit Rails]"]
         ZK_SolvencyVerifier[Zero-Knowledge Solvency Verifier<br/>zk-SNARK Merkle Sum Proof]
         AutomatedReserveFeed[Chainlink Daily Proof of Reserve Oracle]
     end
 
-    subgraph Token Asset Engine [Core Financial Token]
+    subgraph TokenAssetEngine ["Token Asset Engine [Core Financial Token]"]
         AssetToken[MiCA-Compliant Asset-Backed Token<br/>ERC-3643 Architecture]
     end
 

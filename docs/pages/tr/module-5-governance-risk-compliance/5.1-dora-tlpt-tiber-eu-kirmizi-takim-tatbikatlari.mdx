@@ -54,21 +54,21 @@ Canlı finansal mutabakat raylarında kırmızı takım tatbikatı yürütmek, g
 
 ```mermaid
 graph TB
-    subgraph Düzenleyici Otorite [Merkez Bankası Denetimi]
+    subgraph DzenleyiciOtorite ["Düzenleyici Otorite [Merkez Bankası Denetimi]"]
         TIBER_Lead[TIBER Siber Ekip Lideri<br/>Ulusal Merkez Bankası / ECB]
     end
 
-    subgraph Kurum Yönetimi [Finansal Kuruluş Kontrolü]
+    subgraph KurumYnetimi ["Kurum Yönetimi [Finansal Kuruluş Kontrolü]"]
         Board[Yönetim Kurulu / CRO]
         WCT[Beyaz Takım Lideri<br/>Güvenilir İç Kontrolör]
     end
 
-    subgraph Hasmane Simülasyon [Dış Saldırı Gücü]
+    subgraph HasmaneSimlasyon ["Hasmane Simülasyon [Dış Saldırı Gücü]"]
         TI[Tehdit İstihbarat Sağlayıcı<br/>Hedefli TTP Dosyası]
         RT[Kırmızı Takım Sağlayıcı<br/>Sertifikalı Etik Saldırganlar]
     end
 
-    subgraph Savunma Operasyonları [Kurum Savunması]
+    subgraph SavunmaOperasyonlar ["Savunma Operasyonları [Kurum Savunması]"]
         BT[Mavi Takım<br/>SOC / SecOps / IR - Habersiz]
         ConsortiumSec[Konsorsiyum Güvenlik Masası<br/>Ortak Düğüm Koordinasyonu]
     end
@@ -119,13 +119,13 @@ Canlı müşteri fonlarına karşı doğrudan siber saldırı düzenlemek yasa d
 
 ```mermaid
 graph TB
-    subgraph Canlı Üretim Konsorsiyumu [Ana Ağ Besu / Canton Kümesi]
+    subgraph CanlretimKonsorsiyumu ["Canlı Üretim Konsorsiyumu [Ana Ağ Besu / Canton Kümesi]"]
         RealAccounts[Gerçek Kurumsal Sermaye Hesapları<br/>DOKUNULMAZ - SIFIR ETKİLEŞİM]
         ShadowAccounts[Sentetik Gölge Hesaplar<br/>Gerçek Token Kontratları / İzole Bakiye]
         CanaryEscrow[Kanarya Emanet Mutabakat Kontratı<br/>Katı Tavan: Maksimum 100.000 €]
     end
 
-    subgraph Kırmızı Takım Eylem Sınırları [Kısıtlı Hedef Kapsamı]
+    subgraph KrmzTakmEylemSnrlar ["Kırmızı Takım Eylem Sınırları [Kısıtlı Hedef Kapsamı]"]
         RedTeamAgent[Kırmızı Takım Etik Saldırganı]
     end
 
@@ -152,17 +152,17 @@ Aşağıdaki diyagram, canlı bir DORA TLPT sırasında otomatik olay ayrıştı
 
 ```mermaid
 graph TB
-    subgraph Saldırı Altyapısı [Kırmızı Takım Bulutu]
+    subgraph SaldrAltyaps ["Saldırı Altyapısı [Kırmızı Takım Bulutu]"]
         RedC2[Kırmızı Takım C2 Sunucusu]
         AttackScript[Otomasyonlu Saldırı Yükleri]
     end
 
-    subgraph Çatışma Çözme Ağ Geçidi [Beyaz Takım İzleme]
+    subgraph atmazmeAGeidi ["Çatışma Çözme Ağ Geçidi [Beyaz Takım İzleme]"]
         DeconflictionDB[(Çatışma Çözme Defteri<br/>Zaman Damgası | Kaynak IP | Hedef Fonksiyon | Hash)]
         WhiteTeamDashboard[Gerçek Zamanlı Durdurma Konsolu]
     end
 
-    subgraph Banka Üretim Altyapısı [Mavi Takım Savunucuları]
+    subgraph BankaretimAltyaps ["Banka Üretim Altyapısı [Mavi Takım Savunucuları]"]
         WAF[Bulut WAF ve Sentry Katmanı]
         ValidatorNode[Canlı Doğrulayıcı Düğümü]
         SOC[SOC SIEM Alarm Konsolu]

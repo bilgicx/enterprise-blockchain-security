@@ -152,24 +152,24 @@ Kurumsal DLT Kriz Simülasyon Senaryosu:
 
 ```mermaid
 graph TB
-    subgraph Tespit ve Telemetri [Gözetim Girişi]
+    subgraph TespitveTelemetri ["Tespit ve Telemetri [Gözetim Girişi]"]
         SIEMAlert[SIEM Büyük Olay Alarmı]
         OnChainSentinel[Otonom Mempool Nöbetçisi]
     end
 
-    subgraph Olay Komuta Masası [Şifreli Kriz Mesh Ağı]
+    subgraph OlayKomutaMasas ["Olay Komuta Masası [Şifreli Kriz Mesh Ağı]"]
         IncidentCommander[Olay Komutanı<br/>CISO / SecOps Lideri]
         LegalCounsel[Hukuk ve Uyum Masası]
         ForensicLead[Adli Bilişim ve Müdahale Lideri (DFIR)]
     end
 
-    subgraph Teknik Sınırlandırma [Yürütme Rayları]
+    subgraph TeknikSnrlandrma ["Teknik Sınırlandırma [Yürütme Rayları]"]
         LiMEEngine[LiME Canlı RAM Döküm Motoru<br/>Sıfır Yeniden Başlatma Kuralı]
         CircuitBreaker[ERC-7265 Sert Duraklatma]
         ExchangeBeacon[Borsa Alarm Ağı Protokolü]
     end
 
-    subgraph Yasal Düzenleyici Çıktı [DORA Bildirimleri]
+    subgraph YasalDzenleyicikt ["Yasal Düzenleyici Çıktı [DORA Bildirimleri]"]
         DORA4H[DORA Madde 17 İlk Bildirim<br/>SLA: < 4 Saat]
         DORA72H[DORA Madde 17 Ara Rapor<br/>SLA: < 72 Saat]
     end

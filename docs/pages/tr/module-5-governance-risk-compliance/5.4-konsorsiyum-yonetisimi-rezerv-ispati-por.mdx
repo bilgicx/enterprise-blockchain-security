@@ -27,7 +27,7 @@ Kurumsal bir konsorsiyumda (ör. Fnality, Partior, Canton Network), akıllı sö
 
 ```mermaid
 graph TB
-    subgraph Konsorsiyum Üyesi Bankalar [Merkeziyetsiz Yönetişim Kurulu]
+    subgraph KonsorsiyumyesiBankalar ["Konsorsiyum Üyesi Bankalar [Merkeziyetsiz Yönetişim Kurulu]"]
         Bank1[Banka A Temsilcisi]
         Bank2[Banka B Temsilcisi]
         Bank3[Banka C Temsilcisi]
@@ -35,12 +35,12 @@ graph TB
         Bank5[Banka E Temsilcisi]
     end
 
-    subgraph Yönetişim Yürütme Motoru [Zincir Üstü Quorum Katmanı]
+    subgraph YnetiimYrtmeMotoru ["Yönetişim Yürütme Motoru [Zincir Üstü Quorum Katmanı]"]
         GovernorContract[Konsorsiyum Yönetişim Sözleşmesi<br/>Quorum: 4-of-5 Nitelikli Çoğunluk]
         TimelockController[72 Saatlik Zaman Kilidi Kontrolörü<br/>Zorunlu Gecikme Mekanizması]
     end
 
-    subgraph Çekirdek Finansal Altyapı [Hedef Mutabakat Sözleşmeleri]
+    subgraph ekirdekFinansalAltyap ["Çekirdek Finansal Altyapı [Hedef Mutabakat Sözleşmeleri]"]
         SettlementEngine[Kurumsal DvP Mutabakatı]
         ReserveRegistry[Rezerv İspatı Sicili]
     end
@@ -66,7 +66,7 @@ Geleneksel muhasebe denetimleri, imzalandığı anda eskimiş olan statik üç a
 
 ```mermaid
 graph TD
-    subgraph Merkle Toplam Ağacı Yapısı [Kriptografik Ödeme Gücü Ağacı]
+    subgraph MerkleToplamAacYaps ["Merkle Toplam Ağacı Yapısı [Kriptografik Ödeme Gücü Ağacı]"]
         Root["Merkle Kök Hash'i: H_kök<br/>Toplam Yükümlülük: 1.000.000.000 €"]
         NodeL["Hash: H_L | Toplam: 600.000.000 €"]
         NodeR["Hash: H_R | Toplam: 400.000.000 €"]
@@ -76,7 +76,7 @@ graph TD
         LeafD["Kullanıcı D: 250.000 €"]
     end
 
-    subgraph Gerçek Dünya Rezerv Doğrulaması [Bağımsız Saklamacı]
+    subgraph GerekDnyaRezervDorulamas ["Gerçek Dünya Rezerv Doğrulaması [Bağımsız Saklamacı]"]
         CentralBankReserve["Merkez Bankası / Eurosystem Rezerv Hesabı<br/>Nakit Rezerv: 1.000.000.000 €"]
         OracleAttestation["Chainlink Otomatik Rezerv Oracle'ı<br/>Günlük Kriptografik İmza"]
     end
@@ -144,21 +144,21 @@ Grup 1b statüsünü korumak için, tokenize varlık ile çıpa arasındaki fiya
 
 ```mermaid
 graph TB
-    subgraph Konsorsiyum Hukuk ve Yönetişim Katmanı [Zincir Dışı Çerçeve]
+    subgraph KonsorsiyumHukukveYnetiimKatman ["Konsorsiyum Hukuk ve Yönetişim Katmanı [Zincir Dışı Çerçeve]"]
         ConsortiumCharter[Konsorsiyum Hukuki Tüzüğü<br/>Yargı Alanı: Lüksemburg / İngiltere]
         StatutoryTrust[Özel Amaçlı Yasal Tröst<br/>Ayrıştırılmış Merkez Bankası Mevduatları]
     end
 
-    subgraph Zincir Üstü Yönetişim Motoru [Konsensüs Çoklu İmzası]
+    subgraph ZincirstYnetiimMotoru ["Zincir Üstü Yönetişim Motoru [Konsensüs Çoklu İmzası]"]
         GovernorTimelock[Yönetişim Sözleşmesi<br/>4-of-5 Bankalararası Nitelikli Çoğunluk<br/>72 Saatlik Açık Zaman Kilidi]
     end
 
-    subgraph Rezerv İspatı Doğrulama [Günlük Denetim Hattı]
+    subgraph RezervspatDorulama ["Rezerv İspatı Doğrulama [Günlük Denetim Hattı]"]
         ZK_SolvencyVerifier[Sıfır Bilgi Ödeme Gücü Doğrulayıcısı<br/>zk-SNARK Merkle Toplam İspatı]
         AutomatedReserveFeed[Chainlink Günlük Rezerv İspatı Oracle'ı]
     end
 
-    subgraph Token Varlık Motoru [Çekirdek Finansal Token]
+    subgraph TokenVarlkMotoru ["Token Varlık Motoru [Çekirdek Finansal Token]"]
         AssetToken[MiCA Uyumlu Varlık Teminatlı Token<br/>ERC-3643 Mimarisi]
     end
 

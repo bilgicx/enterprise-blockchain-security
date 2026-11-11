@@ -87,14 +87,14 @@ Traditional SIEM solutions (Splunk, Microsoft Sentinel, IBM QRadar) are architec
 
 ```mermaid
 graph TD
-    subgraph Traditional SOC Monitored Stream
+    subgraph TraditionalSOCMonitoredStream ["Traditional SOC Monitored Stream"]
         A[Windows / Linux OS Logs] --> SIEM[Enterprise SIEM: Splunk / Sentinel]
         B[Firewall / WAF Logs] --> SIEM
         C[EDR Agent Alerts] --> SIEM
         D[Cloud IAM / Okta Logs] --> SIEM
     end
 
-    subgraph The DLT Visibility Gap [UNSEEN BY TRADITIONAL SOC]
+    subgraph TheDLTVisibilityGap ["The DLT Visibility Gap [UNSEEN BY TRADITIONAL SOC]"]
         E[P2P Peer Discovery & Gossip Anomaly] -.-> Blind[SOC Blindspot: Zero Visibility]
         F[Validator Round-Change Spikes] -.-> Blind
         G[Pending Mempool Inflow Spikes] -.-> Blind
@@ -120,7 +120,7 @@ The following diagram illustrates how the trust boundary expands from an isolate
 
 ```mermaid
 graph TB
-    subgraph TradFi Walled Garden Perimeter
+    subgraph TradFiZone ["TradFi Walled Garden Perimeter"]
         direction TB
         ExtClient[External Customer] -->|HTTPS / TLS| ExtFW[Perimeter Firewall]
         ExtFW --> WAF[WAF / API Gateway]
@@ -129,23 +129,23 @@ graph TB
         PrivDB -.->|Rollback Possible| CoreApp
     end
 
-    subgraph Enterprise DLT Consortium Perimeter [Shared Infrastructure]
+    subgraph DLTZone ["Enterprise DLT Consortium Perimeter [Shared Infrastructure]"]
         direction TB
         BankANode[Bank A Validator Node]
         BankBNode[Bank B Validator Node]
         BankCNode[Bank C Validator Node]
         RegNode[Regulator Observer Node]
         
-        BankANode <===>|BFT P2P Consensus Mesh| BankBNode
-        BankBNode <===>|BFT P2P Consensus Mesh| BankCNode
-        BankCNode <===>|BFT P2P Consensus Mesh| BankANode
+        BankANode <==>|BFT P2P Consensus Mesh| BankBNode
+        BankBNode <==>|BFT P2P Consensus Mesh| BankCNode
+        BankCNode <==>|BFT P2P Consensus Mesh| BankANode
         BankANode -.->|Audit Feed| RegNode
     end
     
     WAF -.->|API Bridge| BankANode
     
     classDef boundary fill:#f9f9f9,stroke:#333,stroke-width:2px;
-    class TradFi Walled Garden Perimeter,Enterprise DLT Consortium Perimeter boundary;
+    class TradFiZone,DLTZone boundary;
 ```
 
 ---

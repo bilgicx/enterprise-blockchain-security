@@ -33,16 +33,16 @@ Upon evaluating Module 2 against advanced threat intelligence (such as nation-st
 
 ```mermaid
 graph TD
-    subgraph Gap 1: Duress Mechanisms
+    subgraph Gap1 ["Gap 1: Duress Mechanisms"]
         DUR[Physical / Coercion Threat<br/>Missing Duress PIN & Silent Asset Freezing]
     end
-    subgraph Gap 2: Nonce Queue Race
+    subgraph Gap2 ["Gap 2: Nonce Queue Race"]
         NONCE[Presignature Nonce Clashing<br/>Private Key Extraction via Concurrency Race]
     end
-    subgraph Gap 3: PQC Master Seeds
+    subgraph Gap3 ["Gap 3: PQC Master Seeds"]
         PQC[Post-Quantum Derivation Gap<br/>Missing Hierarchical Deterministic Path for ML-DSA]
     end
-    subgraph Gap 4: Cross-Border Insolvency
+    subgraph Gap4 ["Gap 4: Cross-Border Insolvency"]
         INS[Third-Party Share Bail-In<br/>Custodial Insolvency under UCC Art. 12 & MiCA]
     end
 

@@ -58,13 +58,13 @@ Halka açık Hisse İspatı (PoS) ağlarında çift imzalama, kilitlenen kripto 
 
 ```mermaid
 graph TD
-    subgraph Tespit [Kriptografik Kanit]
+    subgraph Tespit ["Kriptografik Kanit"]
         Val[Onaylayici Dugum] -->|Blok H Tur R Ozet A Imzala| P1[Imzali Taahhut 1]
         Val -->|Blok H Tur R Ozet B Imzala| P2[Imzali Taahhut 2]
         P1 & P2 --> Evidence[Kriptografik Cift Imza Kaniti]
     end
 
-    subgraph Yaptirim [Uc Katmanli Slashing Modeli]
+    subgraph Yaptirim ["Uc Katmanli Slashing Modeli"]
         Evidence --> L1[1. Zincir Ustu Otomatik Ihrac: Oy Hakkini Derhal Geri Al]
         Evidence --> L2[2. SOC & Konsorsiyum Alarmi: Otomatik Karantina]
         Evidence --> L3[3. Hukuki & Regule Slashing: Sozlesmesel Ceza & DORA Bildirimi]
@@ -105,19 +105,19 @@ Aşağıdaki şema, P2P, tedarik zinciri ve zaman senkronizasyonu saldırıları
 
 ```mermaid
 graph TB
-    subgraph Kamu Interneti ve Bankalararasi Hat
+    subgraph KamuInternetiveBankalararasiHat ["Kamu Interneti ve Bankalararasi Hat"]
         ConsortiumPeer[Harici Konsorsiyum Onaylayicilari]
         BGPProvider[RPKI Dogrulamali Internet Servis Saglayici]
         NTSServer[Kimlik Dogrulamali Zaman Sunucusu - NTS]
     end
 
-    subgraph DMZ Katmani [Cevre Guvenligi]
+    subgraph DMZKatmani ["DMZ Katmani [Cevre Guvenligi]"]
         ExtFW[Durum Korumali BGP Guvenlik Duvari]
         SentryA[Sentry Dugumu A<br/>Sadece mTLS Beyaz Liste]
         SentryB[Sentry Dugumu B<br/>Sadece mTLS Beyaz Liste]
     end
 
-    subgraph Yalitimli Uretim Agi [Hava Bosluklu Ozel VPC]
+    subgraph YalitimliUretimAgi ["Yalitimli Uretim Agi [Hava Bosluklu Ozel VPC]"]
         Validator[Kurumsal QBFT Onaylayici Dugumu<br/>SLSA Seviye 3 Imzali Istemci]
         HSM[FIPS 140-3 HSM<br/>Monotonic Sayac Kilitli]
         PTPClock[Yerel Donanimsal Stratum-1 Saat<br/>GPS / PTP IEEE 1588]

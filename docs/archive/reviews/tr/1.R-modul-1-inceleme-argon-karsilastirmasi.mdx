@@ -33,16 +33,16 @@ Tamamlanan Modül 1'i finansal piyasa altyapılarına yönelik gerçek dünya sa
 
 ```mermaid
 graph TD
-    subgraph Bosluk 1: Tedarik Zinciri
+    subgraph Bosluk1 ["Bosluk 1: Tedarik Zinciri"]
         SC[Istemci Yazilimi Zehirlenmesi<br/>Hyperledger Besu / GoQuorum Derleme Hatti]
     end
-    subgraph Bosluk 2: Zaman Senkronizasyonu
+    subgraph Bosluk2 ["Bosluk 2: Zaman Senkronizasyonu"]
         NTP[Kriptografik Zaman & NTP Saldirilari<br/>BFT Tur Zamanlayicilari ve HTLC Kilitleri]
     end
-    subgraph Bosluk 3: Iceriden Tehdit
+    subgraph Bosluk3 ["Bosluk 3: Iceriden Tehdit"]
         INS[Yetkili Bulut/DevOps Yoneticisi<br/>Sifresiz Enklav RAM Bellek Dokumu]
     end
-    subgraph Bosluk 4: Otonom AI Saldirilari
+    subgraph Bosluk4 ["Bosluk 4: Otonom AI Saldirilari"]
         AI[Otonom Sinir Model Fuzzing<br/>Middleware Koprulerinde Sifir Gun Kesfi]
     end
 

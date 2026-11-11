@@ -66,28 +66,28 @@ Aşağıdaki diyagram, kurumsal bir dijital varlık mimarisi genelinde veri akı
 
 ```mermaid
 graph TB
-    subgraph TB1 [TB-1: Çevre DMZ Kenarı]
+    subgraph TB1 ["TB-1: Çevre DMZ Kenarı"]
         WAN[Açık İnternet / Konsorsiyum WAN]
         Sentry[Çift Bacaklı Sentry Düğümü]
     end
 
-    subgraph TB2 [TB-2: Özel Doğrulayıcı Alt Ağı]
+    subgraph TB2 ["TB-2: Özel Doğrulayıcı Alt Ağı"]
         Validator[QBFT Doğrulayıcı Düğümü<br/>Özel IP / internal: true]
     end
 
-    subgraph TB3_4 [TB-3 & TB-4: Kriptografik Anahtar Çekirdeği]
+    subgraph TB3_4 ["TB-3 & TB-4: Kriptografik Anahtar Çekirdeği"]
         Signer[Web3Signer Servisi]
         HSM[FIPS 140-3 Seviye 3 HSM / Nitro TEE]
     end
 
-    subgraph TB5_7 [TB-5 & TB-7: Çekirdek Bankacılık ve Kullanıcı Girişi]
+    subgraph TB5_7 ["TB-5 & TB-7: Çekirdek Bankacılık ve Kullanıcı Girişi"]
         Treasury[Hazine Görevlisi Terminali]
         CoreBank[Çekirdek Bankacılık Motoru]
         Outbox[(İşlemsel Outbox Tablosu)]
         Relayer[Mutabakat Aktarıcısı]
     end
 
-    subgraph TB6_8 [TB-6 & TB-8: Akıllı Sözleşme ve Piyasa Entegrasyonu]
+    subgraph TB6_8 ["TB-6 & TB-8: Akıllı Sözleşme ve Piyasa Entegrasyonu"]
         Token[ERC-3643 Mutabakat Tokenı]
         Oracle[Üç Kaynaklı Oracle Agregatörü]
         Bridge[CCIP Çapraz Zincir Köprü Yönlendiricisi]
@@ -149,26 +149,26 @@ Aşağıdaki diyagram, 8 güven sınırını icra eden ağ mikro-segmentasyonunu
 
 ```mermaid
 graph TB
-    subgraph Bölge 0: Genel WAN [Güvenilmeyen Dış Ağ]
+    subgraph Blge0GenelWAN ["Bölge 0: Genel WAN [Güvenilmeyen Dış Ağ]"]
         ConsortiumWAN[Konsorsiyum WAN Eşleri]
     end
 
-    subgraph Bölge 1: Çevre DMZ [TB-1 Sınırı]
+    subgraph Blge1evreDMZ ["Bölge 1: Çevre DMZ [TB-1 Sınırı]"]
         SentryDMZ[Sentry Düğümü 1 & 2<br/>IP Beyaz Liste / Hacim Sınırı]
         API_WAF[API Ağ Geçidi / WAF]
     end
 
-    subgraph Bölge 2: Kurumsal İntranet [TB-5 & TB-7]
+    subgraph Blge2Kurumsalntranet ["Bölge 2: Kurumsal İntranet [TB-5 & TB-7]"]
         CoreBankingServer[Çekirdek Bankacılık Sistemi]
         OutboxTable[(İşlemsel Outbox Tablosu)]
         FIDO2Gate[WebAuthn Doğrulama Kapısı]
     end
 
-    subgraph Bölge 3: Hava Boşluklu Konsensüs VPC'si [TB-2 İç Ağ]
+    subgraph Blge3HavaBolukluKonsenssVPCsi ["Bölge 3: Hava Boşluklu Konsensüs VPC'si [TB-2 İç Ağ]"]
         QBFTValidator[QBFT Doğrulayıcı Düğümü<br/>Sıfır Açık IP / internal: true]
     end
 
-    subgraph Bölge 4: Kriptografik Silikon Anklavı [TB-3 & TB-4]
+    subgraph Blge4KriptografikSilikonAnklav ["Bölge 4: Kriptografik Silikon Anklavı [TB-3 & TB-4]"]
         Web3SignerHost[Web3Signer Servisi]
         FIPS_HSM[FIPS 140-3 Seviye 3 HSM / Nitro TEE]
     end

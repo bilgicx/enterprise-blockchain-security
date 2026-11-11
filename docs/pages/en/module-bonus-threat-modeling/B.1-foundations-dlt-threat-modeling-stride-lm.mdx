@@ -66,22 +66,22 @@ When an enterprise bank integrates digital assets, threat modelers must evaluate
 
 ```mermaid
 graph TB
-    subgraph Layer 1: Core Banking Infrastructure
+    subgraph Layer1CoreBankingInfrastructure ["Layer 1: Core Banking Infrastructure"]
         AS1[AS-1: Core Banking API & Outbox]
         AS2[AS-2: Treasury Officer WebAuthn Gate]
     end
 
-    subgraph Layer 2: Institutional Key Custody
+    subgraph Layer2InstitutionalKeyCustody ["Layer 2: Institutional Key Custody"]
         AS3[AS-3: Tier 0 MPC / HSM Signing Cluster]
         AS4[AS-4: Node to Signer Vsock / mTLS Bus]
     end
 
-    subgraph Layer 3: Consensus Node Mesh
+    subgraph Layer3ConsensusNodeMesh ["Layer 3: Consensus Node Mesh"]
         AS5[AS-5: DMZ Sentry & P2P Wire Mesh]
         AS6[AS-6: Air-Gapped Consensus Validator Core]
     end
 
-    subgraph Layer 4: Smart Contract & Market Interop
+    subgraph Layer4SmartContractMarketInterop ["Layer 4: Smart Contract & Market Interop"]
         AS7[AS-7: On-Chain Settlement Vault & Tokens]
         AS8[AS-8: Oracle Aggregators & Cross-Chain Bridges]
     end
@@ -120,13 +120,13 @@ A catastrophic institutional blindspot in distributed ledgers is **Conflict-of-L
 
 ```mermaid
 graph TD
-    subgraph Multi-Jurisdictional Conflict Nodes
+    subgraph MultiJurisdictionalConflictNodes ["Multi-Jurisdictional Conflict Nodes"]
         NodeDE[Node Frankfurt: German Law / BaFin / MiCA]
         NodeUS[Node New York: US Law / UCC Art. 8 & 12]
         NodeUK[Node London: English Common Law / FMI Sandbox]
     end
 
-    subgraph Legal Conflict Mitigation
+    subgraph LegalConflictMitigation ["Legal Conflict Mitigation"]
         PRIMA[PRIMA Statutory Rule<br/>Place of Relevant Intermediary]
         Arbitration[Consortium Master Service Agreement<br/>Exclusive Arbitration Clause: LCIA / SIAC]
         OnChainWrapper[Smart Contract Legal Jurisdiction Wrapper<br/>Governing Law Embedded in Token Metadata]
@@ -146,23 +146,23 @@ To satisfy **CPMI-IOSCO Principle 1 (Legal Basis)** and **DORA Article 8**, the 
 
 ```mermaid
 graph TB
-    subgraph External Adversaries [Untrusted Zone]
+    subgraph ExternalAdversaries ["External Adversaries [Untrusted Zone]"]
         Hacker[External Cybercrime Cartel]
         RoguePeer[Malicious Consortium Node]
         FlashAttacker[MEV / Flash-Loan Searcher]
     end
 
-    subgraph Perimeter Trust Boundary [DMZ Layer]
+    subgraph PerimeterTrustBoundary ["Perimeter Trust Boundary [DMZ Layer]"]
         Sentry[Dual-Homed Sentry Proxy<br/>Threats: DoS, Spoofing]
         APIWAF[API Gateway & Rate Limiter<br/>Threats: Tampering, DoS]
     end
 
-    subgraph Internal Subnet Trust Boundary [Enterprise VPC]
+    subgraph InternalSubnetTrustBoundary ["Internal Subnet Trust Boundary [Enterprise VPC]"]
         Validator[QBFT Validator Node<br/>Threats: Equivocation, Slashing]
         CoreApp[Core Banking Middleware<br/>Threats: Repudiation, Tampering]
     end
 
-    subgraph Cryptographic Core Trust Boundary [Silicon Isolation]
+    subgraph CryptographicCoreTrustBoundary ["Cryptographic Core Trust Boundary [Silicon Isolation]"]
         Signer[Web3Signer + FIPS HSM<br/>Threats: Key Extraction, Duress]
     end
 

@@ -129,21 +129,21 @@ The following architecture illustrates an enterprise bank interacting across EVM
 
 ```mermaid
 graph TB
-    subgraph Enterprise Financial Middleware [Core Banking Integration]
+    subgraph EnterpriseFinancialMiddleware ["Enterprise Financial Middleware [Core Banking Integration]"]
         CoreBanking[Core Banking System]
         SecurityGateway[Cross-Paradigm Security Gateway<br/>mTLS / Invariant Validation Engine]
     end
 
-    subgraph EVM Ledger [Hyperledger Besu]
+    subgraph EVMLedger ["EVM Ledger [Hyperledger Besu]"]
         EVMToken[ERC-3643 Token<br/>ERC-7201 Namespaced Storage<br/>Transient Mutex Guard]
     end
 
-    subgraph Corda Network [R3 Corda Ledger]
+    subgraph CordaNetwork ["Corda Network [R3 Corda Ledger]"]
         CordaNode[Bank Corda Node<br/>Strict Flow Responder Validation<br/>UTXO Locking Queue]
         Notary[BFT Notary Cluster]
     end
 
-    subgraph Canton Network [DAML Canton Ledger]
+    subgraph CantonNetwork ["Canton Network [DAML Canton Ledger]"]
         CantonParticipant[Canton Participant<br/>Role-Based Signatory Checking<br/>Sub-Transaction Privacy Filter]
     end
 

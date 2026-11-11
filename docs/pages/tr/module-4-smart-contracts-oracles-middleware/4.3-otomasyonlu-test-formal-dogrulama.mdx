@@ -176,25 +176,25 @@ Aşağıdaki diyagram, testnet veya ana ağ dağıtımından önce otomatik form
 
 ```mermaid
 graph TD
-    subgraph Geliştirici Çalışma Alanı [Pull Request Girişi]
+    subgraph GelitiricialmaAlan ["Geliştirici Çalışma Alanı [Pull Request Girişi]"]
         PR[Geliştirici Pull Request<br/>Solidity / Vyper Sözleşmeleri]
     end
 
-    subgraph CI Hattı 1. Kapı [Statik Analiz - < 2 dk]
+    subgraph CIHatt1Kap ["CI Hattı 1. Kapı [Statik Analiz - < 2 dk]"]
         Slither[Slither Statik Analiz<br/>AST Zafiyet Tarayıcıları]
         UnitTests[Foundry Birim Testleri<br/>%100 Dal Kapsamı]
     end
 
-    subgraph CI Hattı 2. Kapı [Dinamik Fuzzing - < 15 dk]
+    subgraph CIHatt2Kap ["CI Hattı 2. Kapı [Dinamik Fuzzing - < 15 dk]"]
         FuzzEngine[Foundry Durumsal Değişmez Fuzzing<br/>100.000 Rastgele Koşu / 32 Aktör]
     end
 
-    subgraph CI Hattı 3. Kapı [Formal Doğrulama - < 45 dk]
+    subgraph CIHatt3Kap ["CI Hattı 3. Kapı [Formal Doğrulama - < 45 dk]"]
         Halmos[Halmos Sembolik Yürütme<br/>Sınırlı Model Denetimi]
         Certora[Certora Prover Motoru<br/>SMT Matematiksel Teorem Kanıtlayıcı]
     end
 
-    subgraph Yönetişim ve Dağıtım [Denetim İzi]
+    subgraph YnetiimveDatm ["Yönetişim ve Dağıtım [Denetim İzi]"]
         AuditDossier[Kriptografik Doğrulama Dosyası<br/>DORA Madde 26 Onayı]
         Deploy[Ana Ağ Çoklu İmza Dağıtım Sicili]
     end

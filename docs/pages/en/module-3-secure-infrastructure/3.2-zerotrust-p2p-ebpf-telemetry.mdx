@@ -33,14 +33,14 @@ However, enterprise financial networks mandate **Double-Envelope mTLS**:
 
 ```mermaid
 graph TD
-    subgraph Outer Envelope: Enterprise Transport Layer [Mutual TLS 1.3]
+    subgraph OuterEnvelopeEnterpriseTransportLayer ["Outer Envelope: Enterprise Transport Layer [Mutual TLS 1.3]"]
         CA[Corporate Enterprise PKI / CA]
         CertA[X.509 Client Certificate<br/>Issued to Bank A Node]
         CertB[X.509 Server Certificate<br/>Issued to Bank B Sentry]
         mTLS[Mutual TLS 1.3 Tunnel: TLS_AES_256_GCM_SHA384<br/>Enforces Static Certificate Pinning & CRL Verification]
     end
 
-    subgraph Inner Envelope: Blockchain P2P Layer [devp2p RLPx]
+    subgraph InnerEnvelopeBlockchainP2PLayer ["Inner Envelope: Blockchain P2P Layer [devp2p RLPx]"]
         NodeKeyA[TPM-Sealed NodeKey A]
         NodeKeyB[TPM-Sealed NodeKey B]
         RLPx[RLPx Protocol Handshake<br/>Ephemeral ECIES + AES-256-CTR Framing]
@@ -90,7 +90,7 @@ Enterprise RPC gateways implement four layers of ingress filtering:
 graph LR
     Client[Core Banking / Client App] -->|HTTPS Request| WAF[WAF & Ingress Controller]
     
-    subgraph API Gateway Filtering Engine
+    subgraph APIGatewayFilteringEngine ["API Gateway Filtering Engine"]
         WAF -->|1. JWT / mTLS Auth| AuthCheck[Identity & Scopes Verification]
         AuthCheck -->|2. Method Allowlist| MethodFilter[Method Whitelist Filter]
         MethodFilter -->|3. Rate Limiter| RateLimit[Token Bucket Rate Limiter]
@@ -120,12 +120,12 @@ Using **Tetragon (Cilium)**, enterprise SOC teams implement kernel-level securit
 
 ```mermaid
 graph TD
-    subgraph User Space
+    subgraph UserSpace ["User Space"]
         Besu[Hyperledger Besu / Node Process<br/>PID: 4092]
         Attacker[Compromised WebApp / Insider]
     end
 
-    subgraph Linux Kernel Space [eBPF Execution Enclave]
+    subgraph LinuxKernelSpace ["Linux Kernel Space [eBPF Execution Enclave]"]
         Syscall[Kernel System Call Interface]
         KProbe1[eBPF Hook: sys_enter_execve]
         KProbe2[eBPF Hook: sys_enter_connect]
@@ -133,7 +133,7 @@ graph TD
         RingBuffer[Kernel Ring Buffer: Perf Event Stream]
     end
 
-    subgraph Enterprise SOC
+    subgraph EnterpriseSOC ["Enterprise SOC"]
         Collector[Tetragon Agent / Daemon]
         SIEM[Enterprise SIEM: Splunk / Sentinel]
     end
@@ -169,31 +169,31 @@ The following diagram illustrates the complete, integrated zero-trust node commu
 
 ```mermaid
 graph TB
-    subgraph External Consortium WAN
+    subgraph ExternalConsortiumWAN ["External Consortium WAN"]
         RemotePeer[Remote Consortium Node]
     end
 
-    subgraph DMZ Layer [Perimeter Defense]
+    subgraph DMZLayer ["DMZ Layer [Perimeter Defense]"]
         Sentry[DMZ Sentry Node<br/>mTLS Ingress / devp2p Proxy]
     end
 
-    subgraph Core Banking Internal Network
+    subgraph CoreBankingInternalNetwork ["Core Banking Internal Network"]
         AppServer[Core Banking Middleware]
         APIGW[Hardened API Gateway<br/>Token Bucket & Method Filter]
         RPCGateway[Dedicated Read-Only RPC Node]
     end
 
-    subgraph Isolated Production VPC [Tier 1 Zero-Trust Enclave]
+    subgraph IsolatedProductionVPC ["Isolated Production VPC [Tier 1 Zero-Trust Enclave]"]
         Validator[QBFT Validator Node<br/>TPM 2.0 Sealed Identity]
         eBPFAgent[Tetragon eBPF Kernel Monitor]
     end
 
-    subgraph Enterprise Security Operations Center
+    subgraph EnterpriseSecurityOperationsCenter ["Enterprise Security Operations Center"]
         SIEM[Enterprise SIEM / SOC<br/>Splunk / Sentinel Telemetry]
     end
 
-    RemotePeer <===>|Double-Envelope: mTLS 1.3 + RLPx| Sentry
-    Sentry <===>|Internal Private mTLS| Validator
+    RemotePeer <==>|Double-Envelope: mTLS 1.3 + RLPx| Sentry
+    Sentry <==>|Internal Private mTLS| Validator
 
     AppServer -->|Authenticated REST| APIGW
     APIGW -->|Whitelisted RPC Only| RPCGateway

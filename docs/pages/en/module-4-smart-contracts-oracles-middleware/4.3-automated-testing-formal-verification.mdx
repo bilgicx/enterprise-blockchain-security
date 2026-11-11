@@ -176,25 +176,25 @@ The following diagram illustrates an institutional CI/CD pipeline enforcing auto
 
 ```mermaid
 graph TD
-    subgraph Developer Workspace [Pull Request Ingress]
+    subgraph DeveloperWorkspace ["Developer Workspace [Pull Request Ingress]"]
         PR[Developer Pull Request<br/>Solidity / Vyper Contracts]
     end
 
-    subgraph CI Pipeline Gate 1 [Static & Linting - < 2 mins]
+    subgraph CIPipelineGate1 ["CI Pipeline Gate 1 [Static & Linting - < 2 mins]"]
         Slither[Slither Static Analysis<br/>AST Vulnerability Scanners]
         UnitTests[Foundry Unit Tests<br/>100% Branch Coverage]
     end
 
-    subgraph CI Pipeline Gate 2 [Dynamic Fuzzing - < 15 mins]
+    subgraph CIPipelineGate2 ["CI Pipeline Gate 2 [Dynamic Fuzzing - < 15 mins]"]
         FuzzEngine[Foundry Stateful Invariant Fuzzing<br/>100,000 Random Runs / 32 Actors]
     end
 
-    subgraph CI Pipeline Gate 3 [Formal Verification - < 45 mins]
+    subgraph CIPipelineGate3 ["CI Pipeline Gate 3 [Formal Verification - < 45 mins]"]
         Halmos[Halmos Symbolic Execution<br/>Bounded Model Checking]
         Certora[Certora Prover Engine<br/>SMT Mathematical Theorem Prover]
     end
 
-    subgraph Governance & Deployment [Audit Trail]
+    subgraph GovernanceDeployment ["Governance & Deployment [Audit Trail]"]
         AuditDossier[Cryptographic Verification Dossier<br/>DORA Art. 26 Attestation]
         Deploy[Mainnet Multisig Deployment Registry]
     end

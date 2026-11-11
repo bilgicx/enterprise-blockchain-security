@@ -59,30 +59,30 @@ The **Sentry Node Architecture** physically isolates validator nodes from extern
 
 ```mermaid
 graph TB
-    subgraph Consortium Peer Network [External Transit]
+    subgraph ConsortiumPeerNetwork ["Consortium Peer Network [External Transit]"]
         PeerA[Bank B External Peer]
         PeerB[Bank C External Peer]
         PeerC[Bank D External Peer]
     end
 
-    subgraph Institution DMZ Layer [Perimeter Defense]
+    subgraph InstitutionDMZLayer ["Institution DMZ Layer [Perimeter Defense]"]
         direction LR
         Sentry1[Sentry Node 1<br/>Public/Consortium IP<br/>Rate-Limiting / mTLS]
         Sentry2[Sentry Node 2<br/>Public/Consortium IP<br/>Rate-Limiting / mTLS]
     end
 
-    subgraph Private Isolated Subnet [Zero Inbound Access]
+    subgraph PrivateIsolatedSubnet ["Private Isolated Subnet [Zero Inbound Access]"]
         direction TB
         Validator[Internal QBFT Validator Node<br/>Private IP: 10.0.100.5<br/>Zero Public Routing]
         Signer[External Signer Daemon<br/>Web3Signer + FIPS HSM]
     end
 
     PeerA <==>|mTLS Wire Protocol| Sentry1
-    PeerB <===>|mTLS Wire Protocol| Sentry1
-    PeerC <===>|mTLS Wire Protocol| Sentry2
+    PeerB <==>|mTLS Wire Protocol| Sentry1
+    PeerC <==>|mTLS Wire Protocol| Sentry2
 
-    Sentry1 <===>|Outbound-Only Private P2P| Validator
-    Sentry2 <===>|Outbound-Only Private P2P| Validator
+    Sentry1 <==>|Outbound-Only Private P2P| Validator
+    Sentry2 <==>|Outbound-Only Private P2P| Validator
     Validator <-->|Isolated mTLS gRPC| Signer
 
     classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
@@ -161,29 +161,29 @@ The following diagram illustrates the institutional deployment pattern for an en
 
 ```mermaid
 graph TB
-    subgraph Consortium Peer Network [Public / Transit WAN]
+    subgraph ConsortiumPeerNetwork ["Consortium Peer Network [Public / Transit WAN]"]
         PartnerPeer1[Bank B Peer Node]
         PartnerPeer2[Bank C Peer Node]
     end
 
-    subgraph Bank DMZ Perimeter [VPC Ingress DMZ]
+    subgraph BankDMZPerimeter ["Bank DMZ Perimeter [VPC Ingress DMZ]"]
         SentryA[Sentry Node A<br/>Besu P2P Proxy]
         SentryB[Sentry Node B<br/>Besu P2P Proxy]
         APIGateway[Core Banking API Gateway<br/>mTLS / Rate-Limiting]
         RPCNode[Dedicated Read-Only RPC Node]
     end
 
-    subgraph Bank Isolated Production VPC [Zero Inbound Access]
+    subgraph BankIsolatedProductionVPC ["Bank Isolated Production VPC [Zero Inbound Access]"]
         ValidatorNode[Internal QBFT Validator Node<br/>Private Subnet / No Public IP]
         Web3Signer[Web3Signer Daemon<br/>Slashing DB Protection]
         HSM[FIPS 140-3 Hardware Key Core]
     end
 
-    PartnerPeer1 <===>|mTLS DevP2P| SentryA
-    PartnerPeer2 <===>|mTLS DevP2P| SentryB
+    PartnerPeer1 <==>|mTLS DevP2P| SentryA
+    PartnerPeer2 <==>|mTLS DevP2P| SentryB
 
-    SentryA <===>|Internal P2P Tunnel| ValidatorNode
-    SentryB <===>|Internal P2P Tunnel| ValidatorNode
+    SentryA <==>|Internal P2P Tunnel| ValidatorNode
+    SentryB <==>|Internal P2P Tunnel| ValidatorNode
 
     APIGateway -->|Filtered JSON-RPC| RPCNode
     RPCNode <-->|Internal Block Sync| ValidatorNode

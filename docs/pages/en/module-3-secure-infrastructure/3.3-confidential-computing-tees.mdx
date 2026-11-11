@@ -57,19 +57,19 @@ In institutional cloud deployments, validator signing keys must never exist with
 
 ```mermaid
 graph TB
-    subgraph Primary EC2 Host [Untrusted Host Environment]
+    subgraph PrimaryEC2Host ["Primary EC2 Host [Untrusted Host Environment]"]
         HostOS[Parent Linux Host OS<br/>Untrusted Hypervisor/Host Admin]
         BesuNode[Consensus Validator Node<br/>Besu/P2P/Consensus Engine]
         ProxyDaemon[Local Vsock Proxy Daemon<br/>No Direct IP Routing]
     end
 
-    subgraph AWS Nitro Enclave [Silicon-Isolated Hardware Boundary]
+    subgraph AWSNitroEnclave ["AWS Nitro Enclave [Silicon-Isolated Hardware Boundary]"]
         EnclaveOS[Hardened Minimalist Enclave Kernel]
         SignerApp[Web3Signer Signing Engine<br/>Zero External Network / No Storage]
         EnclaveKey[Validator Private Key / MPC Share<br/>Sealed in Hardware-Encrypted RAM]
     end
 
-    subgraph Hardware Root of Trust [AWS Nitro Security Chip]
+    subgraph HardwareRootofTrust ["Hardware Root of Trust [AWS Nitro Security Chip]"]
         NitroASIC[Nitro Hardware Security Card<br/>Silicon Measurement & Attestation Engine]
     end
 
@@ -156,19 +156,19 @@ The following diagram details the production integration of an AWS Nitro Enclave
 
 ```mermaid
 graph TB
-    subgraph Enterprise Cloud Account [AWS Production VPC]
-        subgraph Parent EC2 Instance [c6i.2xlarge - Consensus Host]
+    subgraph EnterpriseCloudAccount ["Enterprise Cloud Account [AWS Production VPC]"]
+        subgraph ParentEC2Instance ["Parent EC2 Instance [c6i.2xlarge - Consensus Host]"]
             BesuConsensus[Hyperledger Besu Node<br/>QBFT Consensus Client<br/>No Validator Keys]
             VsockProxy[nitro-cli vsock proxy<br/>Port 5000 Bridge]
         end
 
-        subgraph Nitro Enclave Boundary [Isolated Silicon Enclave]
+        subgraph NitroEnclaveBoundary ["Nitro Enclave Boundary [Isolated Silicon Enclave]"]
             EnclaveApp[Enclave Signer Engine<br/>EIP-3076 Slashing Protection]
             AttestationClient[Attestation Engine<br/>PCR 0/1/2 Verification]
             EphemeralStore[In-Memory Sealed Key Store<br/>Zero Disk Persistence]
         end
 
-        subgraph External Security Services [Enterprise Core]
+        subgraph ExternalSecurityServices ["External Security Services [Enterprise Core]"]
             EnterpriseKMS[AWS KMS / CloudHSM<br/>Key Release Policy tied to PCRs]
             SIEMCollector[SOC SIEM Log Shipper<br/>Vsock Audit Collector]
         end

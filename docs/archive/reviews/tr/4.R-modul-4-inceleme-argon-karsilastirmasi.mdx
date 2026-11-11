@@ -33,16 +33,16 @@ Modül 4'ün son kurumsal olaylar ışığında incelenmesi sonucunda Danışma 
 
 ```mermaid
 graph TD
-    subgraph 1. Boşluk: Gaz Korumalı Modül
+    subgraph Bosluk1 ["1. Boşluk: Gaz Korumalı Modül"]
         GAS[Harici Uyumluluk Kancası DoS'u<br/>Gaz Korumalı Statik Çağrı Değerlendirmesi]
     end
-    subgraph 2. Boşluk: Geçici Mutex
+    subgraph Bosluk2 ["2. Boşluk: Geçici Mutex"]
         MUTEX[EIP-1153 Geçici Reentrancy<br/>Gaz Verimli İşlem İçi Mutex Kilidi]
     end
-    subgraph 3. Boşluk: Süreli Emanet
+    subgraph Bosluk3 ["3. Boşluk: Süreli Emanet"]
         ESCROW[Çapraz Zincir Mutabakat Tıkanması<br/>Kriptografik Süre Kilitli Emanet İadesi]
     end
-    subgraph 4. Boşluk: Dinamik Hacim Sınırı
+    subgraph Bosluk4 ["4. Boşluk: Dinamik Hacim Sınırı"]
         RATELIM[Piyasa Hacim Şokları<br/>Volatiliteye Göre Ayarlanan Dinamik Hacim Kısıtı]
     end
 

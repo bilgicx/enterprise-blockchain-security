@@ -127,12 +127,12 @@ However, moving immediately to ML-DSA creates severe bottlenecks:
 
 ```mermaid
 graph TD
-    subgraph Classical Era [Current Target Architecture]
+    subgraph ClassicalEra ["Classical Era [Current Target Architecture]"]
         A[Transaction Intent] --> B[Ed25519 / Schnorr Signature 64B]
         B --> C[State Commitment: Poseidon / SHA-256]
     end
 
-    subgraph Hybrid Transition [Phase 1: 2026 - 2028]
+    subgraph HybridTransition ["Hybrid Transition [Phase 1: 2026 - 2028]"]
         D[Account Abstraction / Smart Account] --> E[Dual-Verification Envelope]
         E --> F[Classical: Ed25519 64B]
         E --> G[Post-Quantum: ML-DSA-44 2.4KB]
@@ -140,7 +140,7 @@ graph TD
         G --> I[Off-chain Asynchronous Audit Archive]
     end
 
-    subgraph Native Quantum-Resistant [Phase 2: Post-2028]
+    subgraph NativeQuantumResistant ["Native Quantum-Resistant [Phase 2: Post-2028]"]
         J[Post-Quantum State Trees: STARKs & Hash-Based Verkle]
         K[ML-DSA Native Threshold Quorums in HSMs]
     end

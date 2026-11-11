@@ -97,7 +97,7 @@ Halka açık veya özel EVM ağlarında her düğüm tüm akıllı kontrat durum
 
 ```mermaid
 graph TD
-    subgraph Cok Tarafli Toptan Ticaret [Atomik Uc Tarafli Islem]
+    subgraph CokTarafliToptanTicaret ["Cok Tarafli Toptan Ticaret [Atomik Uc Tarafli Islem]"]
         Tx[Kok Islem: Teslimat Karsiligi Odeme]
         V1[Gorunum 1: Banka A - Saklamaci Nakit Emaneti]
         V2[Gorunum 2: Banka B - Saklamaci Tahvil Transferi]
@@ -108,7 +108,7 @@ graph TD
     V2 -->|Banka B ve Saklamaci Acik Anahtariyla Sifreli| D2[SADECE Dugum B ve Saklamaci]
     V3 -->|Tum Taraflarca Sifreli| D3[Tum Taraflar]
 
-    subgraph Canton Siralayici Alani [Sifir Bilgili Siralama]
+    subgraph CantonSiralayiciAlani ["Canton Siralayici Alani [Sifir Bilgili Siralama]"]
         Seq[Siralayici Dugum: Icerigi gormeden sifreli ozetleri siralar]
         Med[Arabulucu Dugum: Katilimci onay imzalarini toplar]
     end
@@ -130,17 +130,17 @@ Aşağıdaki şema, DMZ Sentry düğümleri arkasında yalıtılmış kurumsal 4
 
 ```mermaid
 graph TB
-    subgraph Genel / Bankalararasi DMZ Bolgesi
+    subgraph GenelBankalararasiDMZBolgesi ["Genel / Bankalararasi DMZ Bolgesi"]
         PeerExt[Harici Konsorsiyum Eşleri / Relayerlar]
         RPCClient[Core Banking API ve İstemci Girişi]
         
-        subgraph Sentry Dugum Katmani
+        subgraph SentryDugumKatmani ["Sentry Dugum Katmani"]
             SN1[Sentry Dugumu 1: P2P Proxy / mTLS]
             SN2[Sentry Dugumu 2: Hiz Sinirli RPC Gateway]
         end
     end
 
-    subgraph Yalitimli Dogrulayici Bolgesi [VLAN / Ozel VPC]
+    subgraph YalitimliDogrulayiciBolgesi ["Yalitimli Dogrulayici Bolgesi [VLAN / Ozel VPC]"]
         direction LR
         Val1[Dogrulayici 1<br/>HSM Korumali Anahtar]
         Val2[Dogrulayici 2<br/>HSM Korumali Anahtar]
@@ -155,10 +155,10 @@ graph TB
     SN1 <-->|Dahili P2P| Val2
     SN2 -->|Dahili Islem Yonlendirme| Val3
     
-    Val1 <===>|Yalitimli QBFT Oylama Agi| Val2
-    Val2 <===>|Yalitimli QBFT Oylama Agi| Val3
-    Val3 <===>|Yalitimli QBFT Oylama Agi| Val4
-    Val4 <===>|Yalitimli QBFT Oylama Agi| Val1
+    Val1 <==>|Yalitimli QBFT Oylama Agi| Val2
+    Val2 <==>|Yalitimli QBFT Oylama Agi| Val3
+    Val3 <==>|Yalitimli QBFT Oylama Agi| Val4
+    Val4 <==>|Yalitimli QBFT Oylama Agi| Val1
 ```
 
 ---

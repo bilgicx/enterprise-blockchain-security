@@ -182,22 +182,22 @@ Karantina sürecinde oracle bir yaptırım eşleşmesi bildirirse, emanet sözle
 
 ```mermaid
 graph TB
-    subgraph Kurumsal Mutabakat Girişi [Çekirdek Bankacılık]
+    subgraph KurumsalMutabakatGirii ["Kurumsal Mutabakat Girişi [Çekirdek Bankacılık]"]
         PaymentEngine[Ödeme Orkestratörü]
         TravelRuleClient[Seyahat Kuralı İstemcisi<br/>TRISA / Notabene Ağ Geçidi]
     end
 
-    subgraph Gerçek Zamanlı Tarama Servisleri [Uyum İstihbaratı]
+    subgraph GerekZamanlTaramaServisleri ["Gerçek Zamanlı Tarama Servisleri [Uyum İstihbaratı]"]
         KYTService[Chainanalysis KYT / TRM Labs API]
         SanctionsEngine[OFAC / AB Yaptırım Listesi Motoru]
     end
 
-    subgraph İşlem Yetkilendirme [Kriptografik Çekirdek]
+    subgraph lemYetkilendirme ["İşlem Yetkilendirme [Kriptografik Çekirdek]"]
         PolicyEngine[Saklama Politika Motoru]
         MPCSigner[Tier 0 MPC İmzalama Kümesi]
     end
 
-    subgraph Dağıtık Defter [Konsorsiyum Ağı]
+    subgraph DatkDefter ["Dağıtık Defter [Konsorsiyum Ağı]"]
         ComplianceEscrow[DvP Uyum Emanet Sözleşmesi]
         SettlementToken[ERC-3643 Düzenlenmiş Token]
     end

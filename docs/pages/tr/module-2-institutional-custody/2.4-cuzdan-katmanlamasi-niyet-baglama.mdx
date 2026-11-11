@@ -177,24 +177,24 @@ Aşağıdaki şema, hazine terminallerinden blokzincir takas ağına uzanan uçt
 
 ```mermaid
 graph TB
-    subgraph Kurumsal Bankacilik Cevresi
+    subgraph KurumsalBankacilikCevresi ["Kurumsal Bankacilik Cevresi"]
         Officer[Hazine Imzacisi] -->|FIDO2 USB Dokunusu| WS[Sikilastirilmis Terminal]
         WS -->|Imzali Niyet Zarfi| ESB[Core Banking ESB / API]
     end
 
-    subgraph Guvenlik Enklavi: Politika Gecidi [Tier 3 Siniri]
+    subgraph GuvenlikEnklaviPolitikaGecidi ["Guvenlik Enklavi: Politika Gecidi [Tier 3 Siniri]"]
         ESB -->|API Talimati| Gate[Niyet Dogrulama Gecidi]
         Gate -->|FIDO2 Sertifikasini Teyit Et| Registry[(Yetkili Imzaci PKI)]
         Gate -->|Kurallari Calistir| Policy[Bildirime Dayali Politika Motoru]
         Policy --> LimitDB[(Hiz ve Beyaz Liste Durumu)]
     end
 
-    subgraph Tier 0: HSM / MPC Kumesi [Ultra Guvenli Bolge]
+    subgraph Tier0HSMMPCKumesi ["Tier 0: HSM / MPC Kumesi [Ultra Guvenli Bolge]"]
         Policy -->|Onayli Yuk + Yetki Bileti| MPC[CGGMP21 MPC Imzalama Dugumleri]
         MPC --> HSM[FIPS 140-3 Donanim Anahtar Paylari]
     end
 
-    subgraph Tier 2: DMZ Relayer
+    subgraph Tier2DMZRelayer ["Tier 2: DMZ Relayer"]
         MPC -->|Birlestirilmis Imzali Islem| Relayer[P2P Islem Relayer Servisi]
         Relayer --> Ledger[Konsorsiyum Mutabakat Defteri]
     end

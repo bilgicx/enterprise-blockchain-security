@@ -66,22 +66,22 @@ Bir kurumsal banka dijital varlıkları entegre ettiğinde tehdit modelleme uzma
 
 ```mermaid
 graph TB
-    subgraph 1. Katman: Çekirdek Bankacılık Altyapısı
+    subgraph SG_1KatmanekirdekBankaclkAltyaps ["1. Katman: Çekirdek Bankacılık Altyapısı"]
         AS1[AS-1: Çekirdek Bankacılık API ve Outbox]
         AS2[AS-2: Hazine Görevlisi WebAuthn Kapısı]
     end
 
-    subgraph 2. Katman: Kurumsal Anahtar Saklama
+    subgraph SG_2KatmanKurumsalAnahtarSaklama ["2. Katman: Kurumsal Anahtar Saklama"]
         AS3[AS-3: Tier 0 MPC / HSM İmzalama Kümesi]
         AS4[AS-4: Düğüm - İmzalayıcı Vsock/mTLS Hattı]
     end
 
-    subgraph 3. Katman: Konsensüs Düğüm Mesh Ağı
+    subgraph SG_3KatmanKonsenssDmMeshA ["3. Katman: Konsensüs Düğüm Mesh Ağı"]
         AS5[AS-5: DMZ Sentry ve P2P Tel Mesh Ağı]
         AS6[AS-6: Hava Boşluklu Doğrulayıcı Çekirdeği]
     end
 
-    subgraph 4. Katman: Akıllı Sözleşme ve Piyasa Entegrasyonu
+    subgraph SG_4KatmanAkllSzlemevePiyasaEntegrasyonu ["4. Katman: Akıllı Sözleşme ve Piyasa Entegrasyonu"]
         AS7[AS-7: Zincir Üstü Takas Kasası ve Tokenlar]
         AS8[AS-8: Oracle Agregatörleri ve Köprüler]
     end
@@ -120,13 +120,13 @@ Dağıtık defterlerde kritik bir kurumsal kör nokta **Hukuk Çakışmasıdır 
 
 ```mermaid
 graph TD
-    subgraph Çok Yargılı Çakışma Düğümleri
+    subgraph okYarglakmaDmleri ["Çok Yargılı Çakışma Düğümleri"]
         NodeDE[Frankfurt Düğümü: Alman Hukuku / BaFin / MiCA]
         NodeUS[New York Düğümü: ABD Hukuku / UCC Madde 8 & 12]
         NodeUK[Londra Düğümü: İngiliz Hukuku / FMI Sandbox]
     end
 
-    subgraph Hukuki Çakışma Giderme
+    subgraph HukukiakmaGiderme ["Hukuki Çakışma Giderme"]
         PRIMA[PRIMA Yasal Kuralı<br/>İlgili Aracının Bulunduğu Yer]
         Arbitration[Konsorsiyum Ana Hizmet Sözleşmesi<br/>Münhasır Tahkim Maddesi: LCIA / SIAC]
         OnChainWrapper[Akıllı Sözleşme Hukuki Yargı Sarmalayıcısı<br/>Uygulanacak Hukuk Token Üstverisine Gömülü]
@@ -146,23 +146,23 @@ graph TD
 
 ```mermaid
 graph TB
-    subgraph Dış Saldırganlar [Güvenilmeyen Bölge]
+    subgraph DSaldrganlar ["Dış Saldırganlar [Güvenilmeyen Bölge]"]
         Hacker[Dış Siber Suç Örgütü]
         RoguePeer[Kötü Niyetli Konsorsiyum Düğümü]
         FlashAttacker[MEV / Flaş Kredi Arayıcısı]
     end
 
-    subgraph Çevre Güven Sınırı [DMZ Katmanı]
+    subgraph evreGvenSnr ["Çevre Güven Sınırı [DMZ Katmanı]"]
         Sentry[Çift Bacaklı Sentry Vekili<br/>Tehditler: DoS, Spoofing]
         APIWAF[API Geçidi ve Hacim Kısıtlayıcı<br/>Tehditler: Tampering, DoS]
     end
 
-    subgraph İç Alt Ağ Güven Sınırı [Kurumsal VPC]
+    subgraph AltAGvenSnr ["İç Alt Ağ Güven Sınırı [Kurumsal VPC]"]
         Validator[QBFT Doğrulayıcı Düğümü<br/>Tehditler: Equivocation, Slashing]
         CoreApp[Çekirdek Bankacılık Ara Katmanı<br/>Tehditler: Repudiation, Tampering]
     end
 
-    subgraph Kriptografik Çekirdek Güven Sınırı [Silikon İzolasyonu]
+    subgraph KriptografikekirdekGvenSnr ["Kriptografik Çekirdek Güven Sınırı [Silikon İzolasyonu]"]
         Signer[Web3Signer + FIPS HSM<br/>Tehditler: Anahtar Çalma, Zorlama]
     end
 

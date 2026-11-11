@@ -66,13 +66,13 @@ Kalibre Edilmiş Kurumsal DLT DREAD Metrik Tanımları (1–10 Ölçeği):
 
 ```mermaid
 graph TD
-    subgraph Kayıp Olayı Sıklığı [LEF - Yıllık Olay Sayısı]
+    subgraph KaypOlaySkl ["Kayıp Olayı Sıklığı [LEF - Yıllık Olay Sayısı]"]
         TEF[Tehdit Olayı Sıklığı<br/>Beta Dağılımı]
         VUL[Zafiyet Oranı %<br/>P(Başarı | Temas)]
         TEF & VUL --> LEF
     end
 
-    subgraph Kayıp Büyüklüğü [LM - Finansal Zarar €]
+    subgraph KaypBykl ["Kayıp Büyüklüğü [LM - Finansal Zarar €]"]
         PL[Birincil Kayıp<br/>Doğrudan Token Hırsızlığı / Slashing]
         SL[İkincil Kayıp<br/>DORA Cezaları, Hukuk, Banka Hücumu]
         PL & SL --> LM[Kayıp Büyüklüğü<br/>Lognormal Dağılım]
@@ -133,19 +133,19 @@ $$E[\text{Kazanç}] = \mathbb{P}(\text{Başarı}) \times \text{Getiri} - C_{\tex
 
 ```mermaid
 graph TB
-    subgraph Tehdit İstihbarat Girişi [Risk Modeli Girdileri]
+    subgraph TehditstihbaratGirii ["Tehdit İstihbarat Girişi [Risk Modeli Girdileri]"]
         AttackerCapabilities[Saldırgan Yetenek Matrisi<br/>Devlet Düzeyi vs. İç Tehdit]
         OnChainVolatility[Tarihsel Volatilite Akışları<br/>Chainalysis / Dune Telemetrisi]
         AssetExposures[Varlık TVL ve Kasa Bakiyeleri]
     end
 
-    subgraph FAIR-CAM Matematiksel Motor [Python Monte Carlo]
+    subgraph FAIRCAMMatematikselMotor ["FAIR-CAM Matematiksel Motor [Python Monte Carlo]"]
         LEF_Dist[BetaPert Dağılımı: LEF]
         LM_Dist[Lognormal Dağılım: Kayıp Büyüklüğü]
         Simulator[10.000 Koşuluk Monte Carlo Çekirdeği]
     end
 
-    subgraph Sermaye Karşılığı Çıktısı [Basel BCBS SCO60]
+    subgraph SermayeKarlkts ["Sermaye Karşılığı Çıktısı [Basel BCBS SCO60]"]
         ALE_Report[Yıllık Kayıp Beklentisi: 5.2M €]
         VaR_Report[%99 Riske Maruz Değer: 56.5M €]
         CapitalAllocation[1. Sütun Düzenleyici Sermaye Karşılığı]

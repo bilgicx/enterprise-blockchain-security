@@ -97,7 +97,7 @@ To achieve atomic settlement without broadcasting data to non-participating bank
 
 ```mermaid
 graph TD
-    subgraph Multi-Party Wholesale Trade [Atomic Tri-Party Transaction]
+    subgraph MultiPartyWholesaleTrade ["Multi-Party Wholesale Trade [Atomic Tri-Party Transaction]"]
         Tx[Root Transaction: Delivery vs Payment]
         V1[View 1: Bank A to Custodian - Cash Escrow]
         V2[View 2: Bank B to Custodian - Bond Transfer]
@@ -108,7 +108,7 @@ graph TD
     V2 -->|Encrypted with PubKey B & Custodian| D2[Node B & Custodian ONLY]
     V3 -->|Encrypted with All Parties| D3[All Parties]
 
-    subgraph Canton Sequencer Domain [Zero-Knowledge Ordering]
+    subgraph CantonSequencerDomain ["Canton Sequencer Domain [Zero-Knowledge Ordering]"]
         Seq[Sequencer Node: Orders encrypted hashes without inspecting payload contents]
         Med[Mediator Node: Aggregates participant commit approvals]
     end
@@ -130,17 +130,17 @@ The following diagram illustrates the institutional target architecture for an i
 
 ```mermaid
 graph TB
-    subgraph Public / Interbank DMZ Zone
+    subgraph PublicInterbankDMZZone ["Public / Interbank DMZ Zone"]
         PeerExt[External Consortium Peers / Relayers]
         RPCClient[Core Banking API & Client Ingress]
         
-        subgraph Sentry Node Layer
+        subgraph SentryNodeLayer ["Sentry Node Layer"]
             SN1[Sentry Node 1: P2P Proxy / mTLS]
             SN2[Sentry Node 2: Rate-Limited RPC Gateway]
         end
     end
 
-    subgraph Isolated Validator Network Zone [VLAN / Private VPC]
+    subgraph IsolatedValidatorNetworkZone ["Isolated Validator Network Zone [VLAN / Private VPC]"]
         direction LR
         Val1[Validator 1<br/>HSM-Anchored Key]
         Val2[Validator 2<br/>HSM-Anchored Key]
@@ -155,10 +155,10 @@ graph TB
     SN1 <-->|Internal P2P| Val2
     SN2 -->|Internal Tx Forward| Val3
     
-    Val1 <===>|Isolated QBFT Voting Mesh| Val2
-    Val2 <===>|Isolated QBFT Voting Mesh| Val3
-    Val3 <===>|Isolated QBFT Voting Mesh| Val4
-    Val4 <===>|Isolated QBFT Voting Mesh| Val1
+    Val1 <==>|Isolated QBFT Voting Mesh| Val2
+    Val2 <==>|Isolated QBFT Voting Mesh| Val3
+    Val3 <==>|Isolated QBFT Voting Mesh| Val4
+    Val4 <==>|Isolated QBFT Voting Mesh| Val1
 ```
 
 ---

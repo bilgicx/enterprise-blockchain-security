@@ -58,13 +58,13 @@ In enterprise permissioned banking networks, validators are regulated peer insti
 
 ```mermaid
 graph TD
-    subgraph Detection [Cryptographic Proof]
+    subgraph Detection ["Cryptographic Proof"]
         Val[Validator Node] -->|Sign Block H Round R Hash A| P1[Signed Commit 1]
         Val -->|Sign Block H Round R Hash B| P2[Signed Commit 2]
         P1 & P2 --> Evidence[Cryptographic Equivocation Proof]
     end
 
-    subgraph Enforcement [Three-Tier Slashing Model]
+    subgraph Enforcement ["Three-Tier Slashing Model"]
         Evidence --> L1[1. On-Chain Automated Ejection: Revoke Voting Rights]
         Evidence --> L2[2. SOC & Consortium Alert: Automated Incident Quarantine]
         Evidence --> L3[3. Legal & Regulatory Slashing: Contractual Penalty & DORA Reporting]
@@ -116,19 +116,19 @@ The following diagram illustrates an institutional validator deployment hardened
 
 ```mermaid
 graph TB
-    subgraph Public Internet & Interbank Network
+    subgraph PublicInternetInterbankNetwork ["Public Internet & Interbank Network"]
         ConsortiumPeer[External Consortium Validators]
         BGPProvider[Transit Provider with RPKI Validation]
         NTSServer[Authenticated Network Time Security - NTS]
     end
 
-    subgraph DMZ Layer [Perimeter Security]
+    subgraph DMZLayer ["DMZ Layer [Perimeter Security]"]
         ExtFW[Stateful BGP Firewall]
         SentryA[Sentry Node A<br/>mTLS Whitelist Only]
         SentryB[Sentry Node B<br/>mTLS Whitelist Only]
     end
 
-    subgraph Isolated Production Network [Air-Gapped Private VPC]
+    subgraph IsolatedProductionNetwork ["Isolated Production Network [Air-Gapped Private VPC]"]
         Validator[Institutional QBFT Validator Node<br/>SLSA Level 3 Verified Binary]
         HSM[FIPS 140-3 HSM<br/>Monotonic Counter Locked]
         PTPClock[Local Hardware Stratum-1 Clock<br/>GPS / PTP IEEE 1588]

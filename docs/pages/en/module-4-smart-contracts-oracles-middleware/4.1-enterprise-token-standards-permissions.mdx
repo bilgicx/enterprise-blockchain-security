@@ -54,13 +54,13 @@ The **ERC-3643** standard resolves monolithic limitations by decoupling token st
 
 ```mermaid
 graph TB
-    subgraph Investor Identity Layer [Off-Chain / Identity Enclave]
+    subgraph InvestorIdentityLayer ["Investor Identity Layer [Off-Chain / Identity Enclave]"]
         Investor[Investor Alice]
         ClaimIssuer[Trusted KYC Issuer<br/>e.g., Euroclear / Bank A]
         ONCHAINID[ONCHAINID Contract<br/>ERC-734 / ERC-735]
     end
 
-    subgraph Security Token Core [On-Chain Execution Layer]
+    subgraph SecurityTokenCore ["Security Token Core [On-Chain Execution Layer]"]
         Token[ERC-3643 Token Contract<br/>Balances, Mint, Burn, Freeze]
         IdentityRegistry[Identity Registry<br/>Maps Wallet Address -> ONCHAINID]
         Compliance[Modular Compliance Engine<br/>Dynamic Regulatory Rules]
@@ -172,20 +172,20 @@ The following diagram details the complete enterprise deployment pattern for an 
 
 ```mermaid
 graph TB
-    subgraph Regulatory & Identity Providers [Off-Chain Trust Layer]
+    subgraph RegulatoryIdentityProviders ["Regulatory & Identity Providers [Off-Chain Trust Layer]"]
         IssuerBank[Custodian / Issuing Bank]
         Regulator[Securities Regulator / Depository]
         KYCProvider[Authorized KYC / AML Verification Service]
     end
 
-    subgraph Identity & Registry Infrastructure [Permissioned Identity Layer]
+    subgraph IdentityRegistryInfrastructure ["Identity & Registry Infrastructure [Permissioned Identity Layer]"]
         ClaimIssuerContract[Claim Issuer Contract<br/>ERC-735 Trusted Signer Key]
         IdentityRegistry[Institutional Identity Registry<br/>Wallet-to-ONCHAINID Mapping]
         AliceONCHAINID[Alice ONCHAINID Contract<br/>ERC-734/735 Key & Claim Store]
         BobONCHAINID[Bob ONCHAINID Contract<br/>ERC-734/735 Key & Claim Store]
     end
 
-    subgraph Security Token Smart Contracts [On-Chain Token Execution]
+    subgraph SecurityTokenSmartContracts ["Security Token Smart Contracts [On-Chain Token Execution]"]
         BondToken[Institutional Bond Token<br/>ERC-3643 Implementation]
         ComplianceEngine[Modular Compliance Engine<br/>Investor Caps / Velocity Limiters]
         SanctionsModule[Sanctions Blacklist Module<br/>Automated OFAC Enforcement]

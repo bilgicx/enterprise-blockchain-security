@@ -155,19 +155,19 @@ The following diagram details the production cross-region HA/DR deployment for a
 
 ```mermaid
 graph TB
-    subgraph Primary Data Center [DC-1: Active Region Frankfurt]
+    subgraph PrimaryDataCenter ["Primary Data Center [DC-1: Active Region Frankfurt]"]
         NodePrimary[Primary Besu Validator<br/>Lease Holder]
         Web3SignerPrimary[Primary Web3Signer Daemon<br/>PostgreSQL Slashing DB]
         HSMPrimary[Thales Luna FIPS HSM<br/>Hardware Monotonic Counter]
     end
 
-    subgraph Secondary Data Center [DC-2: Standby Region Dublin]
+    subgraph SecondaryDataCenter ["Secondary Data Center [DC-2: Standby Region Dublin]"]
         NodeStandby[Standby Besu Validator<br/>Passive Standby]
         Web3SignerStandby[Standby Web3Signer Daemon<br/>Read-Replication DB]
         HSMSecondary[Standby FIPS HSM<br/>Synchronized Monotonic State]
     end
 
-    subgraph Distributed Quorum Arbiter [Consul Multi-Region Raft]
+    subgraph DistributedQuorumArbiter ["Distributed Quorum Arbiter [Consul Multi-Region Raft]"]
         ConsulLock[Consul Leader Lease<br/>TTL: 10s with Automatic Fencing]
     end
 

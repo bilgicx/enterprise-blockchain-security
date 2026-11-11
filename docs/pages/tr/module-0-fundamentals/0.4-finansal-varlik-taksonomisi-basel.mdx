@@ -113,12 +113,12 @@ Mart 2023'te Silicon Valley Bank'ın (SVB) batması, ticari banka mevduatlarıyl
 
 ```mermaid
 graph TD
-    subgraph Geleneksel Kirilgan Rezerv [SVB Bulasma Modeli]
+    subgraph GelenekselKirilganRezerv ["Geleneksel Kirilgan Rezerv [SVB Bulasma Modeli]"]
         S1[Stabil Para Ihraccisi] -->|%100 Rezerv| BankDep[Ticari Banka Mevduatlari]
         BankDep -.->|Banka Batisi & Kriz| Halt[Likidite Donmasi & $0.87 De-Peg]
     end
 
-    subgraph Kurumsal Iflas Korumali Yapi [Hedef MiCA / Basel Modeli]
+    subgraph KurumsalIflasKorumaliYapi ["Kurumsal Iflas Korumali Yapi [Hedef MiCA / Basel Modeli]"]
         S2[Regule EMT Ihraccisi] --> Trust[Iflastan Yalitimli Ozel Emanet Kumesi]
         Trust --> R1[Merkez Bankasi Ters Repo: %60]
         Trust --> R2[Kisa Vadeli Hazine Bonosu < 90 Gun: %30]
@@ -140,19 +140,19 @@ Aşağıdaki şema, sermaye piyasası regülasyonlarına ve kimlik doğrulama ge
 
 ```mermaid
 graph TB
-    subgraph Regulasyon ve Kimlik Katmani [Zincir Ici / Zincir Disi Kopru]
+    subgraph RegulasyonveKimlikKatmani ["Regulasyon ve Kimlik Katmani [Zincir Ici / Zincir Disi Kopru]"]
         KYC[Yetkili Kimlik Saglayici / KYC]
         RegAuth[Ulusal Duzenleyici Otorite]
         IDRegistry[ONCHAINID Kimlik Kayit Kontrati]
     end
 
-    subgraph Token Akilli Kontrat Mimarisi [ERC-3643 Standarti]
+    subgraph TokenAkilliKontratMimarisi ["Token Akilli Kontrat Mimarisi [ERC-3643 Standarti]"]
         Token[Kurumsal Token Kontrati<br/>Orn: Tokenize Tahvil / Mevduat]
         CompRegistry[Moduler Uyum Motoru]
         ClaimTopics[Kimlik Talepleri Kaydi<br/>Ulke, Nitelikli Yatirimci, Yaptirim]
     end
 
-    subgraph Yatirimci Dugumleri
+    subgraph YatirimciDugumleri ["Yatirimci Dugumleri"]
         BankA[Toptan Banka A<br/>Gecerli ONCHAINID]
         BankB[Toptan Banka B<br/>Gecerli ONCHAINID]
         SanctionedParty[KYC'siz / Yaptirimli Varlik]

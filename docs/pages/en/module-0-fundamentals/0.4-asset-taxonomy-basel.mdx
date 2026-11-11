@@ -113,12 +113,12 @@ The collapse of Silicon Valley Bank (SVB) in March 2023 demonstrated that stable
 
 ```mermaid
 graph TD
-    subgraph Traditional Fragile Reserve Structure [SVB Contagion Model]
+    subgraph TraditionalFragileReserveStructure ["Traditional Fragile Reserve Structure [SVB Contagion Model]"]
         S1[Stablecoin Issuer] -->|100% Reserves| BankDep[Commercial Bank Deposits]
         BankDep -.->|Bank Run & Insolvency| Halt[Liquidity Freeze & De-Peg to $0.87]
     end
 
-    subgraph Institutional Bankruptcy-Remote Structure [Target MiCA / Basel Model]
+    subgraph InstitutionalBankruptcyRemoteStructure ["Institutional Bankruptcy-Remote Structure [Target MiCA / Basel Model]"]
         S2[Regulated EMT Issuer] --> Trust[Bankruptcy-Remote Trust Vault]
         Trust --> R1[Central Bank Overnight Reverse Repo: 60%]
         Trust --> R2[Short-Term Sovereign Debt < 90 Days: 30%]
@@ -140,19 +140,19 @@ The following diagram illustrates the institutional token architecture (ERC-3643
 
 ```mermaid
 graph TB
-    subgraph Regulatory & Identity Layer [Off-Chain / On-Chain Bridge]
+    subgraph RegulatoryIdentityLayer ["Regulatory & Identity Layer [Off-Chain / On-Chain Bridge]"]
         KYC[Authorized Identity Provider / KYC]
         RegAuth[Regulator / National Competent Authority]
         IDRegistry[ONCHAINID Identity Registry Contract]
     end
 
-    subgraph Token Smart Contract Architecture [ERC-3643 Standard]
+    subgraph TokenSmartContractArchitecture ["Token Smart Contract Architecture [ERC-3643 Standard]"]
         Token[Institutional Token Contract<br/>e.g., Tokenized Bond / Deposit]
         CompRegistry[Modular Compliance Engine]
         ClaimTopics[Identity Claims Registry<br/>Country, Accredited, Sanctions]
     end
 
-    subgraph Investor Nodes
+    subgraph InvestorNodes ["Investor Nodes"]
         BankA[Wholesale Bank A<br/>Valid ONCHAINID]
         BankB[Wholesale Bank B<br/>Valid ONCHAINID]
         SanctionedParty[Non-KYC / Sanctioned Entity]

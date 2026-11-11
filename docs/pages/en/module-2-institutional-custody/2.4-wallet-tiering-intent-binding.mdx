@@ -177,24 +177,24 @@ The following diagram illustrates the complete, integrated custody architecture 
 
 ```mermaid
 graph TB
-    subgraph Corporate Banking Perimeter
+    subgraph CorporateBankingPerimeter ["Corporate Banking Perimeter"]
         Officer[Treasury Signatory] -->|FIDO2 USB Touch| WS[Hardened Workstation]
         WS -->|Signed Intent Envelope| ESB[Core Banking ESB / API]
     end
 
-    subgraph Security Enclave: Policy Gate [Tier 3 Boundary]
+    subgraph SecurityEnclavePolicyGate ["Security Enclave: Policy Gate [Tier 3 Boundary]"]
         ESB -->|API Instruction| Gate[Intent Verification Gate]
         Gate -->|Verify FIDO2 Cert| Registry[(Authorized Signer PKI)]
         Gate -->|Evaluate Rules| Policy[Declarative Policy Engine]
         Policy --> LimitDB[(Velocity & Whitelist State)]
     end
 
-    subgraph Tier 0: HSM / MPC Cluster [Ultra-Secure Zone]
+    subgraph Tier0HSMMPCCluster ["Tier 0: HSM / MPC Cluster [Ultra-Secure Zone]"]
         Policy -->|Approved Payload + Authorization Ticket| MPC[CGGMP21 MPC Signing Nodes]
         MPC --> HSM[FIPS 140-3 Hardware Key Shares]
     end
 
-    subgraph Tier 2: DMZ Relay
+    subgraph Tier2DMZRelay ["Tier 2: DMZ Relay"]
         MPC -->|Assembled Signed Tx| Relayer[P2P Transaction Relayer]
         Relayer --> Ledger[Consortium Settlement Ledger]
     end

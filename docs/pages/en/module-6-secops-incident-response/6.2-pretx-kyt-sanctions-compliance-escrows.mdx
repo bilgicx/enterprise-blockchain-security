@@ -182,22 +182,22 @@ If the compliance oracle detects a sanctions hit during the quarantine window, t
 
 ```mermaid
 graph TB
-    subgraph Enterprise Settlement Ingress [Core Banking]
+    subgraph EnterpriseSettlementIngress ["Enterprise Settlement Ingress [Core Banking]"]
         PaymentEngine[Payment Orchestrator]
         TravelRuleClient[Travel Rule Protocol Node<br/>TRISA / Notabene Gateway]
     end
 
-    subgraph Real-Time Screening Services [Compliance Intelligence]
+    subgraph RealTimeScreeningServices ["Real-Time Screening Services [Compliance Intelligence]"]
         KYTService[Chainanalysis KYT / TRM Labs API]
         SanctionsEngine[OFAC / EU Sanctions Watchlist Engine]
     end
 
-    subgraph Transaction Authorization [Cryptographic Core]
+    subgraph TransactionAuthorization ["Transaction Authorization [Cryptographic Core]"]
         PolicyEngine[Custody Policy Engine]
         MPCSigner[Tier 0 MPC Signing Cluster]
     end
 
-    subgraph Distributed Ledger [Consortium Network]
+    subgraph DistributedLedger ["Distributed Ledger [Consortium Network]"]
         ComplianceEscrow[DvP Compliance Escrow Contract]
         SettlementToken[ERC-3643 Regulated Token]
     end

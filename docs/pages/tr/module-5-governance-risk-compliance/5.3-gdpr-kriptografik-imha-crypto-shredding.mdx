@@ -56,18 +56,18 @@ Fiziksel blokları konsensüsü bozmadan yeniden yazmak imkansız olduğundan, k
 
 ```mermaid
 graph TB
-    subgraph 1. Adım: Kayıt ve Şifreleme [Müşteri Katılımı]
+    subgraph SG_1AdmKaytveifreleme ["1. Adım: Kayıt ve Şifreleme [Müşteri Katılımı]"]
         PII[Müşteri Kişisel Verisi: Pasaport, Adres, Vergi No]
         KMS[Kurumsal KMS / CloudHSM]
         SaltGen[Yüksek Entropili Tuz: 256-bit Rastgele]
     end
 
-    subgraph 2. Adım: Zincir Üstü Taahhüt [Değiştirilemez Durum]
+    subgraph SG_2AdmZincirstTaahht ["2. Adım: Zincir Üstü Taahhüt [Değiştirilemez Durum]"]
         EncryptedPayload[Şifreli Veri: AES-GCM-256<br/>Enc(PII, EphemeralKey)]
         OnChainProof[Tuzlanmış Taahhüt Hash'i<br/>SHA-256(PII || Tuz)]
     end
 
-    subgraph 3. Adım: Madde 17 Kapsamında Silme [Unutulma Hakkı]
+    subgraph SG_3AdmMadde17KapsamndaSilme ["3. Adım: Madde 17 Kapsamında Silme [Unutulma Hakkı]"]
         DeleteRequest[Müşteri GDPR Madde 17 Talebi İletir]
         HardwarePurge[KMS EphemeralKey'i Yok Eder<br/>FIPS 140-3 Donanımsal Sıfırlama]
     end
@@ -129,17 +129,17 @@ Aşağıdaki diyagram, kurumsal bir KMS kriptografik imha servisinin izinli DLT 
 
 ```mermaid
 graph TB
-    subgraph Müşteri Katılım Katmanı [Kullanıcı Girişi]
+    subgraph MteriKatlmKatman ["Müşteri Katılım Katmanı [Kullanıcı Girişi]"]
         ClientApp[Mobil/Web Müşteri Portalı]
         PrivacyAPI[GDPR Onay ve Gizlilik Ağ Geçidi]
     end
 
-    subgraph Veri Gizliliği Kasası [Zincir Dışı Güvenli Anklav]
+    subgraph VeriGizliliiKasas ["Veri Gizliliği Kasası [Zincir Dışı Güvenli Anklav]"]
         PIIVault[(Şifreli PII Veritabanı<br/>Kolon Seviyesinde Şifreli PostgreSQL)]
         HSMCluster[Thales Luna FIPS 140-3 HSM<br/>Kullanıcı Başına Geçici Anahtar Kasası]
     end
 
-    subgraph DLT Konsorsiyumu [Konsensüs Defteri]
+    subgraph DLTKonsorsiyumu ["DLT Konsorsiyumu [Konsensüs Defteri]"]
         TokenContract[ERC-3643 Token Sözleşmesi]
         CommitmentRegistry[Kimlik Taahhüt Sicili<br/>Sıfır Bilgi Hak Deposu]
     end

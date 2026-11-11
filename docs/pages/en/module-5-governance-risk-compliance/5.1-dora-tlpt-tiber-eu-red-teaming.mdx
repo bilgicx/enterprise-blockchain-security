@@ -54,21 +54,21 @@ Executing a red-team exercise on live settlement rails requires a multi-party go
 
 ```mermaid
 graph TB
-    subgraph Regulatory Oversight [Central Bank Authority]
+    subgraph RegulatoryOversight ["Regulatory Oversight [Central Bank Authority]"]
         TIBER_Lead[TIBER Cyber Team Lead<br/>National Central Bank / ECB]
     end
 
-    subgraph Institution Management [Financial Entity Control]
+    subgraph InstitutionManagement ["Institution Management [Financial Entity Control]"]
         Board[Executive Board / CRO]
         WCT[White Team Lead<br/>Trusted Insider Controller]
     end
 
-    subgraph Adversary Emulation [External Threat Actors]
+    subgraph AdversaryEmulation ["Adversary Emulation [External Threat Actors]"]
         TI[Threat Intelligence Provider<br/>Targeted TTP Dossier]
         RT[Red Team Provider<br/>Certified Ethical Attackers]
     end
 
-    subgraph Defensive Operations [Institution Defense]
+    subgraph DefensiveOperations ["Defensive Operations [Institution Defense]"]
         BT[Blue Team<br/>SOC / SecOps / IR - Uninformed]
         ConsortiumSec[Consortium Security Lead<br/>Peer Node Deconfliction]
     end
@@ -119,13 +119,13 @@ Executing live-fire exploits against real customer funds is illegal. To conduct 
 
 ```mermaid
 graph TB
-    subgraph Live Production Consortium [Mainnet Besu / Canton Cluster]
+    subgraph LiveProductionConsortium ["Live Production Consortium [Mainnet Besu / Canton Cluster]"]
         RealAccounts[Real Institutional Capital Accounts<br/>PROTECTED - ZERO TOUCH]
         ShadowAccounts[Synthetic Shadow Accounts<br/>Real Token Contracts / Segregated Balance]
         CanaryEscrow[Canary Escrow Settlement Contract<br/>Hard Capped: Max €100,000]
     end
 
-    subgraph Red Team Action Boundaries [Restricted Target Scope]
+    subgraph RedTeamActionBoundaries ["Red Team Action Boundaries [Restricted Target Scope]"]
         RedTeamAgent[Red Team Ethical Attacker]
     end
 
@@ -152,17 +152,17 @@ The following diagram illustrates the institutional architecture for automated d
 
 ```mermaid
 graph TB
-    subgraph Attack Infrastructure [Red Team Cloud]
+    subgraph AttackInfrastructure ["Attack Infrastructure [Red Team Cloud]"]
         RedC2[Red Team C2 Server]
         AttackScript[Automated Attack Payloads]
     end
 
-    subgraph Deconfliction Telemetry Gateway [White Team Monitoring]
+    subgraph DeconflictionTelemetryGateway ["Deconfliction Telemetry Gateway [White Team Monitoring]"]
         DeconflictionDB[(Deconfliction Audit Ledger<br/>Timestamp | Source IP | Target Function | Hash)]
         WhiteTeamDashboard[Real-Time Kill Switch Console]
     end
 
-    subgraph Bank Production Infrastructure [Blue Team Defenders]
+    subgraph BankProductionInfrastructure ["Bank Production Infrastructure [Blue Team Defenders]"]
         WAF[Cloud WAF & Sentry Layer]
         ValidatorNode[Production Validator Node]
         SOC[SOC SIEM Alert Console]

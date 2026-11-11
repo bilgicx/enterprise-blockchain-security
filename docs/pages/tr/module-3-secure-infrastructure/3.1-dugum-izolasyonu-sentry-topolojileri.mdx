@@ -59,30 +59,30 @@ Ethereum JSON-RPC arayüzü senkron ve yoğun hesaplama gerektiren bir yapıya s
 
 ```mermaid
 graph TB
-    subgraph Konsorsiyum Eş Ağı [Harici İletişim Hattı]
+    subgraph KonsorsiyumEA ["Konsorsiyum Eş Ağı [Harici İletişim Hattı]"]
         PeerA[Banka B Harici Eşi]
         PeerB[Banka C Harici Eşi]
         PeerC[Banka D Harici Eşi]
     end
 
-    subgraph Banka DMZ Katmanı [Çevre Savunması]
+    subgraph BankaDMZKatman ["Banka DMZ Katmanı [Çevre Savunması]"]
         direction LR
         Sentry1[Sentry Düğümü 1<br/>Genel/Konsorsiyum IP'si<br/>Hız Sınırlaması / mTLS]
         Sentry2[Sentry Düğümü 2<br/>Genel/Konsorsiyum IP'si<br/>Hız Sınırlaması / mTLS]
     end
 
-    subgraph Özel Yalıtılmış Alt Ağ [Sıfır İçe Doğru Giriş]
+    subgraph zelYaltlmAltA ["Özel Yalıtılmış Alt Ağ [Sıfır İçe Doğru Giriş]"]
         direction TB
         Validator[Dahili QBFT Doğrulayıcı<br/>Özel IP: 10.0.100.5<br/>Sıfır Genel Yönlendirme]
         Signer[Harici İmzalayıcı Daemon<br/>Web3Signer + FIPS HSM]
     end
 
     PeerA <==>|mTLS DevP2P Protokolü| Sentry1
-    PeerB <===>|mTLS DevP2P Protokolü| Sentry1
-    PeerC <===>|mTLS DevP2P Protokolü| Sentry2
+    PeerB <==>|mTLS DevP2P Protokolü| Sentry1
+    PeerC <==>|mTLS DevP2P Protokolü| Sentry2
 
-    Sentry1 <===>|Sadece Dışa Doğru Özel P2P| Validator
-    Sentry2 <===>|Sadece Dışa Doğru Özel P2P| Validator
+    Sentry1 <==>|Sadece Dışa Doğru Özel P2P| Validator
+    Sentry2 <==>|Sadece Dışa Doğru Özel P2P| Validator
     Validator <-->|Yalıtılmış mTLS gRPC| Signer
 
     classDef secure fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
@@ -161,29 +161,29 @@ Aşağıdaki şema, yalıtılmış Sentry düğümleri ve harici imzalayıcılar
 
 ```mermaid
 graph TB
-    subgraph Konsorsiyum Eş Ağı [Kamu / Transit WAN]
+    subgraph KonsorsiyumEA ["Konsorsiyum Eş Ağı [Kamu / Transit WAN]"]
         PartnerPeer1[Banka B Eş Düğümü]
         PartnerPeer2[Banka C Eş Düğümü]
     end
 
-    subgraph Banka DMZ Çevresi [VPC Giriş DMZ]
+    subgraph BankaDMZevresi ["Banka DMZ Çevresi [VPC Giriş DMZ]"]
         SentryA[Sentry Düğümü A<br/>Besu P2P Proxy]
         SentryB[Sentry Düğümü B<br/>Besu P2P Proxy]
         APIGateway[Core Banking API Gateway<br/>mTLS / Hız Sınırlama]
         RPCNode[Özel Salt Okunur RPC Düğümü]
     end
 
-    subgraph Banka Yalıtılmış Üretim VPC'si [Sıfır İçe Doğru Giriş]
+    subgraph BankaYaltlmretimVPCsi ["Banka Yalıtılmış Üretim VPC'si [Sıfır İçe Doğru Giriş]"]
         ValidatorNode[Dahili QBFT Doğrulayıcı<br/>Özel Alt Ağ / Genel IP Yok]
         Web3Signer[Web3Signer Daemon<br/>Slashing Veritabanı Korumalı]
         HSM[FIPS 140-3 Donanım Anahtar Çekirdeği]
     end
 
-    PartnerPeer1 <===>|mTLS DevP2P| SentryA
-    PartnerPeer2 <===>|mTLS DevP2P| SentryB
+    PartnerPeer1 <==>|mTLS DevP2P| SentryA
+    PartnerPeer2 <==>|mTLS DevP2P| SentryB
 
-    SentryA <===>|Dahili P2P Tünel| ValidatorNode
-    SentryB <===>|Dahili P2P Tünel| ValidatorNode
+    SentryA <==>|Dahili P2P Tünel| ValidatorNode
+    SentryB <==>|Dahili P2P Tünel| ValidatorNode
 
     APIGateway -->|Filtrelenmiş JSON-RPC| RPCNode
     RPCNode <-->|Dahili Blok Senkronizasyonu| ValidatorNode

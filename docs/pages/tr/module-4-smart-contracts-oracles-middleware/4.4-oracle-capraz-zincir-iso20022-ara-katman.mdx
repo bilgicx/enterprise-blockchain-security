@@ -36,19 +36,19 @@ Kurumsal Oracle Veri Hiyerarşisi:
 
 ```mermaid
 graph TB
-    subgraph Piyasa Verisi Alımı [Harici Oracle'lar]
+    subgraph PiyasaVerisiAlm ["Piyasa Verisi Alımı [Harici Oracle'lar]"]
         FeedA[Chainlink OCR Fiyat Akışı]
         FeedB[Pyth Network Pull Oracle]
         FeedC[Düzenlenmiş Borsa TWAP Akışı]
     end
 
-    subgraph Kurumsal Oracle Agregatörü [Akıllı Sözleşme Katmanı]
+    subgraph KurumsalOracleAgregatr ["Kurumsal Oracle Agregatörü [Akıllı Sözleşme Katmanı]"]
         Medianizer[Çok Kaynaklı Medyanlayıcı<br/>P_medyan = Medyan(P_A, P_B, P_C)]
         StalenessCheck[Eskime ve Kalp Atışı Filtresi<br/>Zaman damgası > 300s ise REDDET]
         CircuitBreaker[Volatilite Devre Kesici<br/>60s içinde Delta P > %5 ise FLAŞ DONDURMA]
     end
 
-    subgraph Mutabakat ve Kredi Çekirdeği [Tüketici Sözleşmeler]
+    subgraph MutabakatveKrediekirdei ["Mutabakat ve Kredi Çekirdeği [Tüketici Sözleşmeler]"]
         DvPContract[Kurumsal DvP Mutabakatı]
         Vault[Teminat Yönetim Kasası]
     end
@@ -123,16 +123,16 @@ Matematiksel olarak kesinlikle tek seferlik (exactly-once) teslimat sağlamak i�
 
 ```mermaid
 graph TB
-    subgraph Çekirdek Bankacılık Veritabanı [ACID İşlem Sınırı]
+    subgraph ekirdekBankaclkVeritaban ["Çekirdek Bankacılık Veritabanı [ACID İşlem Sınırı]"]
         AccountLedger[(Müşteri Vadesiz Hesap Bakiyeleri)]
         OutboxTable[(İşlemsel Outbox Tablosu<br/>IdempotencyKey | Veri | Durum)]
     end
 
-    subgraph Aktarıcı Servis [Sıkılaştırılmış Ara Katman Çalışanı]
+    subgraph AktarcServis ["Aktarıcı Servis [Sıkılaştırılmış Ara Katman Çalışanı]"]
         RelayerService[Aktarıcı Servis Motoru<br/>Tekrarsız Toplu Sorgulayıcı]
     end
 
-    subgraph Kurumsal DLT [Hyperledger Besu Kümesi]
+    subgraph KurumsalDLT ["Kurumsal DLT [Hyperledger Besu Kümesi]"]
         SmartContract[Kurumsal DvP Mutabakat Sözleşmesi<br/>Tekillik Kayıt Defteri]
     end
 
@@ -202,19 +202,19 @@ Aşağıdaki diyagram, SWIFT, Çekirdek Bankacılık ve birden fazla DLT ağın�
 
 ```mermaid
 graph TB
-    subgraph Geleneksel Bankacılık Kanalları [SWIFT / RTGS Ağı]
+    subgraph GelenekselBankaclkKanallar ["Geleneksel Bankacılık Kanalları [SWIFT / RTGS Ağı]"]
         SWIFTGateway[SWIFT Alliance Ağ Geçidi<br/>ISO 20022 Mesajlaşması]
         CoreBank[Çekirdek Bankacılık Motoru]
     end
 
-    subgraph Kurumsal Ara Katman [Sıkılaştırılmış Güvenlik Geçidi]
+    subgraph KurumsalAraKatman ["Kurumsal Ara Katman [Sıkılaştırılmış Güvenlik Geçidi]"]
         MessageParser[ISO 20022 XML Ayrıştırıcı & Normalleştirici]
         OutboxEngine[İşlemsel Outbox & Tekillik Deposu]
         OracleAggregator[Üç Kaynaklı Oracle Agregatörü]
         CCIPRelayer[Chainlink CCIP Aktarıcı & RMN İstemcisi]
     end
 
-    subgraph DLT Konsorsiyumu [Mutabakat Defteri]
+    subgraph DLTKonsorsiyumu ["DLT Konsorsiyumu [Mutabakat Defteri]"]
         DvPEscrow[Atomik DvP Takas Emaneti]
         SecurityToken[ERC-3643 Düzenlenmiş Menkul Kıymet Tokenı]
     end

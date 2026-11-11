@@ -33,14 +33,14 @@ Ancak kurumsal finansal ağlar **Çift Zarf mTLS** mimarisini zorunlu kılar:
 
 ```mermaid
 graph TD
-    subgraph Dış Zarf: Kurumsal Taşıma Katmanı [Karşılıklı TLS 1.3]
+    subgraph DZarfKurumsalTamaKatman ["Dış Zarf: Kurumsal Taşıma Katmanı [Karşılıklı TLS 1.3]"]
         CA[Kurumsal PKI / Sertifika Otoritesi]
         CertA[X.509 İstemci Sertifikası<br/>Banka A Düğümüne Tahsisli]
         CertB[X.509 Sunucu Sertifikası<br/>Banka B Sentry'sine Tahsisli]
         mTLS[Mutual TLS 1.3 Tüneli: TLS_AES_256_GCM_SHA384<br/>Statik Sertifika Sabitleme & CRL Kontrolü]
     end
 
-    subgraph İç Zarf: Blokzincir P2P Katmanı [devp2p RLPx]
+    subgraph ZarfBlokzincirP2PKatman ["İç Zarf: Blokzincir P2P Katmanı [devp2p RLPx]"]
         NodeKeyA[TPM Mühürlü NodeKey A]
         NodeKeyB[TPM Mühürlü NodeKey B]
         RLPx[RLPx Protokol El Sıkışması<br/>Geçici ECIES + AES-256-CTR Çerçeveleme]
@@ -90,7 +90,7 @@ Kurumsal RPC geçitleri dört katmanlı giriş filtrelemesi uygular:
 graph LR
     Client[Core Banking / İstemci Uygulama] -->|HTTPS İstek| WAF[WAF & Ingress Denetleyici]
     
-    subgraph API Gateway Filtreleme Motoru
+    subgraph APIGatewayFiltrelemeMotoru ["API Gateway Filtreleme Motoru"]
         WAF -->|1. JWT / mTLS Kimlik| AuthCheck[Kimlik & Yetki Kontrolü]
         AuthCheck -->|2. Metot İzin Listesi| MethodFilter[Metot Beyaz Liste Filtresi]
         MethodFilter -->|3. Hız Sınırlayıcı| RateLimit[Token Bucket Hız Sınırlayıcı]
@@ -120,12 +120,12 @@ Geleneksel SIEM sistemleri log kazıyıcılara dayanır. Buna karşılık **Geni
 
 ```mermaid
 graph TD
-    subgraph Kullanıcı Alanı (User Space)
+    subgraph KullancAlanUserSpace ["Kullanıcı Alanı (User Space)"]
         Besu[Hyperledger Besu / Düğüm Süreci<br/>PID: 4092]
         Attacker[Ele Geçirilmiş Web Uygulaması / İç Tehdit]
     end
 
-    subgraph Linux Çekirdek Alanı [eBPF Enklavı]
+    subgraph LinuxekirdekAlan ["Linux Çekirdek Alanı [eBPF Enklavı]"]
         Syscall[Çekirdek Sistem Çağrısı Arayüzü]
         KProbe1[eBPF Kancası: sys_enter_execve]
         KProbe2[eBPF Kancası: sys_enter_connect]
@@ -133,7 +133,7 @@ graph TD
         RingBuffer[Çekirdek Halka Belleği: Olay Akışı]
     end
 
-    subgraph Kurumsal SOC
+    subgraph KurumsalSOC ["Kurumsal SOC"]
         Collector[Tetragon Ajanı / Toplayıcı]
         SIEM[Kurumsal SIEM: Splunk / Sentinel]
     end
@@ -169,31 +169,31 @@ Aşağıdaki şema, sıfır güven düğüm iletişimi ve eBPF telemetri mimaris
 
 ```mermaid
 graph TB
-    subgraph Harici Konsorsiyum WAN
+    subgraph HariciKonsorsiyumWAN ["Harici Konsorsiyum WAN"]
         RemotePeer[Uzak Konsorsiyum Düğümü]
     end
 
-    subgraph DMZ Katmanı [Çevre Savunması]
+    subgraph DMZKatman ["DMZ Katmanı [Çevre Savunması]"]
         Sentry[DMZ Sentry Düğümü<br/>mTLS Girişi / devp2p Proxy]
     end
 
-    subgraph Core Banking Dahili Ağı
+    subgraph CoreBankingDahiliA ["Core Banking Dahili Ağı"]
         AppServer[Core Banking Ara Katmanı]
         APIGW[Sıkılaştırılmış API Gateway<br/>Token Bucket & Metot Filtresi]
         RPCGateway[Özel Salt Okunur RPC Düğümü]
     end
 
-    subgraph Yalıtılmış Üretim VPC'si [Tier 1 Sıfır Güven Enklavı]
+    subgraph YaltlmretimVPCsi ["Yalıtılmış Üretim VPC'si [Tier 1 Sıfır Güven Enklavı]"]
         Validator[QBFT Doğrulayıcı Düğümü<br/>TPM 2.0 Mühürlü Kimlik]
         eBPFAgent[Tetragon eBPF Çekirdek Sensörü]
     end
 
-    subgraph Kurumsal Güvenlik Operasyon Merkezi
+    subgraph KurumsalGvenlikOperasyonMerkezi ["Kurumsal Güvenlik Operasyon Merkezi"]
         SIEM[Kurumsal SIEM / SOC<br/>Splunk / Sentinel Telemetrisi]
     end
 
-    RemotePeer <===>|Çift Zarf: mTLS 1.3 + RLPx| Sentry
-    Sentry <===>|Dahili Özel mTLS| Validator
+    RemotePeer <==>|Çift Zarf: mTLS 1.3 + RLPx| Sentry
+    Sentry <==>|Dahili Özel mTLS| Validator
 
     AppServer -->|Kimlik Doğrulamalı REST| APIGW
     APIGW -->|Sadece Beyaz Listeli RPC| RPCGateway

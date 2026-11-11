@@ -74,19 +74,19 @@ In modern financial operations, compliance cannot be an annual snapshot. The tar
 
 ```mermaid
 graph TB
-    subgraph DLT Production Environment [Mainnet Nodes & Smart Contracts]
+    subgraph DLTProductionEnvironment ["DLT Production Environment [Mainnet Nodes & Smart Contracts]"]
         NodeCluster[Besu Sentry & Validator Cluster]
         TokenContracts[ERC-3643 Token Contracts]
         HSMCluster[FIPS 140-3 HSM / KMS Cluster]
     end
 
-    subgraph Continuous Compliance Engine [Automated Audit Daemon]
+    subgraph ContinuousComplianceEngine ["Continuous Compliance Engine [Automated Audit Daemon]"]
         ConfigScanner[IaC & Network Policy Scanner<br/>Terraform / OPA Gatekeeper]
         TelemetryCollector[eBPF & Syslog Ingestion]
         ComplianceRuleEngine[Unified Rule Engine<br/>ISO 27001 / NIST / CCSS Policies]
     end
 
-    subgraph Institutional Reporting [Audit & Governance]
+    subgraph InstitutionalReporting ["Institutional Reporting [Audit & Governance]"]
         AuditDashboard[Real-Time Compliance Dashboard<br/>Red/Green Control Status]
         DossierGen[Automated Regulatory Dossier Generator<br/>DORA / BaFin / SEC Submissions]
     end

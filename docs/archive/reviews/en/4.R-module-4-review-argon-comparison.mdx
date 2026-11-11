@@ -33,16 +33,16 @@ Upon evaluating Module 4 against recent high-profile institutional exploits, the
 
 ```mermaid
 graph TD
-    subgraph Gap 1: Gas Sandboxing
+    subgraph Gap1 ["Gap 1: Gas Sandboxing"]
         GAS[External Compliance Hook DoS<br/>Gas-Sandboxed Static Call Evaluation]
     end
-    subgraph Gap 2: Transient Mutex
+    subgraph Gap2 ["Gap 2: Transient Mutex"]
         MUTEX[EIP-1153 Transient Reentrancy<br/>Gas-Efficient Intra-Transaction Mutex]
     end
-    subgraph Gap 3: Time-Locked Escrow
+    subgraph Gap3 ["Gap 3: Time-Locked Escrow"]
         ESCROW[Cross-Chain Settlement Deadlock<br/>Cryptographic Time-Locked Escrow Reversion]
     end
-    subgraph Gap 4: Volatility Rate Limiting
+    subgraph Gap4 ["Gap 4: Volatility Rate Limiting"]
         RATELIM[Sudden Market Inflow Shock<br/>Volatility-Adjusted Dynamic Rate Limiting]
     end
 

@@ -127,12 +127,12 @@ Ancak doğrudan ML-DSA'ya geçiş ciddi bir ölçeklenebilirlik krizine yol aça
 
 ```mermaid
 graph TD
-    subgraph Klasik Donem [Mevcut Hedef Mimari]
+    subgraph KlasikDonem ["Klasik Donem [Mevcut Hedef Mimari]"]
         A[Islem Talimati] --> B[Ed25519 / Schnorr Imzasi 64B]
         B --> C[Durum Taahhudu: Poseidon / SHA-256]
     end
 
-    subgraph Hibrit Gecis [Faz 1: 2026 - 2028]
+    subgraph HibritGecis ["Hibrit Gecis [Faz 1: 2026 - 2028]"]
         D[Hesap Soyutlama / Smart Account] --> E[Cift Dogrulamali Zarf]
         E --> F[Klasik Bacak: Ed25519 64B]
         E --> G[Kuantum Sonrasi: ML-DSA-44 2.4KB]
@@ -140,7 +140,7 @@ graph TD
         G --> I[Zincir Disi Asenkron Denetim Arsivi]
     end
 
-    subgraph Yerel Kuantum Dayanimi [Faz 2: 2028+]
+    subgraph YerelKuantumDayanimi ["Yerel Kuantum Dayanimi [Faz 2: 2028+]"]
         J[Kuantum Dayanikli Durum Agaclari: STARKs & Hash Tabanli Verkle]
         K[HSM Iclerinde Yerel ML-DSA Esik Kümeleri]
     end

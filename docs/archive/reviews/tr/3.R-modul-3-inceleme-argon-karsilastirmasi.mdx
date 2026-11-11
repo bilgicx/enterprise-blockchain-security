@@ -33,16 +33,16 @@ Modül 3'ün gelişmiş tehdit istihbaratı ve uluslararası bankacılık gereks
 
 ```mermaid
 graph TD
-    subgraph 1. Boşluk: Bellek Güvenli Sentry
+    subgraph Bosluk1 ["1. Boşluk: Bellek Güvenli Sentry"]
         RUST[P2P Ayrıştırma Sıfır Gün Açıkları<br/>Bellek Güvenli Rust Sentry Ön Filtreleme]
     end
-    subgraph 2. Boşluk: BGP Rota Saldırıları
+    subgraph Bosluk2 ["2. Boşluk: BGP Rota Saldırıları"]
         BGP[BGP Rota Gaspı<br/>Otonom Sistem RPKI ve Rota Dalgalanma Sönümleme]
     end
-    subgraph 3. Boşluk: Çalışma Zamanı Doğrulama
+    subgraph Bosluk3 ["3. Boşluk: Çalışma Zamanı Doğrulama"]
         ATTEST[Periyodik TEE Yeniden Doğrulaması<br/>Saatlik Anklav Durum Denetimi]
     end
-    subgraph 4. Boşluk: Donanım Monoton Sayacı
+    subgraph Bosluk4 ["4. Boşluk: Donanım Monoton Sayacı"]
         MONO[HSM Monoton Sayaç Üstünlüğü<br/>Eski Blok Yüksekliklerinin Donanımda Reddi]
     end
 

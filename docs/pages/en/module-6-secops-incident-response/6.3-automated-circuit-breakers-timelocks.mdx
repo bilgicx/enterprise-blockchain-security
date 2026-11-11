@@ -87,17 +87,17 @@ Enterprise architectures enforce **Granular Asymmetric Pausing**:
 
 ```mermaid
 graph TB
-    subgraph Attack Containment Action [Surgical Circuit Breaker]
+    subgraph AttackContainmentAction ["Attack Containment Action [Surgical Circuit Breaker]"]
         OutflowSensor[Outflow Anomaly Detected] -->|Trip Breaker| PauseRegistry[Pause Registry]
     end
 
-    subgraph Restricted Functions [PAUSED - High Risk]
+    subgraph RestrictedFunctions ["Restricted Functions [PAUSED - High Risk]"]
         Withdrawals[withdraw() / redeem()]
         Borrowing[borrow() / flashLoan()]
         BridgeEgress[crossChainDispatch()]
     end
 
-    subgraph Allowed Functions [ACTIVE - Solvency Protection]
+    subgraph AllowedFunctions ["Allowed Functions [ACTIVE - Solvency Protection]"]
         Deposits[deposit() / addCollateral()]
         DebtRepay[repayDebt()]
         Liquidations[liquidatePosition()]
@@ -159,22 +159,22 @@ sequenceDiagram
 
 ```mermaid
 graph TB
-    subgraph Mempool & State Surveillance [Detection Layer]
+    subgraph MempoolStateSurveillance ["Mempool & State Surveillance [Detection Layer]"]
         MempoolWatcher[P2P Mempool Ingestion Node]
         FortaNode[Forta Decentralized Detection Agent<br/>Reentrancy & Volume Scanners]
     end
 
-    subgraph Automated Response Gateway [SOAR Dispatcher]
+    subgraph AutomatedResponseGateway ["Automated Response Gateway [SOAR Dispatcher]"]
         DefenderRelayer[OpenZeppelin Defender Sentinel<br/>Low-Privilege Sentinel Signer]
     end
 
-    subgraph On-Chain Smart Contract Core [Execution Vault]
+    subgraph OnChainSmartContractCore ["On-Chain Smart Contract Core [Execution Vault]"]
         VaultCore[Institutional Settlement Vault]
         BreakerEngine[ERC-7265 Circuit Breaker Engine<br/>Two-Tiered State Machine]
         TimelockTimer[30-Min Auto-Expiry Register]
     end
 
-    subgraph Cold Governance [Executive Authorization]
+    subgraph ColdGovernance ["Cold Governance [Executive Authorization]"]
         ColdMultiSig[3-of-5 Hardware Quorum<br/>Tier 2 Hard Pause Authority]
     end
 

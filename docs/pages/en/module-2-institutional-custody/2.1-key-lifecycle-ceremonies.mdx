@@ -153,7 +153,7 @@ The following diagram illustrates the segregation of ceremony assets and their d
 
 ```mermaid
 graph TB
-    subgraph Ceremony Clean Room [Air-Gapped & Faraday Shielded Zone]
+    subgraph CeremonyCleanRoom ["Ceremony Clean Room [Air-Gapped & Faraday Shielded Zone]"]
         TRNG[Hardware TRNG Noise Engine] --> Mixer[SP 800-90C Entropy Mixer]
         Mixer --> CoreHSM[Master Clean-State HSM]
         CoreHSM -->|Generate & Commit| VSS[Feldman VSS Engine]
@@ -165,7 +165,7 @@ graph TB
         VSS --> S5[Encrypted Share 5<br/>Smart Card + Paper]
     end
 
-    subgraph Geographically Dispersed Custody [CCSS Level 3 Vaults]
+    subgraph GeographicallyDispersedCustody ["Geographically Dispersed Custody [CCSS Level 3 Vaults]"]
         VaultA[Vault A: Zurich, Switzerland<br/>Tier-4 Safe Deposit Box]
         VaultB[Vault B: Amsterdam, Netherlands<br/>Tier-4 Safe Deposit Box]
         VaultC[Vault C: London, United Kingdom<br/>Tier-4 Safe Deposit Box]

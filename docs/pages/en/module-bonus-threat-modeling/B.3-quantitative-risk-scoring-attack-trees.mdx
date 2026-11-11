@@ -66,13 +66,13 @@ The **FAIR-CAM** framework deconstructs risk into formal mathematical probabilit
 
 ```mermaid
 graph TD
-    subgraph Loss Event Frequency [LEF - Events per Year]
+    subgraph LossEventFrequency ["Loss Event Frequency [LEF - Events per Year]"]
         TEF[Threat Event Frequency<br/>Beta Distribution]
         VUL[Vulnerability %<br/>P(Success | Contact)]
         TEF & VUL --> LEF
     end
 
-    subgraph Loss Magnitude [LM - Financial Loss in €]
+    subgraph LossMagnitude ["Loss Magnitude [LM - Financial Loss in €]"]
         PL[Primary Loss<br/>Direct Token Drain / Staking Slashing]
         SL[Secondary Loss<br/>DORA Fines, Legal, Reputational Run]
         PL & SL --> LM[Loss Magnitude<br/>Lognormal Distribution]
@@ -133,19 +133,19 @@ $$E[\text{Profit}] = \mathbb{P}(\text{Success}) \times \text{Yield} - C_{\text{a
 
 ```mermaid
 graph TB
-    subgraph Threat Intelligence Ingress [Risk Model Inputs]
+    subgraph ThreatIntelligenceIngress ["Threat Intelligence Ingress [Risk Model Inputs]"]
         AttackerCapabilities[Adversary Capability Matrix<br/>Nation-State vs. Rogue Developer]
         OnChainVolatility[Historical Volatility Feeds<br/>Chainalysis / Dune Telemetry]
         AssetExposures[Asset TVL & Escrow Balances]
     end
 
-    subgraph FAIR-CAM Mathematical Engine [Python Monte Carlo]
+    subgraph FAIRCAMMathematicalEngine ["FAIR-CAM Mathematical Engine [Python Monte Carlo]"]
         LEF_Dist[BetaPert Distribution: LEF]
         LM_Dist[Lognormal Distribution: Loss Magnitude]
         Simulator[10,000-Iteration Monte Carlo Core]
     end
 
-    subgraph Capital Reserve Output [Basel BCBS SCO60]
+    subgraph CapitalReserveOutput ["Capital Reserve Output [Basel BCBS SCO60]"]
         ALE_Report[Annualized Loss Expectancy: €5.2M]
         VaR_Report[99% Value-at-Risk: €56.5M]
         CapitalAllocation[Pillar 1 Regulatory Reserve Provisioning]

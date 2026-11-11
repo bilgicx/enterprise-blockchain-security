@@ -202,19 +202,19 @@ sequenceDiagram
 
 ```mermaid
 graph TB
-    subgraph Developer Git Flow [Source Control]
+    subgraph DeveloperGitFlow ["Developer Git Flow [Source Control]"]
         PR[Developer Pull Request<br/>Terraform / Besu Config / Solidity]
         Codeowners[CODEOWNERS Policy<br/>Mandatory Security Architect Sign-Off]
     end
 
-    subgraph CI/CD Build Pipeline [GitHub Actions / GitLab CI]
+    subgraph CICDBuildPipeline ["CI/CD Build Pipeline [GitHub Actions / GitLab CI]"]
         TMaC_Script[TMaC Engine<br/>threat_model_dlt.py]
         PyTM_Run[Generate DFD & Threat Graph]
         AssertionGate[Architecture Assertion Gates<br/>Zero Inbound to Validator / mTLS]
         FoundryGen[Export Invariant Specs<br/>Foundry / Halmos Property Tests]
     end
 
-    subgraph Target Production & Audit [Operational State]
+    subgraph TargetProductionAudit ["Target Production & Audit [Operational State]"]
         AuditDossier[DORA Article 8 Risk Dossier<br/>Cryptographically Signed Git Hash]
         DLT_Cluster[Production DLT Cluster]
         SOC_SIEM[Enterprise SOC SIEM]

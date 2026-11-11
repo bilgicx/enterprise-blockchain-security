@@ -33,16 +33,16 @@ Upon re-evaluating the completed Module 1 against real-world attacks on financia
 
 ```mermaid
 graph TD
-    subgraph Gap 1: Supply Chain
+    subgraph Gap1 ["Gap 1: Supply Chain"]
         SC[Client Software Compromise<br/>Hyperledger Besu / GoQuorum Build Pipeline]
     end
-    subgraph Gap 2: Time Synchronization
+    subgraph Gap2 ["Gap 2: Time Synchronization"]
         NTP[Cryptographic Time & NTP Poisoning<br/>Breaking BFT Round Timeouts & HTLCs]
     end
-    subgraph Gap 3: Insider Collusion
+    subgraph Gap3 ["Gap 3: Insider Collusion"]
         INS[Privileged Cloud/DevOps Admin<br/>Memory Dump of Unencrypted Enclave RAM]
     end
-    subgraph Gap 4: AI-Driven Exploitation
+    subgraph Gap4 ["Gap 4: AI-Driven Exploitation"]
         AI[Autonomous Frontier Model Fuzzing<br/>Zero-Day Discovery in Middleware Bridges]
     end
 

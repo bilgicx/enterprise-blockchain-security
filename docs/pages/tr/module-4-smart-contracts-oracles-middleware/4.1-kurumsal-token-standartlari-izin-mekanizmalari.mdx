@@ -54,13 +54,13 @@ function transfer(address to, uint256 amount) public returns (bool) {
 
 ```mermaid
 graph TB
-    subgraph Yatırımcı Kimlik Katmanı [Zincir Dışı / Kimlik Anklavı]
+    subgraph YatrmcKimlikKatman ["Yatırımcı Kimlik Katmanı [Zincir Dışı / Kimlik Anklavı]"]
         Investor[Yatırımcı Alice]
         ClaimIssuer[Yetkili KYC Sağlayıcı<br/>Örn: Euroclear / Banka A]
         ONCHAINID[ONCHAINID Sözleşmesi<br/>ERC-734 / ERC-735]
     end
 
-    subgraph Menkul Kıymet Token Çekirdeği [Zincir Üstü Yürütme Katmanı]
+    subgraph MenkulKymetTokenekirdei ["Menkul Kıymet Token Çekirdeği [Zincir Üstü Yürütme Katmanı]"]
         Token[ERC-3643 Token Sözleşmesi<br/>Bakiyeler, İhraç, Yakım, Dondurma]
         IdentityRegistry[Kimlik Kayıt Defteri<br/>Cüzdan Adresi -> ONCHAINID Eşlemesi]
         Compliance[Modüler Uyumluluk Motoru<br/>Dinamik Yasal Kurallar]
@@ -172,20 +172,20 @@ Aşağıdaki diyagram, kurumsal bir menkul kıymet tokenı ekosisteminin üretim
 
 ```mermaid
 graph TB
-    subgraph Düzenleyici ve Kimlik Sağlayıcılar [Zincir Dışı Güven Katmanı]
+    subgraph DzenleyiciveKimlikSalayclar ["Düzenleyici ve Kimlik Sağlayıcılar [Zincir Dışı Güven Katmanı]"]
         IssuerBank[İhraççı / Saklamacı Banka]
         Regulator[Sermaye Piyasası Otoritesi / Takasbank]
         KYCProvider[Yetkili KYC / AML Doğrulama Servisi]
     end
 
-    subgraph Kimlik ve Kayıt Altyapısı [İzinli Kimlik Katmanı]
+    subgraph KimlikveKaytAltyaps ["Kimlik ve Kayıt Altyapısı [İzinli Kimlik Katmanı]"]
         ClaimIssuerContract[Hak Sağlayıcı Sözleşmesi<br/>ERC-735 Güvenilir İmzalayıcı Anahtarı]
         IdentityRegistry[Kurumsal Kimlik Kayıt Defteri<br/>Cüzdan-ONCHAINID Eşleştirmesi]
         AliceONCHAINID[Alice ONCHAINID Sözleşmesi<br/>ERC-734/735 Anahtar ve Hak Kasası]
         BobONCHAINID[Bob ONCHAINID Sözleşmesi<br/>ERC-734/735 Anahtar ve Hak Kasası]
     end
 
-    subgraph Menkul Kıymet Token Akıllı Sözleşmeleri [Zincir Üstü Yürütme]
+    subgraph MenkulKymetTokenAkllSzlemeleri ["Menkul Kıymet Token Akıllı Sözleşmeleri [Zincir Üstü Yürütme]"]
         BondToken[Kurumsal Tahvil Tokenı<br/>ERC-3643 Uygulaması]
         ComplianceEngine[Modüler Uyumluluk Motoru<br/>Yatırımcı Tavanı / Hacim Kısıtları]
         SanctionsModule[Yaptırım Kara Liste Modülü<br/>Otomatik OFAC Denetimi]

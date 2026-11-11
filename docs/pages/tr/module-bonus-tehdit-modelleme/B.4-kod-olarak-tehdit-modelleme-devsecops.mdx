@@ -202,19 +202,19 @@ sequenceDiagram
 
 ```mermaid
 graph TB
-    subgraph Geliştirici Git Akışı [Kaynak Kontrolü]
+    subgraph GelitiriciGitAk ["Geliştirici Git Akışı [Kaynak Kontrolü]"]
         PR[Geliştirici Pull Request<br/>Terraform / Besu Yapılandırması / Solidity]
         Codeowners[CODEOWNERS Politikası<br/>Zorunlu Güvenlik Mimarı Onayı]
     end
 
-    subgraph CI/CD Derleme Hattı [GitHub Actions / GitLab CI]
+    subgraph CICDDerlemeHatt ["CI/CD Derleme Hattı [GitHub Actions / GitLab CI]"]
         TMaC_Script[TMaC Motoru<br/>threat_model_dlt.py]
         PyTM_Run[DFD ve Tehdit Grafı Üretimi]
         AssertionGate[Mimari Doğrulama Kapıları<br/>Doğrulayıcıya Sıfır Gelen Erişim / mTLS]
         FoundryGen[Değişmez Şartnamelerini İhraç Et<br/>Foundry / Halmos Özellik Testleri]
     end
 
-    subgraph Canlı Üretim ve Denetim [Operasyonel Durum]
+    subgraph CanlretimveDenetim ["Canlı Üretim ve Denetim [Operasyonel Durum]"]
         AuditDossier[DORA Madde 8 Risk Dosyası<br/>Kriptografik İmzalı Git Hash'i]
         DLT_Cluster[Canlı DLT Kümesi]
         SOC_SIEM[Kurumsal SOC SIEM]

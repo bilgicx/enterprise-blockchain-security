@@ -129,21 +129,21 @@ Aşağıdaki mimari, kurumsal bir bankanın EVM, Corda ve Canton defterleriyle g
 
 ```mermaid
 graph TB
-    subgraph Kurumsal Finansal Ara Katman [Çekirdek Bankacılık Entegrasyonu]
+    subgraph KurumsalFinansalAraKatman ["Kurumsal Finansal Ara Katman [Çekirdek Bankacılık Entegrasyonu]"]
         CoreBanking[Çekirdek Bankacılık Sistemi]
         SecurityGateway[Çapraz Paradigma Güvenlik Geçidi<br/>mTLS / Değişmez Doğrulama Motoru]
     end
 
-    subgraph EVM Defteri [Hyperledger Besu]
+    subgraph EVMDefteri ["EVM Defteri [Hyperledger Besu]"]
         EVMToken[ERC-3643 Token<br/>ERC-7201 Ad Alanlı Depolama<br/>Geçici Bellek Mutex Koruması]
     end
 
-    subgraph Corda Ağı [R3 Corda Defteri]
+    subgraph CordaA ["Corda Ağı [R3 Corda Defteri]"]
         CordaNode[Banka Corda Düğümü<br/>Katı Akış Doğrulaması<br/>UTXO Kilitleme Kuyruğu]
         Notary[BFT Noter Kümesi]
     end
 
-    subgraph Canton Ağı [DAML Canton Defteri]
+    subgraph CantonA ["Canton Ağı [DAML Canton Defteri]"]
         CantonParticipant[Canton Katılımcısı<br/>Rol Tabanlı İmzacı Denetimi<br/>Alt-İşlem Gizlilik Filtresi]
     end
 

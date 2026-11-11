@@ -33,16 +33,16 @@ Upon evaluating Module 3 against advanced nation-state threat models and cross-r
 
 ```mermaid
 graph TD
-    subgraph Gap 1: Memory-Safe Sentry
+    subgraph Gap1 ["Gap 1: Memory-Safe Sentry"]
         RUST[P2P Parser Zero-Days<br/>Memory-Safe Rust Sentry Pre-Filtering]
     end
-    subgraph Gap 2: BGP Route Leaks
+    subgraph Gap2 ["Gap 2: BGP Route Leaks"]
         BGP[BGP Route Hijacking<br/>Autonomous System RPKI & Route Flap Damping]
     end
-    subgraph Gap 3: Runtime Attestation
+    subgraph Gap3 ["Gap 3: Runtime Attestation"]
         ATTEST[Periodic TEE Re-Attestation<br/>Hourly Enclave State Verification]
     end
-    subgraph Gap 4: Hardware Monotonic Supremacy
+    subgraph Gap4 ["Gap 4: Hardware Monotonic Supremacy"]
         MONO[HSM Monotonic Supremacy<br/>Physical Silicon Rejection of Stale Heights]
     end
 

@@ -95,31 +95,31 @@ The following diagram represents the production target architecture for a regula
 
 ```mermaid
 graph TB
-    subgraph Tier 3: Core Banking & Management [Corporate Banking Zone]
+    subgraph Tier3CoreBankingManagement ["Tier 3: Core Banking & Management [Corporate Banking Zone]"]
         Operator[Authorized Treasury Signatories]
         CoreApp[Core Banking Payment Engine<br/>ISO 20022 pacs.008]
         IntentGate[Cryptographic Intent Binding Gate<br/>FIDO2 / WebAuthn Verification]
         SOC[Enterprise SIEM / SOC<br/>Splunk / Sentinel Telemetry]
     end
 
-    subgraph Tier 0: Root-of-Trust [Ultra-Secure Enclave]
+    subgraph Tier0RootofTrust ["Tier 0: Root-of-Trust [Ultra-Secure Enclave]"]
         PolicyEngine[Cryptographic Policy Engine<br/>Velocity Limits & Whitelists]
         HSMCluster[FIPS 140-3 Level 3 HSM Cluster<br/>secp256k1 & Ed25519 Signers]
     end
 
-    subgraph Tier 2: DMZ Ingress [Consortium Perimeter DMZ]
+    subgraph Tier2DMZIngress ["Tier 2: DMZ Ingress [Consortium Perimeter DMZ]"]
         APIGW[WAF & Rate-Limited API Gateway]
         Relayer[Transaction Relayer Service]
         SentryA[Sentry Node A<br/>mTLS Peer Proxy]
         SentryB[Sentry Node B<br/>mTLS Peer Proxy]
     end
 
-    subgraph Tier 1: Consensus Core [Confidential VM Enclave: AMD SEV-SNP]
+    subgraph Tier1ConsensusCore ["Tier 1: Consensus Core [Confidential VM Enclave: AMD SEV-SNP]"]
         Val1[QBFT Validator Node 1<br/>Encrypted RAM]
         RegObserver[Central Bank Observer Node<br/>Read-Only Audit Stream]
     end
 
-    subgraph External Consortium
+    subgraph ExternalConsortium ["External Consortium"]
         ExtValidators[Consortium Partner Banks<br/>RPKI Validated BGP Mesh]
     end
 
@@ -133,7 +133,7 @@ graph TB
     APIGW -->|7. Ingress Filtered Tx| SentryA
     SentryA -->|8. Internal P2P Forward| Val1
     
-    Val1 <===>|9. QBFT Consensus Mesh| ExtValidators
+    Val1 <==>|9. QBFT Consensus Mesh| ExtValidators
     Val1 -.->|10. Block Event Stream| RegObserver
     
     Val1 -.->|Telemetry Stream| SOC

@@ -76,21 +76,21 @@ Aşağıdaki şema, kurumsal bir DLT ödeme altyapısındaki STRIDE tehdit sın�
 
 ```mermaid
 graph TB
-    subgraph Guvensiz Harici Bolge
+    subgraph GuvensizHariciBolge ["Guvensiz Harici Bolge"]
         Attacker[Saldirgan / Kotu Niyetli Aktor]
     end
 
-    subgraph Guven Siniri 1: Cevre ve Giris [Tehditler: Spoofing, DoS]
+    subgraph GuvenSiniri1CevreveGiris ["Guven Siniri 1: Cevre ve Giris [Tehditler: Spoofing, DoS]"]
         APIGateway[Core Banking API Gateway<br/>mTLS, Hiz Sinirlamasi]
     end
 
-    subgraph Guven Siniri 2: Ara Katman ve Imzalama [Tehditler: Tampering, Elevation]
+    subgraph GuvenSiniri2AraKatmanveImzalama ["Guven Siniri 2: Ara Katman ve Imzalama [Tehditler: Tampering, Elevation]"]
         Orchestrator[Islem Orkestrasyon Servisi]
         PolicyEngine[Kriptografik Politika Motoru]
         HSMCluster[FIPS 140-3 Seviye 3 HSM Kumesi]
     end
 
-    subgraph Guven Siniri 3: Defter ve Konsensus [Tehditler: Information Disclosure, Repudiation]
+    subgraph GuvenSiniri3DefterveKonsensus ["Guven Siniri 3: Defter ve Konsensus [Tehditler: Information Disclosure, Repudiation]"]
         SentryNode[DMZ Sentry Dugumu]
         ValidatorNode[Dahili QBFT Dogrulayici Dugumu]
         SmartContract[Kurumsal Mutabakat Kontrati]

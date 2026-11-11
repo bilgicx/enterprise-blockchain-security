@@ -153,7 +153,7 @@ Aşağıdaki şema, tören çıktılarının üretilmesini ve coğrafi olarak da
 
 ```mermaid
 graph TB
-    subgraph Toren Temiz Odasi [Hava Bosluklu & Faraday Kalkanli Bolge]
+    subgraph TorenTemizOdasi ["Toren Temiz Odasi [Hava Bosluklu & Faraday Kalkanli Bolge]"]
         TRNG[Donanimsal TRNG Gurultu Motoru] --> Mixer[SP 800-90C Entropi Karistirici]
         Mixer --> CoreHSM[Kök Sifir-Durum HSM]
         CoreHSM -->|Uret ve Taahhut Et| VSS[Feldman VSS Motoru]
@@ -165,7 +165,7 @@ graph TB
         VSS --> S5[Sifreli Pay 5<br/>Akilli Kart + Metal Plaka]
     end
 
-    subgraph Cografi Olarak Dagitilmis Saklama [CCSS Seviye 3 Kasalar]
+    subgraph CografiOlarakDagitilmisSaklama ["Cografi Olarak Dagitilmis Saklama [CCSS Seviye 3 Kasalar]"]
         VaultA[Kasa A: Zurih, Isvicre<br/>Tier-4 Guvenli Kiralik Kasa]
         VaultB[Kasa B: Amsterdam, Hollanda<br/>Tier-4 Guvenli Kiralik Kasa]
         VaultC[Kasa C: Londra, Birlesik Krallik<br/>Tier-4 Guvenli Kiralik Kasa]

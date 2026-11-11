@@ -33,16 +33,16 @@ Modül 6'nın gelişmiş tehdit vektörleri ışığında incelenmesi sonucunda 
 
 ```mermaid
 graph TD
-    subgraph 1. Boşluk: Gölge Yürütme
+    subgraph Bosluk1 ["1. Boşluk: Gölge Yürütme"]
         SIM[Sıfır Gün Mempool Kaçırma<br/>İşlem Öncesi Simülasyon ve Gölge Çatallama]
     end
-    subgraph 2. Boşluk: VASP İptali
+    subgraph Bosluk2 ["2. Boşluk: VASP İptali"]
         OCSP[Ele Geçirilmiş Karşı VASP<br/>Otomatik VASP Sertifika İptali ve CRL Doğrulama]
     end
-    subgraph 3. Boşluk: Mikro-Quorum
+    subgraph Bosluk3 ["3. Boşluk: Mikro-Quorum"]
         MICRO[Gece Yarısı Quorum Gecikmesi<br/>Flaş Dondurmayı 6 Saat Uzatan Bölgesel Mikro-Quorum]
     end
-    subgraph 4. Boşluk: Formal Temizleme
+    subgraph Bosluk4 ["4. Boşluk: Formal Temizleme"]
         ERAD[Eksik Zafiyet Giderme Riski<br/>Sembolik Testlerle Matematiksel Temizleme Kanıtı]
     end
 

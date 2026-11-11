@@ -87,14 +87,14 @@ Geleneksel SIEM platformları (Splunk, Microsoft Sentinel, IBM QRadar) kurumsal 
 
 ```mermaid
 graph TD
-    subgraph Geleneksel SOC Izleme Akisi
+    subgraph GelenekselSOCIzlemeAkisi ["Geleneksel SOC Izleme Akisi"]
         A[Windows / Linux OS Loglari] --> SIEM[Kurumsal SIEM: Splunk / Sentinel]
         B[Guvenlik Duvari / WAF Loglari] --> SIEM
         C[EDR Ajan Alarmlari] --> SIEM
         D[Bulut IAM / Okta Loglari] --> SIEM
     end
 
-    subgraph DLT Gorunurluk Kor Noktasi [GELENEKSEL SOC TARAFINDAN GORULMEZ]
+    subgraph DLTGorunurlukKorNoktasi ["DLT Gorunurluk Kor Noktasi [GELENEKSEL SOC TARAFINDAN GORULMEZ]"]
         E[P2P Eş Kesfi & Gossip Anomalisi] -.-> Blind[SOC Kor Noktasi: Sifir Gorunurluk]
         F[Validator Tur Degisimi Round-Change Artisi] -.-> Blind
         G[Bekleyen Mempool Islem Sismesi] -.-> Blind
@@ -120,7 +120,7 @@ Aşağıdaki şema, güven sınırının izole bir iç bankacılık çevresinden
 
 ```mermaid
 graph TB
-    subgraph TradFi Guvenlik Duvarli Cevre
+    subgraph TradFiZone ["TradFi Guvenlik Duvarli Cevre"]
         direction TB
         ExtClient[Harici Musteri] -->|HTTPS / TLS| ExtFW[Cevre Guvenlik Duvari]
         ExtFW --> WAF[WAF / API Gateway]
@@ -129,23 +129,23 @@ graph TB
         PrivDB -.->|Rollback Yapilabilir| CoreApp
     end
 
-    subgraph Kurumsal DLT Konsorsiyum Cevresi [Ortak Altyapi]
+    subgraph DLTZone ["Kurumsal DLT Konsorsiyum Cevresi [Ortak Altyapi]"]
         direction TB
         BankANode[Banka A Dogrulayici Dugumu]
         BankBNode[Banka B Dogrulayici Dugumu]
         BankCNode[Banka C Dogrulayici Dugumu]
         RegNode[Regulator Gozlemci Dugumu]
         
-        BankANode <===>|BFT P2P Konsensus Agi| BankBNode
-        BankBNode <===>|BFT P2P Konsensus Agi| BankCNode
-        BankCNode <===>|BFT P2P Konsensus Agi| BankANode
+        BankANode <==>|BFT P2P Konsensus Agi| BankBNode
+        BankBNode <==>|BFT P2P Konsensus Agi| BankCNode
+        BankCNode <==>|BFT P2P Konsensus Agi| BankANode
         BankANode -.->|Denetim Beslemesi| RegNode
     end
     
     WAF -.->|API Koprusu| BankANode
     
     classDef boundary fill:#f9f9f9,stroke:#333,stroke-width:2px;
-    class TradFi Guvenlik Duvarli Cevre,Kurumsal DLT Konsorsiyum Cevresi boundary;
+    class TradFiZone,DLTZone boundary;
 ```
 
 ---

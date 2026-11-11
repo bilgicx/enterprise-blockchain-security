@@ -81,13 +81,13 @@ Saldırgan uygulama sunucusunu ele geçirirse, alıcı adresini kendi cüzdanın
 
 ```mermaid
 graph TD
-    subgraph Zafiyetli Kor Imzalama Hattı
+    subgraph ZafiyetliKorImzalamaHatt ["Zafiyetli Kor Imzalama Hattı"]
         App1[Ele Gecirilmis Sunucu] -->|Aliciyi Kendi Adresine Cevirir| H1[Keccak Ozeti Cikar]
         H1 -->|32 Baytlik Ozet Gonder| HSM1[HSM C_Sign ile Korune Imzalar]
         HSM1 --> Drained[Facia: 100M EUR Soyuldu]
     end
 
-    subgraph Kurumsal WYSIWYS Imzalama Hatti [Hedef Mimari]
+    subgraph KurumsalWYSIWYSImzalamaHatti ["Kurumsal WYSIWYS Imzalama Hatti [Hedef Mimari]"]
         App2[Uygulama Sunucusu] -->|Ham RLP / EIP-712 Yukunu Gonder| Enclave[Donanim Ayristirma Motoru]
         Enclave -->|1. Kontrati ve Aliciyi Coz| Pol[Donanim Ici Politika Denetleyici]
         Enclave -->|2. Beyaz Liste ve Limit Kontrolu| Pol

@@ -155,24 +155,24 @@ The Institutional DLT Crisis Simulation Protocol:
 
 ```mermaid
 graph TB
-    subgraph Detection & Telemetry [Surveillance Ingress]
+    subgraph DetectionTelemetry ["Detection & Telemetry [Surveillance Ingress]"]
         SIEMAlert[SIEM Major Incident Trigger]
         OnChainSentinel[Autonomous Mempool Sentinel]
     end
 
-    subgraph Incident Command Center [Encrypted Crisis Mesh]
+    subgraph IncidentCommandCenter ["Incident Command Center [Encrypted Crisis Mesh]"]
         IncidentCommander[Incident Commander<br/>CISO / Head of SecOps]
         LegalCounsel[Regulatory & General Counsel]
         ForensicLead[Digital Forensics & Incident Response (DFIR)]
     end
 
-    subgraph Technical Containment Actions [Execution Rails]
+    subgraph TechnicalContainmentActions ["Technical Containment Actions [Execution Rails]"]
         LiMEEngine[LiME Live Memory Dump Engine<br/>Zero-Reboot Mandate]
         CircuitBreaker[ERC-7265 Hard Pause Invocation]
         ExchangeBeacon[Exchange Blacklist Beacon Protocol]
     end
 
-    subgraph Statutory Regulatory Output [DORA Submissions]
+    subgraph StatutoryRegulatoryOutput ["Statutory Regulatory Output [DORA Submissions]"]
         DORA4H[DORA Art. 17 Initial Notice<br/>SLA: < 4 Hours]
         DORA72H[DORA Art. 17 Intermediate Report<br/>SLA: < 72 Hours]
     end

@@ -36,19 +36,19 @@ The Institutional Oracle Feed Hierarchy:
 
 ```mermaid
 graph TB
-    subgraph Market Data Ingestion [External Oracles]
+    subgraph MarketDataIngestion ["Market Data Ingestion [External Oracles]"]
         FeedA[Chainlink OCR Price Feed]
         FeedB[Pyth Network Pull Oracle]
         FeedC[Regulated Exchange TWAP Feed]
     end
 
-    subgraph Institutional Oracle Aggregator [Smart Contract Layer]
+    subgraph InstitutionalOracleAggregator ["Institutional Oracle Aggregator [Smart Contract Layer]"]
         Medianizer[Multi-Source Medianizer<br/>P_median = Median(P_A, P_B, P_C)]
         StalenessCheck[Staleness & Heartbeat Filter<br/>Reject if timestamp > 300s]
         CircuitBreaker[Volatility Circuit Breaker<br/>Delta P > 5% in 60s -> FLASH FREEZE]
     end
 
-    subgraph Settlement & Lending Core [Consumer Contracts]
+    subgraph SettlementLendingCore ["Settlement & Lending Core [Consumer Contracts]"]
         DvPContract[Institutional DvP Settlement]
         Vault[Collateral Management Vault]
     end
@@ -123,16 +123,16 @@ To achieve mathematical exactly-once delivery, architectures deploy the **Transa
 
 ```mermaid
 graph TB
-    subgraph Core Banking Database [ACID Transaction Boundary]
+    subgraph CoreBankingDatabase ["Core Banking Database [ACID Transaction Boundary]"]
         AccountLedger[(Customer Fiat Balances)]
         OutboxTable[(Transactional Outbox Table<br/>IdempotencyKey | Payload | Status)]
     end
 
-    subgraph Relayer Daemon [Hardened Middleware Worker]
+    subgraph RelayerDaemon ["Relayer Daemon [Hardened Middleware Worker]"]
         RelayerService[Relayer Service Worker<br/>Idempotent Batch Poller]
     end
 
-    subgraph Enterprise DLT [Hyperledger Besu Cluster]
+    subgraph EnterpriseDLT ["Enterprise DLT [Hyperledger Besu Cluster]"]
         SmartContract[Institutional DvP Settlement Contract<br/>Deduplication Registry]
     end
 
@@ -202,19 +202,19 @@ The following diagram illustrates an institutional banking gateway bridging SWIF
 
 ```mermaid
 graph TB
-    subgraph Traditional Banking Rails [SWIFT / RTGS Network]
+    subgraph TraditionalBankingRails ["Traditional Banking Rails [SWIFT / RTGS Network]"]
         SWIFTGateway[SWIFT Alliance Gateway<br/>ISO 20022 Messaging]
         CoreBank[Core Banking Engine]
     end
 
-    subgraph Institutional Middleware [Hardened Security Gateway]
+    subgraph InstitutionalMiddleware ["Institutional Middleware [Hardened Security Gateway]"]
         MessageParser[ISO 20022 XML Parser & Normalizer]
         OutboxEngine[Transactional Outbox & Idempotency Store]
         OracleAggregator[Tri-Source Oracle Aggregator]
         CCIPRelayer[Chainlink CCIP Relayer & RMN Client]
     end
 
-    subgraph DLT Consortium [Settlement Ledger]
+    subgraph DLTConsortium ["DLT Consortium [Settlement Ledger]"]
         DvPEscrow[Atomic DvP Settlement Escrow]
         SecurityToken[ERC-3643 Regulated Security Token]
     end

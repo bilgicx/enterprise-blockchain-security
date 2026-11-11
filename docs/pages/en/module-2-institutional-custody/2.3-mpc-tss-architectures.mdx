@@ -100,27 +100,27 @@ To satisfy **DORA Article 9 & 28** and **FIPS 140-3**, enterprise banking mandat
 
 ```mermaid
 graph TB
-    subgraph Institution A [Bank Headquarters - Data Center 1]
+    subgraph InstitutionA ["Institution A [Bank Headquarters - Data Center 1]"]
         NodeA[MPC Node 1: Coordination Service]
         HSM_A[Tier 0 FIPS 140-3 HSM<br/>Stores Share w1 in Hardware]
         NodeA <-->|PKCS#11 Secure Socket| HSM_A
     end
 
-    subgraph Institution B [Branch / Colocation - Data Center 2]
+    subgraph InstitutionB ["Institution B [Branch / Colocation - Data Center 2]"]
         NodeB[MPC Node 2: Coordination Service]
         HSM_B[Tier 0 FIPS 140-3 HSM<br/>Stores Share w2 in Hardware]
         NodeB <-->|PKCS#11 Secure Socket| HSM_B
     end
 
-    subgraph Cloud Isolation [Confidential Enclave VPC - Multi-Cloud]
+    subgraph CloudIsolation ["Cloud Isolation [Confidential Enclave VPC - Multi-Cloud]"]
         NodeC[MPC Node 3: Coordination Service]
         Conf_C[Confidential VM: AMD SEV-SNP<br/>Hardware-Encrypted RAM for Share w3]
         NodeC <--> Conf_C
     end
 
-    NodeA <===>|mTLS Encrypted P2P (Round 1: Commitment)| NodeB
-    NodeB <===>|mTLS Encrypted P2P (Round 2: Share Exchange)| NodeC
-    NodeC <===>|mTLS Encrypted P2P (Round 3: Signature Assembly)| NodeA
+    NodeA <==>|mTLS Encrypted P2P (Round 1: Commitment)| NodeB
+    NodeB <==>|mTLS Encrypted P2P (Round 2: Share Exchange)| NodeC
+    NodeC <==>|mTLS Encrypted P2P (Round 3: Signature Assembly)| NodeA
 
     NodeA -->|Emits Standard 64B ECDSA Signature| Ledger[Consortium Settlement Ledger]
 ```

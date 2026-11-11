@@ -155,19 +155,19 @@ Aşağıdaki diyagram, kurumsal bir QBFT doğrulayıcı kümesi için bölgeler 
 
 ```mermaid
 graph TB
-    subgraph Birincil Veri Merkezi [DC-1: Aktif Bölge Frankfurt]
+    subgraph BirincilVeriMerkezi ["Birincil Veri Merkezi [DC-1: Aktif Bölge Frankfurt]"]
         NodePrimary[Birincil Besu Doğrulayıcı<br/>Kiralama Sahibi]
         Web3SignerPrimary[Birincil Web3Signer Servisi<br/>PostgreSQL Slashing DB]
         HSMPrimary[Thales Luna FIPS HSM<br/>Donanımsal Monoton Sayaç]
     end
 
-    subgraph İkincil Veri Merkezi [DC-2: Yedek Bölge Dublin]
+    subgraph kincilVeriMerkezi ["İkincil Veri Merkezi [DC-2: Yedek Bölge Dublin]"]
         NodeStandby[Yedek Besu Doğrulayıcı<br/>Pasif Beklemede]
         Web3SignerStandby[Yedek Web3Signer Servisi<br/>Okuma-Replikasyon DB]
         HSMSecondary[Yedek FIPS HSM<br/>Senkron Monoton Durum]
     end
 
-    subgraph Dağıtık Konsensüs Hakemi [Consul Çok Bölgeli Raft]
+    subgraph DatkKonsenssHakemi ["Dağıtık Konsensüs Hakemi [Consul Çok Bölgeli Raft]"]
         ConsulLock[Consul Liderlik Kilidi<br/>TTL: 10s Otomatik Fencing]
     end
 

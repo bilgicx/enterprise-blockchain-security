@@ -95,31 +95,31 @@ Aşağıdaki şema, regüle bir kurumsal DLT ödeme platformunun uçtan uca üre
 
 ```mermaid
 graph TB
-    subgraph Tier 3: Core Banking ve Yonetim [Kurumsal Bankacilik Bolgesi]
+    subgraph Tier3CoreBankingveYonetim ["Tier 3: Core Banking ve Yonetim [Kurumsal Bankacilik Bolgesi]"]
         Operator[Yetkili Hazine Imzacilari]
         CoreApp[Core Banking Odeme Motoru<br/>ISO 20022 pacs.008]
         IntentGate[Kriptografik Niyet Dogrulama Gecidi<br/>FIDO2 / WebAuthn Dogrulamasi]
         SOC[Kurumsal SIEM / SOC<br/>Splunk / Sentinel Telemetrisi]
     end
 
-    subgraph Tier 0: Kok Guven Bolgesi [Ultra Guvenli Enklav]
+    subgraph Tier0KokGuvenBolgesi ["Tier 0: Kok Guven Bolgesi [Ultra Guvenli Enklav]"]
         PolicyEngine[Kriptografik Politika Motoru<br/>Hiz Limitleri ve Beyaz Listeler]
         HSMCluster[FIPS 140-3 Seviye 3 HSM Kumesi<br/>secp256k1 & Ed25519 Imzalayicilar]
     end
 
-    subgraph Tier 2: DMZ Giris Katmani [Konsorsiyum Cevre DMZ]
+    subgraph Tier2DMZGirisKatmani ["Tier 2: DMZ Giris Katmani [Konsorsiyum Cevre DMZ]"]
         APIGW[WAF ve Hiz Sinirli API Gateway]
         Relayer[Islem Relayer Servisi]
         SentryA[Sentry Dugumu A<br/>mTLS Eş Proxy]
         SentryB[Sentry Dugumu B<br/>mTLS Eş Proxy]
     end
 
-    subgraph Tier 1: Konsensus Cekirdegi [Gizli VM Enklavi: AMD SEV-SNP]
+    subgraph Tier1KonsensusCekirdegi ["Tier 1: Konsensus Cekirdegi [Gizli VM Enklavi: AMD SEV-SNP]"]
         Val1[QBFT Dogrulayici Dugum 1<br/>Donanim Sifreli RAM]
         RegObserver[Merkez Bankasi Gozlemci Dugumu<br/>Salt Okunur Denetim Akisi]
     end
 
-    subgraph Harici Konsorsiyum
+    subgraph HariciKonsorsiyum ["Harici Konsorsiyum"]
         ExtValidators[Konsorsiyum Ortak Bankalari<br/>RPKI Dogrulamali BGP Agi]
     end
 
@@ -133,7 +133,7 @@ graph TB
     APIGW -->|7. Filtrelenmis Islem| SentryA
     SentryA -->|8. Dahili P2P Iletim| Val1
     
-    Val1 <===>|9. QBFT Konsensus Agi| ExtValidators
+    Val1 <==>|9. QBFT Konsensus Agi| ExtValidators
     Val1 -.->|10. Blok Olay Akisi| RegObserver
     
     Val1 -.->|Telemetri Akisi| SOC

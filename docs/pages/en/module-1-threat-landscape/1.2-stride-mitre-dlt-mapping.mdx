@@ -76,21 +76,21 @@ The diagram below illustrates a STRIDE threat decomposition across an enterprise
 
 ```mermaid
 graph TB
-    subgraph Untrusted External Zone
+    subgraph UntrustedExternalZone ["Untrusted External Zone"]
         Attacker[Adversary / Rogue Actor]
     end
 
-    subgraph Trust Boundary 1: Perimeter & Ingress [Threats: Spoofing, DoS]
+    subgraph TrustBoundary1PerimeterIngress ["Trust Boundary 1: Perimeter & Ingress [Threats: Spoofing, DoS]"]
         APIGateway[Core Banking API Gateway<br/>mTLS, Rate-Limiting]
     end
 
-    subgraph Trust Boundary 2: Middleware & Signing [Threats: Tampering, Elevation]
+    subgraph TrustBoundary2MiddlewareSigning ["Trust Boundary 2: Middleware & Signing [Threats: Tampering, Elevation]"]
         Orchestrator[Transaction Orchestrator Service]
         PolicyEngine[Cryptographic Policy Engine]
         HSMCluster[FIPS 140-3 Level 3 HSM Cluster]
     end
 
-    subgraph Trust Boundary 3: Ledger & Consensus [Threats: Information Disclosure, Repudiation]
+    subgraph TrustBoundary3LedgerConsensus ["Trust Boundary 3: Ledger & Consensus [Threats: Information Disclosure, Repudiation]"]
         SentryNode[DMZ Sentry Node]
         ValidatorNode[Internal QBFT Validator Node]
         SmartContract[Institutional Settlement Contract]

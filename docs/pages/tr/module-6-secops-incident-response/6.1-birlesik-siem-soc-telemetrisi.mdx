@@ -130,28 +130,28 @@ Aşağıdaki diyagram, çok katmanlı blokzincir olaylarını kurumsal SIEM'e ak
 
 ```mermaid
 graph TB
-    subgraph 1. ve 2. Katman: Altyapı [Ana Makine ve Ağ Katmanı]
+    subgraph SG_1ve2KatmanAltyap ["1. ve 2. Katman: Altyapı [Ana Makine ve Ağ Katmanı]"]
         HostNodes[Doğrulayıcı ve Sentry Sunucuları]
         eBPFCollector[Tetragon eBPF Sensörü]
         PrometheusNode[Konsensüs Prometheus Dışa Aktarıcı]
     end
 
-    subgraph 3. Katman: Kriptografik Çekirdek [KMS / HSM Katmanı]
+    subgraph SG_3KatmanKriptografikekirdek ["3. Katman: Kriptografik Çekirdek [KMS / HSM Katmanı]"]
         HSM[FIPS 140-3 HSM Kümesi]
         VsockAudit[Nitro Vsock Denetim İletici]
     end
 
-    subgraph 4. Katman: Konsensüs ve Defter [Zincir Üstü Katman]
+    subgraph SG_4KatmanKonsenssveDefter ["4. Katman: Konsensüs ve Defter [Zincir Üstü Katman]"]
         BesuRPC[Besu WebSocket Durum Akışı]
         MempoolWatcher[Gerçek Zamanlı Mempool Tarayıcı]
         ABINormalizer[ABI Olay Normalizasyon Servisi]
     end
 
-    subgraph Telemetri Taşıma Veri Yolu [Kurumsal Mesajlaşma]
+    subgraph TelemetriTamaVeriYolu ["Telemetri Taşıma Veri Yolu [Kurumsal Mesajlaşma]"]
         KafkaBus[Apache Kafka / OpenTelemetry Toplayıcı]
     end
 
-    subgraph Güvenlik Operasyon Merkezi [SOC Analitik Çekirdeği]
+    subgraph GvenlikOperasyonMerkezi ["Güvenlik Operasyon Merkezi [SOC Analitik Çekirdeği]"]
         SIEM[(Kurumsal SIEM<br/>Splunk / Elastic)]
         SOAR[SOAR Motoru<br/>Otomatik Devre Kesici Tetikleyici]
     end

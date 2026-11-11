@@ -130,28 +130,28 @@ The following diagram illustrates the production telemetry pipeline streaming mu
 
 ```mermaid
 graph TB
-    subgraph Layer 1 & 2: Infrastructure [Host & Network Tier]
+    subgraph Layer12Infrastructure ["Layer 1 & 2: Infrastructure [Host & Network Tier]"]
         HostNodes[Validator & Sentry Hosts]
         eBPFCollector[Tetragon eBPF Sensor]
         PrometheusNode[Consensus Prometheus Exporter]
     end
 
-    subgraph Layer 3: Cryptographic Core [KMS / HSM Tier]
+    subgraph Layer3CryptographicCore ["Layer 3: Cryptographic Core [KMS / HSM Tier]"]
         HSM[FIPS 140-3 HSM Cluster]
         VsockAudit[Nitro Vsock Audit Shipper]
     end
 
-    subgraph Layer 4: Consensus & Ledger [On-Chain Tier]
+    subgraph Layer4ConsensusLedger ["Layer 4: Consensus & Ledger [On-Chain Tier]"]
         BesuRPC[Besu WebSocket State Feed]
         MempoolWatcher[Real-Time Mempool Scanner]
         ABINormalizer[ABI Event Normalization Daemon]
     end
 
-    subgraph Telemetry Transport [Enterprise Bus]
+    subgraph TelemetryTransport ["Telemetry Transport [Enterprise Bus]"]
         KafkaBus[Apache Kafka / OpenTelemetry Collector]
     end
 
-    subgraph Security Operations Center [SOC Analytics Core]
+    subgraph SecurityOperationsCenter ["Security Operations Center [SOC Analytics Core]"]
         SIEM[(Enterprise SIEM<br/>Splunk / Elastic)]
         SOAR[SOAR Engine<br/>Automated Circuit Breaker Dispatcher]
     end

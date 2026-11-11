@@ -66,28 +66,28 @@ The following diagram maps the comprehensive data flows and trust boundaries acr
 
 ```mermaid
 graph TB
-    subgraph TB1 [TB-1: Perimeter DMZ Edge]
+    subgraph TB1 ["TB-1: Perimeter DMZ Edge"]
         WAN[Public Internet / Consortium WAN]
         Sentry[Dual-Homed Sentry Node]
     end
 
-    subgraph TB2 [TB-2: Private Validator Subnet]
+    subgraph TB2 ["TB-2: Private Validator Subnet"]
         Validator[QBFT Validator Node<br/>Private IP / internal: true]
     end
 
-    subgraph TB3_4 [TB-3 & TB-4: Cryptographic Key Core]
+    subgraph TB3_4 ["TB-3 & TB-4: Cryptographic Key Core"]
         Signer[Web3Signer Daemon]
         HSM[FIPS 140-3 Level 3 HSM / Nitro TEE]
     end
 
-    subgraph TB5_7 [TB-5 & TB-7: Core Banking & Operator Ingress]
+    subgraph TB5_7 ["TB-5 & TB-7: Core Banking & Operator Ingress"]
         Treasury[Treasury Officer Workstation]
         CoreBank[Core Banking Engine]
         Outbox[(Transactional Outbox)]
         Relayer[Settlement Relayer]
     end
 
-    subgraph TB6_8 [TB-6 & TB-8: Smart Contract & Market Interop]
+    subgraph TB6_8 ["TB-6 & TB-8: Smart Contract & Market Interop"]
         Token[ERC-3643 Settlement Token]
         Oracle[Tri-Source Oracle Aggregator]
         Bridge[CCIP Cross-Chain Bridge Router]
@@ -149,26 +149,26 @@ The following diagram details the network microsegmentation enforcing the 8 trus
 
 ```mermaid
 graph TB
-    subgraph Zone 0: Public WAN [Untrusted External]
+    subgraph Zone0PublicWAN ["Zone 0: Public WAN [Untrusted External]"]
         ConsortiumWAN[Consortium WAN Peers]
     end
 
-    subgraph Zone 1: Perimeter DMZ [TB-1 Edge]
+    subgraph Zone1PerimeterDMZ ["Zone 1: Perimeter DMZ [TB-1 Edge]"]
         SentryDMZ[Sentry Node 1 & 2<br/>IP Whitelist / Rate Limiting]
         API_WAF[API Gateway / WAF]
     end
 
-    subgraph Zone 2: Enterprise Intranet [TB-5 & TB-7]
+    subgraph Zone2EnterpriseIntranet ["Zone 2: Enterprise Intranet [TB-5 & TB-7]"]
         CoreBankingServer[Core Banking System]
         OutboxTable[(Transactional Outbox Table)]
         FIDO2Gate[WebAuthn Validation Gate]
     end
 
-    subgraph Zone 3: Air-Gapped Consensus VPC [TB-2 Internal]
+    subgraph Zone3AirGappedConsensusVPC ["Zone 3: Air-Gapped Consensus VPC [TB-2 Internal]"]
         QBFTValidator[QBFT Validator Node<br/>Zero Public IP / internal: true]
     end
 
-    subgraph Zone 4: Cryptographic Silicon Enclave [TB-3 & TB-4]
+    subgraph Zone4CryptographicSiliconEnclave ["Zone 4: Cryptographic Silicon Enclave [TB-3 & TB-4]"]
         Web3SignerHost[Web3Signer Daemon]
         FIPS_HSM[FIPS 140-3 Level 3 HSM / Nitro TEE]
     end

@@ -100,27 +100,27 @@ MPC yazılımlarını genel bulut ortamlarında (AWS EC2 vb.) korumasız standar
 
 ```mermaid
 graph TB
-    subgraph Kurum A [Banka Genel Mudurlugu - Veri Merkezi 1]
+    subgraph KurumA ["Kurum A [Banka Genel Mudurlugu - Veri Merkezi 1]"]
         NodeA[MPC Dugumu 1: Koordinasyon Servisi]
         HSM_A[Tier 0 FIPS 140-3 HSM<br/>w1 Payini Donanimda Saklar]
         NodeA <-->|PKCS#11 Guvenli Soket| HSM_A
     end
 
-    subgraph Kurum B [Sube / Kolokasyon - Veri Merkezi 2]
+    subgraph KurumB ["Kurum B [Sube / Kolokasyon - Veri Merkezi 2]"]
         NodeB[MPC Dugumu 2: Koordinasyon Servisi]
         HSM_B[Tier 0 FIPS 140-3 HSM<br/>w2 Payini Donanimda Saklar]
         NodeB <-->|PKCS#11 Guvenli Soket| HSM_B
     end
 
-    subgraph Bulut Yalitim [Gizli Bilisim VPC - Coklu Bulut]
+    subgraph BulutYalitim ["Bulut Yalitim [Gizli Bilisim VPC - Coklu Bulut]"]
         NodeC[MPC Dugumu 3: Koordinasyon Servisi]
         Conf_C[Gizli VM: AMD SEV-SNP<br/>w3 Payi Donanim Sifreli RAM'de]
         NodeC <--> Conf_C
     end
 
-    NodeA <===>|mTLS Sifreli P2P (Tur 1: Taahhut)| NodeB
-    NodeB <===>|mTLS Sifreli P2P (Tur 2: Pay Degisimi)| NodeC
-    NodeC <===>|mTLS Sifreli P2P (Tur 3: Imza Birlestirme)| NodeA
+    NodeA <==>|mTLS Sifreli P2P (Tur 1: Taahhut)| NodeB
+    NodeB <==>|mTLS Sifreli P2P (Tur 2: Pay Degisimi)| NodeC
+    NodeC <==>|mTLS Sifreli P2P (Tur 3: Imza Birlestirme)| NodeA
 
     NodeA -->|Standart 64B ECDSA Imzasini Yayinlar| Ledger[Konsorsiyum Mutabakat Defteri]
 ```

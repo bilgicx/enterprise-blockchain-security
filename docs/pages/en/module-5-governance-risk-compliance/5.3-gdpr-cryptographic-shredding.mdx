@@ -56,18 +56,18 @@ Because physical blocks cannot be rewritten without destroying consensus, instit
 
 ```mermaid
 graph TB
-    subgraph Step 1: Ingestion & Encryption [Client Onboarding]
+    subgraph Step1IngestionEncryption ["Step 1: Ingestion & Encryption [Client Onboarding]"]
         PII[Investor PII: Passport, Address, Tax ID]
         KMS[Enterprise KMS / CloudHSM]
         SaltGen[High-Entropy Salt: 256-bit Random]
     end
 
-    subgraph Step 2: On-Chain Commitment [Immutable State]
+    subgraph Step2OnChainCommitment ["Step 2: On-Chain Commitment [Immutable State]"]
         EncryptedPayload[Ciphertext: AES-GCM-256<br/>Enc(PII, EphemeralKey)]
         OnChainProof[Salted Commitment Hash<br/>SHA-256(PII || Salt)]
     end
 
-    subgraph Step 3: Article 17 Erasure [Right to be Forgotten]
+    subgraph Step3Article17Erasure ["Step 3: Article 17 Erasure [Right to be Forgotten]"]
         DeleteRequest[Investor Submits GDPR Art. 17 Request]
         HardwarePurge[KMS Destroys EphemeralKey<br/>FIPS 140-3 Hardware Zeroization]
     end
@@ -129,17 +129,17 @@ The following diagram details the production integration of an enterprise KMS cr
 
 ```mermaid
 graph TB
-    subgraph Customer Ingress [User Onboarding]
+    subgraph CustomerIngress ["Customer Ingress [User Onboarding]"]
         ClientApp[Client Web/Mobile Portal]
         PrivacyAPI[GDPR Consent & Privacy Gateway]
     end
 
-    subgraph Data Privacy Vault [Off-Chain Secure Enclave]
+    subgraph DataPrivacyVault ["Data Privacy Vault [Off-Chain Secure Enclave]"]
         PIIVault[(Encrypted PII Database<br/>PostgreSQL with Column-Level Encryption)]
         HSMCluster[Thales Luna FIPS 140-3 HSM<br/>Per-User Ephemeral Key Store]
     end
 
-    subgraph DLT Consortium [Consensus Ledger]
+    subgraph DLTConsortium ["DLT Consortium [Consensus Ledger]"]
         TokenContract[ERC-3643 Token Contract]
         CommitmentRegistry[Identity Commitment Registry<br/>Zero-Knowledge Claim Store]
     end

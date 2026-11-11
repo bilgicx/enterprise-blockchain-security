@@ -87,17 +87,17 @@ Kurumsal mimariler **Cerrahi Asimetrik Duraklatma** uygular:
 
 ```mermaid
 graph TB
-    subgraph Saldırı Sınırlandırma Eylemi [Cerrahi Devre Kesici]
+    subgraph SaldrSnrlandrmaEylemi ["Saldırı Sınırlandırma Eylemi [Cerrahi Devre Kesici]"]
         OutflowSensor[Çıkış Anomalisi Yakalandı] -->|Devreyi Kes| PauseRegistry[Duraklatma Sicili]
     end
 
-    subgraph Kısıtlanan Fonksiyonlar [KİLİTLİ - Yüksek Risk]
+    subgraph KstlananFonksiyonlar ["Kısıtlanan Fonksiyonlar [KİLİTLİ - Yüksek Risk]"]
         Withdrawals[withdraw() / Varlık Çekimi]
         Borrowing[borrow() / Flaş Kredi]
         BridgeEgress[crossChainDispatch() / Köprü Çıkışı]
     end
 
-    subgraph Açık Kalan Fonksiyonlar [AKTİF - Ödeme Gücü Koruması]
+    subgraph AkKalanFonksiyonlar ["Açık Kalan Fonksiyonlar [AKTİF - Ödeme Gücü Koruması]"]
         Deposits[deposit() / Teminat Yatırma]
         DebtRepay[repayDebt() / Borç Kapama]
         Liquidations[liquidatePosition() / Tasfiye]
@@ -159,22 +159,22 @@ sequenceDiagram
 
 ```mermaid
 graph TB
-    subgraph Mempool ve Durum Gözetimi [Tespit Katmanı]
+    subgraph MempoolveDurumGzetimi ["Mempool ve Durum Gözetimi [Tespit Katmanı]"]
         MempoolWatcher[P2P Mempool Dinleme Düğümü]
         FortaNode[Forta Merkeziyetsiz Tespit Ajanı<br/>Reentrancy ve Hacim Tarayıcı]
     end
 
-    subgraph Otomasyonlu Müdahale Ağ Geçidi [SOAR Tetikleyici]
+    subgraph OtomasyonluMdahaleAGeidi ["Otomasyonlu Müdahale Ağ Geçidi [SOAR Tetikleyici]"]
         DefenderRelayer[OpenZeppelin Defender Nöbetçisi<br/>Düşük Yetkili Nöbetçi İmzacı]
     end
 
-    subgraph Zincir Üstü Akıllı Sözleşme Çekirdeği [Yürütme Kasası]
+    subgraph ZincirstAkllSzlemeekirdei ["Zincir Üstü Akıllı Sözleşme Çekirdeği [Yürütme Kasası]"]
         VaultCore[Kurumsal Mutabakat Kasası]
         BreakerEngine[ERC-7265 Devre Kesici Motoru<br/>İki Kademeli Durum Makinesi]
         TimelockTimer[30 Dakikalık Otomatik Kapanma Sayacı]
     end
 
-    subgraph Soğuk Yönetişim [İdari Yetkilendirme]
+    subgraph SoukYnetiim ["Soğuk Yönetişim [İdari Yetkilendirme]"]
         ColdMultiSig[3-of-5 Donanım Quorum'u<br/>2. Kademe Sert Duraklatma Yetkilisi]
     end
 
