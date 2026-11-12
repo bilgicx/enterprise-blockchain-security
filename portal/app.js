@@ -559,48 +559,9 @@
     bodyEl.innerHTML = `
       <p style="font-size: 15px; margin-bottom: 28px;">${t.hubSubtitle}</p>
 
-      <h2 style="margin-top: 10px;">1. ${isTr ? 'Temel Platform ve Denetim Özellikleri' : 'Core Platform & Audit Capabilities'}</h2>
+      <h2 style="margin-top: 10px;">1. ${isTr ? 'Temel Eğitim Platformu ve Denetim Araçları' : 'Core Training Platform & Audit Tools'}</h2>
       <div class="hub-grid">
-        <!-- CISO Dashboard Card -->
-        <div class="hub-card" style="border: 2px solid var(--accent-emerald);" onclick="window.location.hash='#/${currentLang}/dashboard'">
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span class="hub-card-icon" style="margin:0;">📊</span>
-              <span class="lab-status-pill">${isTr ? 'Canlı Pano' : 'Live Dashboard'}</span>
-            </div>
-            <div class="hub-card-title" style="color: var(--accent-emerald);">${isTr ? 'CISO & Yönetim Kurulu Denetim Panosu' : 'Executive CISO & Board Audit Dashboard'}</div>
-            <div class="hub-card-desc">
-              ${isTr
-                ? '206 mimari kontrolün DORA, MiCA, Basel, CCSS ve Türkiye Ulusal Eki bazında canlı uyum takibi, boşluk analizi ve resmi denetçi raporu (PDF/JSON).'
-                : 'Real-time compliance tracking across 206 controls for EU DORA, MiCA, Basel, CCSS, and Türkiye National Annex with gap analysis and board-ready export.'}
-            </div>
-          </div>
-          <div class="hub-card-footer" style="color: var(--accent-emerald);">
-            <span>${isTr ? 'Denetim Panosunu Aç' : 'Open Audit Dashboard'}</span>
-            <span>&rarr;</span>
-          </div>
-        </div>
-
-        <!-- Certification Exam Card -->
-        <div class="hub-card" style="border: 2px solid var(--accent-cyan);" onclick="window.location.hash='#/${currentLang}/exam'">
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span class="hub-card-icon" style="margin:0;">🎓</span>
-              <span class="lab-status-pill" style="color:var(--accent-cyan); border-color:var(--accent-cyan);">${isTr ? 'Sertifikasyon' : 'Certification'}</span>
-            </div>
-            <div class="hub-card-title" style="color: var(--accent-cyan);">${isTr ? 'Güvenlik Mimarı Sertifikasyon Sınavı' : 'Security Architect Certification Exam'}</div>
-            <div class="hub-card-desc">
-              ${isTr
-                ? '8 modülü kapsayan senaryo tabanlı kurumsal kriz ve mimari karar analizi sınavı. Geçer not (%75) alındığında resmi başarı sertifikası üretilir.'
-                : 'Scenario-based architectural crisis assessment covering all 8 modules. Score 75% or higher to earn the official Certificate of Competence.'}
-            </div>
-          </div>
-          <div class="hub-card-footer" style="color: var(--accent-cyan);">
-            <span>${isTr ? 'Sınava Başla' : 'Start Exam'}</span>
-            <span>&rarr;</span>
-          </div>
-        </div>
-
+        <!-- 1. Training Curriculum Card -->
         <div class="hub-card" onclick="window.location.hash='#/${currentLang}/unit/0.1'">
           <div>
             <div class="hub-card-icon">📚</div>
@@ -617,6 +578,7 @@
           </div>
         </div>
 
+        <!-- 2. Hands-On Verification Labs Card -->
         <div class="hub-card" onclick="window.location.hash='#/${currentLang}/labs/lab-00-dvp-atomic-settlement'">
           <div>
             <div class="hub-card-icon">🧪</div>
@@ -629,6 +591,46 @@
           </div>
           <div class="hub-card-footer">
             <span>${isTr ? 'Laboratuvarları İncele' : 'Explore Companion Labs'}</span>
+            <span>&rarr;</span>
+          </div>
+        </div>
+
+        <!-- 3. Certification Exam Card -->
+        <div class="hub-card" style="border: 2px solid var(--accent-cyan);" onclick="window.location.hash='#/${currentLang}/exam'">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="hub-card-icon" style="margin:0;">🎓</span>
+              <span class="lab-status-pill" style="color:var(--accent-cyan); border-color:var(--accent-cyan);">${isTr ? 'Sertifikasyon' : 'Certification'}</span>
+            </div>
+            <div class="hub-card-title" style="color: var(--accent-cyan);">${isTr ? 'Sınav & Değerlendirme Merkezi' : 'Assessment & Certification Exam Center'}</div>
+            <div class="hub-card-desc">
+              ${isTr
+                ? '8 modül sonu bitirme sınavı ve tüm müfredatı kapsayan senaryo tabanlı Nihai Sertifikasyon Sınavı. Geçer not (%75) alındığında resmi başarı sertifikası üretilir.'
+                : '8 Module End Exams and the Final Scenario-Based Certification Exam. Score 75% or higher to earn the official Certificate of Competence.'}
+            </div>
+          </div>
+          <div class="hub-card-footer" style="color: var(--accent-cyan);">
+            <span>${isTr ? 'Sınav Merkezini Aç' : 'Open Exam Center'}</span>
+            <span>&rarr;</span>
+          </div>
+        </div>
+
+        <!-- 4. CISO Dashboard Card -->
+        <div class="hub-card" style="border: 2px solid var(--accent-emerald);" onclick="window.location.hash='#/${currentLang}/dashboard'">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="hub-card-icon" style="margin:0;">📊</span>
+              <span class="lab-status-pill">${isTr ? 'Canlı Pano' : 'Live Dashboard'}</span>
+            </div>
+            <div class="hub-card-title" style="color: var(--accent-emerald);">${isTr ? 'CISO & Yönetim Kurulu Denetim Panosu' : 'Executive CISO & Board Audit Dashboard'}</div>
+            <div class="hub-card-desc">
+              ${isTr
+                ? '206 mimari kontrolün DORA, MiCA, Basel, CCSS ve Türkiye Ulusal Eki bazında canlı uyum takibi, boşluk analizi ve resmi denetçi raporu (PDF/JSON).'
+                : 'Real-time compliance tracking across 206 controls for EU DORA, MiCA, Basel, CCSS, and Türkiye National Annex with gap analysis and board-ready export.'}
+            </div>
+          </div>
+          <div class="hub-card-footer" style="color: var(--accent-emerald);">
+            <span>${isTr ? 'Denetim Panosunu Aç' : 'Open Audit Dashboard'}</span>
             <span>&rarr;</span>
           </div>
         </div>
