@@ -1623,11 +1623,77 @@
         html += renderUnitKnowledgeCheckHtml(currentRoute.id);
       }
       bodyEl.innerHTML = html;
+      if (currentRoute.section === "executive" && currentRoute.id === "EXECUTIVE_BRIEFING") {
+        formatExecutiveBriefingSlides(bodyEl);
+      }
     }
 
+    renderMermaidDiagrams();
     renderTOC(contentObj.toc || []);
     renderSidebar();
     document.getElementById("portal-content-pane").scrollTop = 0;
+  }
+
+  function formatExecutiveBriefingSlides(container) {
+    const children = Array.from(container.children);
+    const fragment = document.createDocumentFragment();
+    let currentSlideCard = null;
+
+    children.forEach(el => {
+      const isSlideHeading = el.tagName === "H2" && /^(Slayt|Slide)\s+\d+/i.test(el.textContent.trim());
+      if (isSlideHeading) {
+        currentSlideCard = document.createElement("div");
+        currentSlideCard.className = "executive-slide-card";
+        const match = el.textContent.trim().match(/^(Slayt|Slide)\s+\d+/i);
+        const badge = document.createElement("span");
+        badge.className = "executive-slide-badge";
+        badge.textContent = match ? match[0].toUpperCase() : "SLIDE";
+        currentSlideCard.appendChild(badge);
+        currentSlideCard.appendChild(el);
+        fragment.appendChild(currentSlideCard);
+      } else if (el.tagName === "HR" && currentSlideCard) {
+        // Skip <hr> dividers inside slide sequence
+      } else if (currentSlideCard) {
+        currentSlideCard.appendChild(el);
+      } else {
+        fragment.appendChild(el);
+      }
+    });
+
+    container.innerHTML = "";
+    container.appendChild(fragment);
+  }
+
+  async function renderMermaidDiagrams() {
+    if (typeof window.mermaid === "undefined") return;
+    const isDark = !document.body.classList.contains("theme-light");
+    try {
+      window.mermaid.initialize({
+        startOnLoad: false,
+        theme: isDark ? "dark" : "default",
+        securityLevel: "loose",
+        flowchart: { useMaxWidth: true, htmlLabels: true }
+      });
+    } catch (e) {}
+
+    const renderEls = document.querySelectorAll(".mermaid-visual-render");
+    for (let i = 0; i < renderEls.length; i++) {
+      const el = renderEls[i];
+      const idx = el.id.replace("mermaid-render-", "");
+      const srcEl = document.getElementById(`mermaid-src-${idx}`);
+      if (!srcEl) continue;
+      const code = srcEl.textContent.trim();
+      if (!code) continue;
+      try {
+        const uid = `mmd_${idx}_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+        const res = await window.mermaid.render(uid, code);
+        if (res && res.svg) {
+          el.innerHTML = res.svg;
+        }
+      } catch (err) {
+        // Keep clean code fallback if Mermaid syntax fails
+      }
+    }
   }
 
   function renderTOC(toc) {
@@ -1921,6 +1987,7 @@
     const isLight = document.body.classList.toggle("theme-light");
     document.getElementById("theme-icon").innerText = isLight ? "☀️" : "🌙";
     localStorage.setItem("portal_theme", isLight ? "light" : "dark");
+    renderMermaidDiagrams();
   };
 
   window.toggleModuleMenu = function (el) {
