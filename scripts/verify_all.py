@@ -10,6 +10,7 @@ Executes:
 import os
 import re
 import sys
+import json
 import subprocess
 from collections import Counter
 
@@ -213,7 +214,7 @@ def run_all_lab_suites():
 
 
 def verify_portal_build():
-    print("\n[STAGE 4/4] Verifying Zero-Dependency Web Portal Data Compiler...")
+    print("\n[STAGE 4/5] Verifying Zero-Dependency Web Portal Data Compiler...")
     portal_builder = os.path.join(REPO_ROOT, "portal", "build_portal.py")
     assert os.path.exists(portal_builder), f"Portal builder missing: {portal_builder}"
     res = subprocess.run([sys.executable, portal_builder], cwd=REPO_ROOT, capture_output=True, text=True)
@@ -229,6 +230,87 @@ def verify_portal_build():
     print(f" -> Web Portal Compiler: SUCCESS (Compiled {size_kb} KB structured knowledge graph).")
 
 
+def verify_portal_ui_and_svg_engine():
+    print("\n[STAGE 5/5] Auditing Web Portal Assets, Assessment Data & Live SVG Rendering...")
+    portal_dir = os.path.join(REPO_ROOT, "portal")
+    index_path = os.path.join(portal_dir, "index.html")
+    with open(index_path, "r", encoding="utf-8") as f:
+        index_html = f.read()
+
+    local_assets = re.findall(r'(?:src|href)="([^"]+\.(?:js|css))"', index_html)
+    for asset in local_assets:
+        if asset.startswith(("http://", "https://")):
+            continue
+        asset_path = os.path.join(portal_dir, asset)
+        assert os.path.exists(asset_path), f"Missing local portal asset referenced in index.html: {asset}"
+
+    assert index_html.find('src="mermaid_svg_engine.js"') < index_html.find('src="app.js"'), \
+        "mermaid_svg_engine.js must be loaded before app.js in index.html"
+
+    data_path = os.path.join(portal_dir, "portal_data.js")
+    with open(data_path, "r", encoding="utf-8") as f:
+        raw_js = f.read()
+    json_str = raw_js.replace("window.PORTAL_DATA = ", "", 1).rstrip(";\n ")
+    portal_data = json.loads(json_str)
+
+    uq = portal_data.get("unit_quizzes", {})
+    me = portal_data.get("module_exams", {})
+    assert len(uq) == 32, f"Expected 32 unit quizzes, found {len(uq)}"
+    assert sum(len(v) for v in uq.values()) == 64, "Expected 64 in-unit questions"
+    assert len(me) == 8, f"Expected 8 module end exams, found {len(me)}"
+    assert sum(len(v.get("questions", [])) for v in me.values()) == 32, "Expected 32 module exam questions"
+
+    jsc_bin = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc"
+    if os.path.exists(jsc_bin):
+        test_harness_js = os.path.join(portal_dir, "_jsc_verify_tmp.js")
+        try:
+            harness_code = """
+var window = {};
+load("portal/mermaid_svg_engine.js");
+load("portal/portal_data.js");
+var tested = 0;
+var failed = 0;
+function scanObj(o) {
+  if (!o) return;
+  if (typeof o === "object") {
+    if (typeof o.content === "string") {
+      var re = /```mermaid\\n([\\s\\S]*?)```/g;
+      var m;
+      while ((m = re.exec(o.content)) !== null) {
+        tested++;
+        var svg = window.renderBuiltInMermaidSvg(m[1], true);
+        if (!svg || svg.indexOf("<svg") !== 0 || svg.indexOf("</svg>") === -1) {
+          failed++;
+        }
+      }
+    }
+    for (var k in o) {
+      if (Object.prototype.hasOwnProperty.call(o, k)) scanObj(o[k]);
+    }
+  }
+}
+scanObj(window.PORTAL_DATA);
+print("JSC_SVG_TEST:" + tested + ":" + failed);
+"""
+            with open(test_harness_js, "w", encoding="utf-8") as tf:
+                tf.write(harness_code)
+            res = subprocess.run([jsc_bin, test_harness_js], cwd=REPO_ROOT, capture_output=True, text=True)
+            if res.returncode != 0 or "JSC_SVG_TEST:" not in res.stdout:
+                raise RuntimeError(f"JavaScriptCore SVG engine test failed:\n{res.stdout}\n{res.stderr}")
+            line = [l for l in res.stdout.splitlines() if "JSC_SVG_TEST:" in l][0]
+            _, tested_cnt, failed_cnt = line.split(":")
+            assert int(tested_cnt) > 100, f"Unexpectedly low diagram count tested in JSC: {tested_cnt}"
+            assert int(failed_cnt) == 0, f"{failed_cnt} Mermaid diagrams failed built-in SVG rendering!"
+            print(f" -> JS Runtime SVG Engine (JSC): SUCCESS ({tested_cnt}/{tested_cnt} diagrams rendered valid <svg> output).")
+        finally:
+            if os.path.exists(test_harness_js):
+                os.remove(test_harness_js)
+    else:
+        print(" -> JS Runtime SVG Engine: SKIPPED (jsc not available on host).")
+
+    print(" -> Assessment & Portal Assets: SUCCESS (32 unit quizzes, 8 module exams, all local assets verified).")
+
+
 def main():
     print("======================================================================")
     print("ENTERPRISE BLOCKCHAIN SECURITY: MASTER QA & VERIFICATION SUITE")
@@ -237,6 +319,7 @@ def main():
     verify_dual_language_parity()
     run_all_lab_suites()
     verify_portal_build()
+    verify_portal_ui_and_svg_engine()
     print("======================================================================")
     print("ALL REPOSITORY QUALITY GATES, 42/42 LAB TESTS & WEB PORTAL PASSED")
     print("======================================================================")
