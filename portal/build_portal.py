@@ -17,6 +17,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORTAL_DIR = os.path.join(REPO_ROOT, "portal")
 sys.path.insert(0, PORTAL_DIR)
 from quiz_data import UNIT_QUIZZES, MODULE_EXAMS
+from glossary_data import GLOSSARY_TERMS
 
 LAB_METADATA = {
     "lab-00-dvp-atomic-settlement": {
@@ -345,7 +346,8 @@ def build():
         },
         "labs": compile_labs(),
         "unit_quizzes": UNIT_QUIZZES,
-        "module_exams": MODULE_EXAMS
+        "module_exams": MODULE_EXAMS,
+        "glossary": GLOSSARY_TERMS
     }
 
     out_file = os.path.join(PORTAL_DIR, "portal_data.js")

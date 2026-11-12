@@ -70,6 +70,7 @@
       signAllBtn: "✅ Tümünü Onayla (Simülasyon)",
       moduleProgressTitle: "Modül Bazlı Hazırlık Durumu",
       navExam: "🎓 Sınav & Değerlendirme Merkezi",
+      navGlossary: "📖 Kısaltmalar & Sözlük",
       navExecutive: "👔 Yönetici Paketi & Karar Ağaçları",
       unitQuizTitle: "🎯 Ünite Değerlendirme Soruları (Knowledge Check)",
       unitQuizSubtitle: "Bu ünitedeki temel mimari kararları ve regülasyon kontrollerini anında test edin.",
@@ -87,6 +88,7 @@
       navHub: "🧭 Feature Hub (Main Menu)",
       navDashboard: "📊 CISO Audit & Regulatory Dashboard",
       navExam: "🎓 Assessment & Exam Center",
+      navGlossary: "📖 Acronyms & Glossary",
       navExecutive: "👔 Executive Suite & Decision Trees",
       unitQuizTitle: "🎯 Unit Knowledge Check",
       unitQuizSubtitle: "Instantly test your grasp of this unit's core architectural and regulatory controls.",
@@ -282,6 +284,8 @@
   let moduleExamResults = {}; // { "0": { score: 100, correct: 4, total: 4, passed: true } }
   let activeExamTab = "modules"; // "modules" | "final"
   let activeModuleExamKey = null; // null | "0" | "1" ... | "B"
+  let currentGlossaryCategory = "all";
+  let currentGlossarySearch = "";
 
   try {
     const saved = localStorage.getItem("ciso_audit_state");
@@ -798,6 +802,122 @@
             <span>${isTr ? 'Yol Haritasını Gör' : 'View Delivery Roadmap'}</span>
             <span>&rarr;</span>
           </div>
+        </div>
+
+        <div class="hub-card" style="border: 1px solid var(--accent-cyan);" onclick="window.location.hash='#/${currentLang}/glossary'">
+          <div>
+            <div class="hub-card-icon">📖</div>
+            <div class="hub-card-title" style="color: var(--accent-cyan);">${isTr ? 'Kısaltmalar & Terimler Sözlüğü (EN/TR)' : 'Acronyms & Technical Glossary (EN/TR)'}</div>
+            <div class="hub-card-desc">
+              ${isTr
+                ? 'DvP, MPC-TSS, DORA, BCBS SCO60, SPK, BDDK ve tüm kurumsal kısaltmaların geniş EN/TR açıklamaları ve ilgili üniteleri.'
+                : 'Comprehensive dual-language reference for DvP, MPC-TSS, DORA, BCBS SCO60, SPK, BDDK, and all institutional acronyms.'}
+            </div>
+          </div>
+          <div class="hub-card-footer" style="color: var(--accent-cyan);">
+            <span>${isTr ? 'Sözlüğü Aç' : 'Open Glossary'}</span>
+            <span>&rarr;</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Render Interactive Bilingual Glossary View (#/tr/glossary & #/en/glossary)
+  function renderGlossaryView() {
+    const grid = document.getElementById("portal-workspace-grid");
+    grid.className = "portal-container hub-mode";
+
+    const isTr = currentLang === "tr";
+    const t = I18N[currentLang];
+
+    document.getElementById("breadcrumb-bar").innerHTML = `
+      <a href="#/${currentLang}/home">${isTr ? 'Portal Menüsü' : 'Feature Hub'}</a>
+      <span style="opacity:0.4;">/</span>
+      <span>${t.navGlossary}</span>
+    `;
+    document.getElementById("jurisdiction-banner-container").innerHTML = "";
+    document.getElementById("content-doc-title").style.display = "none";
+
+    const terms = window.PORTAL_DATA.glossary || [];
+    const cats = [
+      { key: "all", tr: `Tümü (${terms.length})`, en: `All (${terms.length})` },
+      { key: "dlt", tr: "DLT & Mutabakat", en: "DLT & Settlement" },
+      { key: "crypto", tr: "Kriptografi & Saklama", en: "Cryptography & Custody" },
+      { key: "infra", tr: "Altyapı & Kontratlar", en: "Infrastructure & Contracts" },
+      { key: "grc", tr: "GRC, Risk & SecOps", en: "GRC, Risk & SecOps" },
+      { key: "turkey", tr: "🇹🇷 Türkiye Ulusal Eki", en: "🇹🇷 Türkiye National Annex" }
+    ];
+
+    const q = (currentGlossarySearch || "").toLowerCase().trim();
+    const filtered = terms.filter(item => {
+      const catOk = currentGlossaryCategory === "all" || item.category === currentGlossaryCategory;
+      if (!catOk) return false;
+      if (!q) return true;
+      return (
+        item.term.toLowerCase().includes(q) ||
+        item.en_full.toLowerCase().includes(q) ||
+        item.tr_full.toLowerCase().includes(q) ||
+        item.en_desc.toLowerCase().includes(q) ||
+        item.tr_desc.toLowerCase().includes(q)
+      );
+    });
+
+    const bodyEl = document.getElementById("rendered-content-body");
+    bodyEl.innerHTML = `
+      <div style="padding: 10px 0 40px;">
+        <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 22px;">
+          <span class="badge badge-threat" style="margin-bottom: 8px;">BILINGUAL REFERENCE GLOSSARY</span>
+          <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">
+            ${isTr ? 'Kurumsal Kısaltmalar & Terimler Sözlüğü (TR / EN)' : 'Institutional Acronyms & Technical Glossary (EN / TR)'}
+          </h1>
+          <p style="font-size: 14px; color: var(--text-secondary); margin: 0;">
+            ${isTr
+              ? 'Eğitim müfredatı, laboratuvarlar ve regülasyon eşleştirmelerinde geçen tüm teknik, kriptografik ve hukuki kısaltmaların geniş çift dilli açıklamaları.'
+              : 'Comprehensive dual-language definitions and architectural context for all technical, cryptographic, and regulatory acronyms across the platform.'}
+          </p>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 12px; margin-bottom: 20px;">
+          <div style="display:flex; flex-wrap:wrap; gap: 8px;">
+            ${cats.map(c => `
+              <button class="dash-btn ${currentGlossaryCategory === c.key ? 'primary' : ''}" onclick="window.setGlossaryCategory('${c.key}')">
+                ${isTr ? c.tr : c.en}
+              </button>
+            `).join('')}
+          </div>
+          <input type="text" class="gap-search-input" style="min-width: 260px;" value="${currentGlossarySearch.replace(/"/g, '&quot;')}" placeholder="${isTr ? 'Kısaltma veya terim ara (ör. DvP, MPC, SPK)...' : 'Search acronym or term (e.g. DvP, MPC, DORA)...'}" oninput="window.filterGlossary(this.value)">
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap: 14px;">
+          ${filtered.map(item => `
+            <div class="threat-matrix-card" style="border-left-color: ${item.category === 'turkey' ? '#ef4444' : 'var(--accent-cyan)'};">
+              <div class="threat-card-header">
+                <div class="threat-card-title-group">
+                  <span class="badge badge-threat" style="font-size: 13px; padding: 4px 10px;">${item.term}</span>
+                  <span class="threat-card-vector">${isTr ? item.tr_full : item.en_full}</span>
+                </div>
+                <span class="threat-card-reg">${isTr ? item.en_full : item.tr_full}</span>
+              </div>
+              <div class="threat-card-grid">
+                <div class="threat-card-col" style="border-top: 2px solid var(--accent-cyan);">
+                  <div class="threat-card-col-label" style="color: var(--accent-cyan);">${isTr ? '🇹🇷 Türkçe Geniş Açıklama' : '🇬🇧 English Detailed Explanation'}</div>
+                  <div class="threat-card-col-body">${isTr ? item.tr_desc : item.en_desc}</div>
+                </div>
+                <div class="threat-card-col" style="border-top: 2px solid var(--accent-emerald);">
+                  <div class="threat-card-col-label" style="color: var(--accent-emerald);">${isTr ? '🇬🇧 English Context' : '🇹🇷 Türkçe Karşılığı'}</div>
+                  <div class="threat-card-col-body" style="color: var(--text-secondary);">${isTr ? item.en_desc : item.tr_desc}</div>
+                </div>
+              </div>
+              ${(item.units && item.units.length) ? `
+                <div style="margin-top: 10px; display:flex; gap: 8px; flex-wrap:wrap; align-items:center;">
+                  <span style="font-size: 11.5px; color: var(--text-muted); font-weight: 600;">${isTr ? 'İlgili Üniteler:' : 'Related Units:'}</span>
+                  ${item.units.map(u => `<a href="#/${currentLang}/unit/${u}" class="badge badge-threat" style="text-decoration:none;">Unit ${u}</a>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `).join('')}
+          ${filtered.length === 0 ? `<p style="text-align:center; padding: 32px; color: var(--text-muted);">${t.noResults}</p>` : ''}
         </div>
       </div>
     `;
@@ -1413,6 +1533,12 @@
       dashLink.classList.toggle("active", currentRoute.section === "dashboard");
     }
 
+    const glosLink = document.getElementById("sidebar-glossary-link");
+    if (glosLink) {
+      glosLink.href = `#/${currentLang}/glossary`;
+      glosLink.classList.toggle("active", currentRoute.section === "glossary");
+    }
+
     const modContainer = document.getElementById("sidebar-module-tree");
     let modHtml = "";
 
@@ -1516,6 +1642,13 @@
     if (currentRoute.section === "exam") {
       renderSidebar();
       renderExamView();
+      document.getElementById("portal-content-pane").scrollTop = 0;
+      return;
+    }
+
+    if (currentRoute.section === "glossary") {
+      renderSidebar();
+      renderGlossaryView();
       document.getElementById("portal-content-pane").scrollTop = 0;
       return;
     }
@@ -1787,6 +1920,8 @@
     document.getElementById("label-gateway-btn").innerText = t.gatewayBtnLabel;
     document.getElementById("nav-title-hub").innerText = t.navHub;
     document.getElementById("nav-title-dashboard").innerText = t.navDashboard;
+    const navGlos = document.getElementById("nav-title-glossary");
+    if (navGlos) navGlos.innerText = t.navGlossary;
     document.getElementById("search-placeholder-text").innerText = t.searchPlaceholder;
     document.getElementById("nav-title-modules").innerText = t.navModules;
     document.getElementById("nav-title-tracking").innerText = t.navTracking;
@@ -2049,8 +2184,26 @@
       window.location.hash = `#/${newLang}/dashboard`;
     } else if (currentRoute.section === "exam") {
       window.location.hash = `#/${newLang}/exam`;
+    } else if (currentRoute.section === "glossary") {
+      window.location.hash = `#/${newLang}/glossary`;
     } else {
       window.location.hash = `#/${newLang}/${currentRoute.section}/${currentRoute.id}`;
+    }
+  };
+
+  window.setGlossaryCategory = function (cat) {
+    currentGlossaryCategory = cat;
+    renderGlossaryView();
+  };
+
+  window.filterGlossary = function (val) {
+    currentGlossarySearch = val;
+    renderGlossaryView();
+    const inp = document.querySelector(".gap-search-input");
+    if (inp) {
+      inp.focus();
+      const len = inp.value.length;
+      inp.setSelectionRange(len, len);
     }
   };
 

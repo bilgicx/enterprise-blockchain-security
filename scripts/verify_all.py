@@ -259,6 +259,9 @@ def verify_portal_ui_and_svg_engine():
     assert sum(len(v) for v in uq.values()) == 64, "Expected 64 in-unit questions"
     assert len(me) == 8, f"Expected 8 module end exams, found {len(me)}"
     assert sum(len(v.get("questions", [])) for v in me.values()) == 32, "Expected 32 module exam questions"
+    gl = portal_data.get("glossary", [])
+    assert len(gl) >= 35, f"Expected >= 35 glossary terms, found {len(gl)}"
+    assert all(t.get("en_desc") and t.get("tr_desc") for t in gl), "Every glossary term must have both EN and TR explanations"
 
     jsc_bin = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc"
     if os.path.exists(jsc_bin):
