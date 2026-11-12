@@ -375,13 +375,61 @@
       `;
     });
 
-    // Tables
-    html = html.replace(/^(\|.+?\|)\n(\|[-: |]+?\|)\n((?:\|.+?\|\n?)+)/gm, function (match, headerLine, sepLine, rows) {
-      const headers = headerLine.split('|').filter(c => c.trim().length > 0).map(c => `<th>${c.trim()}</th>`).join('');
-      const rowList = rows.trim().split('\n').map(row => {
-        const cells = row.split('|').filter(c => c.trim().length > 0).map(c => {
-          let cell = c.trim();
-          cell = cell.replace(/\*\*(TH-[A-Z0-9\.\-]+)\*\*/g, '<span class="badge badge-threat">$1</span>');
+    // Tables (Fixed greedy line matching + Readable Threat Matrix Card Layout)
+    html = html.replace(/^(\|[^\n]+\|)\n(\|[-: |\t]+\|)\n((?:\|[^\n]+\|(?:\n|$))+)/gm, function (match, headerLine, sepLine, rows) {
+      const splitRow = (line) => {
+        const trimmed = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+        return trimmed.split('|').map(c => c.trim());
+      };
+      const headerCells = splitRow(headerLine);
+      const rowLines = rows.trim().split('\n').filter(r => r.trim().startsWith('|'));
+
+      const isThreatMatrix = headerCells.length >= 5 && rowLines.some(r => /\*\*TH-[A-Z0-9.\-]+\*\*/.test(r));
+
+      if (isThreatMatrix) {
+        const impactLabel = headerCells[2] || (currentLang === 'tr' ? 'Finans Kurumuna Etkisi' : 'Institutional Impact');
+        const mitigationLabel = headerCells[3] || (currentLang === 'tr' ? 'Teknik Önlem ve Kontrol' : 'Technical Mitigation');
+        const regLabel = headerCells[4] || (currentLang === 'tr' ? 'Regülasyon' : 'Regulatory Mapping');
+
+        const cardsHtml = rowLines.map(row => {
+          const cols = splitRow(row);
+          const idHtml = (cols[0] || '').replace(/\*\*(TH-[A-Z0-9.\-]+)\*\*/g, '<span class="badge badge-threat">$1</span>');
+          const vectorHtml = (cols[1] || '').replace(/\*\*(.+?)\*\*/g, '$1');
+          const impactHtml = cols[2] || '';
+          const mitigationHtml = cols[3] || '';
+          const regHtml = cols[4] || '';
+
+          return `
+            <div class="threat-matrix-card">
+              <div class="threat-card-header">
+                <div class="threat-card-title-group">
+                  ${idHtml}
+                  <span class="threat-card-vector">${vectorHtml}</span>
+                </div>
+                ${regHtml ? `<span class="threat-card-reg" title="${regLabel}">⚖️ ${regHtml}</span>` : ''}
+              </div>
+              <div class="threat-card-grid">
+                <div class="threat-card-col impact">
+                  <div class="threat-card-col-label">⚠️ ${impactLabel}</div>
+                  <div class="threat-card-col-body">${impactHtml}</div>
+                </div>
+                <div class="threat-card-col mitigation">
+                  <div class="threat-card-col-label">🛡️ ${mitigationLabel}</div>
+                  <div class="threat-card-col-body">${mitigationHtml}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `<div class="threat-matrix-list">${cardsHtml}</div>`;
+      }
+
+      const headers = headerCells.map(c => `<th>${c}</th>`).join('');
+      const rowList = rowLines.map(row => {
+        const cells = splitRow(row).map(c => {
+          let cell = c;
+          cell = cell.replace(/\*\*(TH-[A-Z0-9.\-]+)\*\*/g, '<span class="badge badge-threat">$1</span>');
           cell = cell.replace(/\b(9\.[0-9]|10\.0)\s*(Critical|Kritik)?\b/gi, '<span class="badge badge-critical">$1 $2</span>');
           cell = cell.replace(/\b(7\.[0-9]|8\.[0-9])\s*(High|Yüksek)?\b/gi, '<span class="badge badge-high">$1 $2</span>');
           cell = cell.replace(/\b([4-6]\.[0-9])\s*(Medium|Orta)?\b/gi, '<span class="badge badge-medium">$1 $2</span>');

@@ -290,7 +290,20 @@ function scanObj(o) {
   }
 }
 scanObj(window.PORTAL_DATA);
-print("JSC_SVG_TEST:" + tested + ":" + failed);
+
+var tableRe = /^(\\|[^\\n]+\\|)\\n(\\|[-: |\\t]+\\|)\\n((?:\\|[^\\n]+\\|(?:\\n|$))+)/gm;
+var rawThreatLeftovers = 0;
+["en", "tr"].forEach(function(lang) {
+  var units = window.PORTAL_DATA.units[lang] || {};
+  Object.keys(units).forEach(function(uid) {
+    var stripped = units[uid].content.replace(tableRe, "[PARSED_TABLE]");
+    if (/\\|\\s*\\*\\*TH-[A-Z0-9.\\-]+\\*\\*/.test(stripped)) {
+      rawThreatLeftovers++;
+    }
+  });
+});
+
+print("JSC_SVG_TEST:" + tested + ":" + failed + ":" + rawThreatLeftovers);
 """
             with open(test_harness_js, "w", encoding="utf-8") as tf:
                 tf.write(harness_code)
@@ -298,10 +311,11 @@ print("JSC_SVG_TEST:" + tested + ":" + failed);
             if res.returncode != 0 or "JSC_SVG_TEST:" not in res.stdout:
                 raise RuntimeError(f"JavaScriptCore SVG engine test failed:\n{res.stdout}\n{res.stderr}")
             line = [l for l in res.stdout.splitlines() if "JSC_SVG_TEST:" in l][0]
-            _, tested_cnt, failed_cnt = line.split(":")
+            _, tested_cnt, failed_cnt, raw_leftovers = line.split(":")
             assert int(tested_cnt) > 100, f"Unexpectedly low diagram count tested in JSC: {tested_cnt}"
             assert int(failed_cnt) == 0, f"{failed_cnt} Mermaid diagrams failed built-in SVG rendering!"
-            print(f" -> JS Runtime SVG Engine (JSC): SUCCESS ({tested_cnt}/{tested_cnt} diagrams rendered valid <svg> output).")
+            assert int(raw_leftovers) == 0, f"{raw_leftovers} units still have unparsed Threat Matrix table rows!"
+            print(f" -> JS Runtime SVG & Table Parser (JSC): SUCCESS ({tested_cnt}/{tested_cnt} SVG diagrams, 0 unparsed Threat Matrix rows).")
         finally:
             if os.path.exists(test_harness_js):
                 os.remove(test_harness_js)

@@ -1430,3 +1430,99 @@ pre code {
   padding-bottom: 10px;
 }
 
+/* Readable Threat & Control Matrix Cards */
+.threat-matrix-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 18px 0 28px;
+}
+
+.threat-matrix-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--accent-cyan);
+  border-radius: 10px;
+  padding: 16px 20px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.threat-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.threat-card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.threat-card-vector {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.threat-card-reg {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-cyan);
+  background: rgba(6, 182, 212, 0.1);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.threat-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.threat-card-col {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.threat-card-col.impact {
+  border-top: 2px solid #f59e0b;
+}
+
+.threat-card-col.mitigation {
+  border-top: 2px solid #10b981;
+}
+
+.threat-card-col-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+  color: var(--text-muted);
+}
+
+.threat-card-col.impact .threat-card-col-label {
+  color: #f59e0b;
+}
+
+.threat-card-col.mitigation .threat-card-col-label {
+  color: #10b981;
+}
+
+.threat-card-col-body {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+
+
