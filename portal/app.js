@@ -330,20 +330,19 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
 
+    window.__MERMAID_SOURCES = window.__MERMAID_SOURCES || {};
     codeBlocks.forEach((cb, idx) => {
       if (cb.lang === "mermaid") {
+        window.__MERMAID_SOURCES[idx] = cb.code;
+        const safeEscaped = cb.code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         html = html.replace(`###CODE_BLOCK_${idx}###`, `
           <div class="mermaid-diagram-card">
             <div class="mermaid-header">
               <span>📐 ${currentLang === 'tr' ? 'Mimari Şema (Mermaid)' : 'Architecture Diagram (Mermaid)'}</span>
               <button class="code-copy-btn" onclick="window.copyDiagramSource(this, ${idx})">${I18N[currentLang].copyCode}</button>
             </div>
-            <pre class="mermaid-source" style="display:none;" id="mermaid-src-${idx}">${cb.code}</pre>
-            <div class="mermaid-visual-render" id="mermaid-render-${idx}">
-              <div style="padding: 16px; background: rgba(6, 182, 212, 0.05); border: 1px dashed var(--accent-cyan); border-radius: 6px; font-family: var(--font-mono); font-size: 12px; text-align: left; overflow-x: auto;">
-                ${cb.code.replace(/\n/g, '<br>')}
-              </div>
-            </div>
+            <pre class="mermaid-source" style="display:none;" id="mermaid-src-${idx}">${safeEscaped}</pre>
+            <div class="mermaid-visual-render" id="mermaid-render-${idx}"></div>
           </div>
         `);
       } else {
@@ -1665,33 +1664,57 @@
   }
 
   async function renderMermaidDiagrams() {
-    if (typeof window.mermaid === "undefined") return;
     const isDark = !document.body.classList.contains("theme-light");
-    try {
-      window.mermaid.initialize({
-        startOnLoad: false,
-        theme: isDark ? "dark" : "default",
-        securityLevel: "loose",
-        flowchart: { useMaxWidth: true, htmlLabels: true }
-      });
-    } catch (e) {}
+    const hasMermaidJs = typeof window.mermaid !== "undefined";
+    if (hasMermaidJs) {
+      try {
+        window.mermaid.initialize({
+          startOnLoad: false,
+          theme: isDark ? "dark" : "default",
+          securityLevel: "loose",
+          flowchart: { useMaxWidth: true, htmlLabels: true }
+        });
+      } catch (e) {}
+    }
 
     const renderEls = document.querySelectorAll(".mermaid-visual-render");
     for (let i = 0; i < renderEls.length; i++) {
       const el = renderEls[i];
       const idx = el.id.replace("mermaid-render-", "");
       const srcEl = document.getElementById(`mermaid-src-${idx}`);
-      if (!srcEl) continue;
-      const code = srcEl.textContent.trim();
+      const rawCode = (window.__MERMAID_SOURCES && window.__MERMAID_SOURCES[idx]) || (srcEl ? srcEl.textContent : "");
+      const code = (rawCode || "").trim();
       if (!code) continue;
-      try {
-        const uid = `mmd_${idx}_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
-        const res = await window.mermaid.render(uid, code);
-        if (res && res.svg) {
-          el.innerHTML = res.svg;
+
+      let rendered = false;
+      if (hasMermaidJs) {
+        try {
+          const uid = `mmd_${idx}_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+          const res = await window.mermaid.render(uid, code);
+          if (res && res.svg) {
+            el.innerHTML = res.svg;
+            rendered = true;
+          }
+        } catch (err) {
+          rendered = false;
         }
-      } catch (err) {
-        // Keep clean code fallback if Mermaid syntax fails
+      }
+
+      if (!rendered && typeof window.renderBuiltInMermaidSvg === "function") {
+        try {
+          const builtInSvg = window.renderBuiltInMermaidSvg(code, isDark);
+          if (builtInSvg) {
+            el.innerHTML = builtInSvg;
+            rendered = true;
+          }
+        } catch (err2) {
+          rendered = false;
+        }
+      }
+
+      if (!rendered) {
+        const escaped = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
+        el.innerHTML = `<div style="padding: 16px; background: rgba(6, 182, 212, 0.05); border: 1px dashed var(--accent-cyan); border-radius: 6px; font-family: var(--font-mono); font-size: 12px; text-align: left; overflow-x: auto;">${escaped}</div>`;
       }
     }
   }
