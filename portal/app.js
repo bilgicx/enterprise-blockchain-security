@@ -269,8 +269,8 @@
     }
   ];
 
-  let currentLang = "tr";
-  let currentRoute = { lang: "tr", section: "gateway", id: "" };
+  let currentLang = "en";
+  let currentRoute = { lang: "en", section: "gateway", id: "" };
   let currentDashboardFilter = "ALL";
   let cisoState = {};
   let examAnswers = {};
@@ -457,63 +457,43 @@
       <div class="gateway-hero">
         <div class="gateway-pill">🛡️ INSTITUTIONAL DIGITAL ASSETS & BLOCKCHAIN SECURITY ARCHITECTURE</div>
         <h1 class="gateway-title">
-          Kurumsal Blokzincir ve Dijital Varlık Güvenliği<br>
-          <span style="color: var(--accent-cyan); font-size: 0.82em;">Enterprise DLT & Digital Asset Security Reference Platform</span>
+          Enterprise DLT & Digital Asset Security Reference Platform<br>
+          <span style="color: var(--accent-cyan); font-size: 0.82em;">Kurumsal Blokzincir ve Dijital Varlık Güvenliği</span>
         </h1>
         <p class="gateway-subtitle">
-          Finansal kurumlar, bankalar ve saklama kuruluşları için çift dilli (Türkçe / İngilizce) referans güvenlik mimarisi, operasyonel uygulama rehberi, 8 uygulamalı doğrulama laboratuvarı ve regülasyon uyum platformu.<br>
-          <em>A dual-language (English / Turkish) reference architecture, operational playbook, 8 hands-on verification labs, and regulatory compliance platform for global financial institutions.</em>
+          A dual-language (English / Turkish) reference architecture, operational playbook, 8 hands-on verification labs, and regulatory compliance platform for global financial institutions.<br>
+          <em>Finansal kurumlar, bankalar ve saklama kuruluşları için çift dilli (İngilizce / Türkçe) referans güvenlik mimarisi, operasyonel uygulama rehberi, 8 uygulamalı doğrulama laboratuvarı ve regülasyon uyum platformu.</em>
         </p>
 
         <div class="gateway-metrics-strip">
           <div class="metric-box">
-            <div class="metric-value">8 Modül / 32 Ünite</div>
-            <div class="metric-label">1:1 Çift Dilli Müfredat (TR & EN)</div>
+            <div class="metric-value">8 Modules / 32 Units</div>
+            <div class="metric-label">1:1 Dual-Language Curriculum (EN & TR)</div>
           </div>
           <div class="metric-box">
-            <div class="metric-value">8 Lab (42/42 Test)</div>
-            <div class="metric-label">Çalışan Python, Solidity & CVL Kodları</div>
+            <div class="metric-value">8 Labs (42/42 Tests)</div>
+            <div class="metric-label">Executable Python, Solidity & CVL Code</div>
           </div>
           <div class="metric-box">
-            <div class="metric-value">221 Tehdit Vektörü</div>
-            <div class="metric-label">STRIDE-LM & CVSS v3.1 Kataloğu</div>
+            <div class="metric-value">221 Threat Vectors</div>
+            <div class="metric-label">STRIDE-LM & CVSS v3.1 Catalog</div>
           </div>
           <div class="metric-box">
-            <div class="metric-value">206 CISO Kontrolü</div>
-            <div class="metric-label">İnteraktif Mimari Onay & Denetim</div>
+            <div class="metric-value">206 CISO Controls</div>
+            <div class="metric-label">Interactive Sign-Off & Audit Scoring</div>
           </div>
           <div class="metric-box">
-            <div class="metric-value">176 Mimari Şema</div>
-            <div class="metric-label">Doğrulanmış Mermaid Diyagramları</div>
+            <div class="metric-value">388 Diagrams</div>
+            <div class="metric-label">Verified Mermaid Architecture Flows</div>
           </div>
         </div>
       </div>
 
       <div style="text-align: center; margin-bottom: 20px;">
-        <h2 style="border: none; margin: 0; font-size: 20px;">Lütfen Eğitim ve Portal Dilini Seçiniz / Please Select Your Portal Language</h2>
+        <h2 style="border: none; margin: 0; font-size: 20px;">Please Select Your Portal Language / Lütfen Eğitim ve Portal Dilini Seçiniz</h2>
       </div>
 
       <div class="lang-gateway-grid">
-        <div class="lang-gateway-card" onclick="window.enterLanguageHub('tr')">
-          <div>
-            <div class="lang-card-header">
-              <span class="lang-card-flag">🇹🇷</span>
-              <span class="lang-card-badge">%100 Türkçe Müfredat & Lab Rehberi</span>
-            </div>
-            <div class="lang-card-title">Türkçe Eğitim ve Denetim Portalı</div>
-            <p class="lang-card-desc">
-              Kurumsal saklama (HSM / MPC-TSS), sıfır güven düğüm altyapısı, ERC-3643 izinli menkul kıymet kontratları, 4 katmanlı SIEM korelasyonu ve STRIDE-LM / FAIR-CAM tehdit modellemesi eğitimlerine Türkçe olarak erişin.
-            </p>
-            <ul class="lang-feature-list">
-              <li>✅ <strong>8 Modül & 32 Ünite:</strong> Temellerden SecOps ve Tehdit Modellemesine tam kapsamlı Türkçe referans mimari.</li>
-              <li>✅ <strong>8 Uygulamalı Laboratuvar:</strong> Adım adım Türkçe mimari açıklamalar, kaynak kodlar ve 42/42 canlı doğrulama çıktısı.</li>
-              <li>✅ <strong>Yönetici & C-Level Paketi:</strong> Yönetim Kurulu bilgilendirme sunumu, mimari karar ağaçları ve Olay Müdahale Altın Saat kılavuzu.</li>
-              <li>✅ <strong>CISO Denetim Panosu & Sınav:</strong> 206 interaktif kontrol, canlı regülasyon filtreleme ve sertifikasyon sınavı.</li>
-            </ul>
-          </div>
-          <button class="lang-cta-btn">🇹🇷 Türkçe Portala Giriş Yap ve Özellik Seç &rarr;</button>
-        </div>
-
         <div class="lang-gateway-card" onclick="window.enterLanguageHub('en')">
           <div>
             <div class="lang-card-header">
@@ -528,10 +508,30 @@
               <li>✅ <strong>8 Modules & 32 Units:</strong> End-to-end institutional curriculum from atomic DvP settlement to TMaC DevSecOps.</li>
               <li>✅ <strong>8 Hands-On Verification Labs:</strong> Detailed English walkthroughs, production Solidity/Python code, and 42/42 test outputs.</li>
               <li>✅ <strong>Executive & C-Level Suite:</strong> Board briefing presentation, architecture decision trees, and Incident Response Golden Hour runbook.</li>
-              <li>✅ <strong>CISO Audit Dashboard & Exam:</strong> 206 verifiable controls, regulatory crosswalks, and architecture certification exam.</li>
+              <li>✅ <strong>CISO Audit Dashboard & Exam:</strong> 206 verifiable controls, regulatory crosswalks, unit quizzes, module exams, and certification.</li>
             </ul>
           </div>
           <button class="lang-cta-btn">🇬🇧 Enter English Portal & Select Features &rarr;</button>
+        </div>
+
+        <div class="lang-gateway-card" onclick="window.enterLanguageHub('tr')">
+          <div>
+            <div class="lang-card-header">
+              <span class="lang-card-flag">🇹🇷</span>
+              <span class="lang-card-badge">%100 Türkçe Müfredat & Lab Rehberi</span>
+            </div>
+            <div class="lang-card-title">Türkçe Eğitim ve Denetim Portalı</div>
+            <p class="lang-card-desc">
+              Kurumsal saklama (HSM / MPC-TSS), sıfır güven düğüm altyapısı, ERC-3643 izinli menkul kıymet kontratları, 4 katmanlı SIEM korelasyonu ve STRIDE-LM / FAIR-CAM tehdit modellemesi eğitimlerine Türkçe olarak erişin.
+            </p>
+            <ul class="lang-feature-list">
+              <li>✅ <strong>8 Modül & 32 Ünite:</strong> Temellerden SecOps ve Tehdit Modellemesine tam kapsamlı Türkçe referans mimari.</li>
+              <li>✅ <strong>8 Uygulamalı Laboratuvar:</strong> Adım adım Türkçe mimari açıklamalar, kaynak kodlar ve 42/42 canlı doğrulama çıktısı.</li>
+              <li>✅ <strong>Yönetici & C-Level Paketi:</strong> Yönetim Kurulu bilgilendirme sunumu, mimari karar ağaçları ve Olay Müdahale Altın Saat kılavuzu.</li>
+              <li>✅ <strong>CISO Denetim Panosu & Sınav:</strong> 206 interaktif kontrol, ünite testleri, modül bitirme sınavları ve sertifikasyon.</li>
+            </ul>
+          </div>
+          <button class="lang-cta-btn">🇹🇷 Türkçe Portala Giriş Yap ve Özellik Seç &rarr;</button>
         </div>
       </div>
     `;
