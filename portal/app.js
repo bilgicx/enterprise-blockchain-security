@@ -28,8 +28,6 @@
       gatewayBtnLabel: "Ana Sayfa / Dil Seçimi",
       navHub: "🧭 Portal Özellik Seçimi (Ana Menü)",
       navDashboard: "📊 CISO Uyum & Denetim Panosu",
-      navExam: "🎓 Mimari Sertifikasyon Sınavı",
-      navExecutive: "👔 Yönetici Paketi & Karar Ağaçları",
       searchPlaceholder: "221 tehdit, 206 kontrol veya 8 lab içinde ara... (⌘K)",
       cisoHeaderScore: "{done} / {total} Kontrol (%{pct})",
       navModules: "Müfredat & Modüller (32 Ünite)",
@@ -71,8 +69,12 @@
       printReportBtn: "🖨️ Resmi Denetçi Dosyasını Yazdır (PDF)",
       signAllBtn: "✅ Tümünü Onayla (Simülasyon)",
       moduleProgressTitle: "Modül Bazlı Hazırlık Durumu",
-      examTitle: "Kurumsal Blokzincir Güvenlik Mimarı Sertifikasyon Sınavı",
-      examSubtitle: "8 modülün tamamını kapsayan senaryo tabanlı kurumsal kriz ve mimari karar analizi. Geçme notu: %75 (6/8 doğru).",
+      navExam: "🎓 Sınav & Değerlendirme Merkezi",
+      navExecutive: "👔 Yönetici Paketi & Karar Ağaçları",
+      unitQuizTitle: "🎯 Ünite Değerlendirme Soruları (Knowledge Check)",
+      unitQuizSubtitle: "Bu ünitedeki temel mimari kararları ve regülasyon kontrollerini anında test edin.",
+      examTitle: "Sınav & Değerlendirme Merkezi",
+      examSubtitle: "Modül sonu bitirme sınavlarını tamamlayarak yetkinliğinizi doğrulayın, ardından Nihai Sertifikasyon Sınavına girin.",
       submitExamBtn: "🎯 Sınavı Tamamla ve Sonucu Değerlendir",
       printCertBtn: "📜 Başarı Sertifikasını Yazdır / İndir (PDF)",
       examPassAlert: "🎉 Tebrikler! Kurumsal Blokzincir Güvenlik Mimarı Sertifikasını almaya hak kazandınız.",
@@ -84,8 +86,10 @@
       gatewayBtnLabel: "Gateway / Language",
       navHub: "🧭 Feature Hub (Main Menu)",
       navDashboard: "📊 CISO Audit & Regulatory Dashboard",
-      navExam: "🎓 Architecture Certification Exam",
+      navExam: "🎓 Assessment & Exam Center",
       navExecutive: "👔 Executive Suite & Decision Trees",
+      unitQuizTitle: "🎯 Unit Knowledge Check",
+      unitQuizSubtitle: "Instantly test your grasp of this unit's core architectural and regulatory controls.",
       searchPlaceholder: "Search 221 threats, 206 controls, or 8 labs... (⌘K)",
       cisoHeaderScore: "{done} / {total} Controls ({pct}%)",
       navModules: "Curriculum & Modules (32 Units)",
@@ -127,8 +131,8 @@
       printReportBtn: "🖨️ Print Executive Audit Dossier (PDF)",
       signAllBtn: "✅ Sign All (Simulation)",
       moduleProgressTitle: "Module-by-Module Readiness Breakdown",
-      examTitle: "Enterprise Blockchain Security Architect Certification Exam",
-      examSubtitle: "Scenario-based institutional crisis and architectural decision assessment covering all 8 modules. Passing score: 75% (6/8 correct).",
+      examTitle: "Assessment & Certification Exam Center",
+      examSubtitle: "Complete the Module End Exams for each curriculum module, then take the Final Security Architect Certification Exam.",
       submitExamBtn: "🎯 Submit & Grade Architectural Exam",
       printCertBtn: "📜 Print Official Certificate of Competence (PDF)",
       examPassAlert: "🎉 Congratulations! You have successfully passed and earned the Certificate of Architectural Competence.",
@@ -272,9 +276,24 @@
   let examAnswers = {};
   let examResult = null;
 
+  // Unit Knowledge Check & Module End Exam State
+  let unitQuizAnswers = {}; // { "0.1": { "u01_q1": "A" } }
+  let moduleExamAnswers = {}; // { "0": { "m0_q1": "A" } }
+  let moduleExamResults = {}; // { "0": { score: 100, correct: 4, total: 4, passed: true } }
+  let activeExamTab = "modules"; // "modules" | "final"
+  let activeModuleExamKey = null; // null | "0" | "1" ... | "B"
+
   try {
     const saved = localStorage.getItem("ciso_audit_state");
     if (saved) cisoState = JSON.parse(saved);
+    const savedUq = localStorage.getItem("ebc_unit_quizzes");
+    if (savedUq) unitQuizAnswers = JSON.parse(savedUq);
+    const savedMe = localStorage.getItem("ebc_module_exams");
+    if (savedMe) {
+      const parsedMe = JSON.parse(savedMe);
+      moduleExamAnswers = parsedMe.answers || {};
+      moduleExamResults = parsedMe.results || {};
+    }
   } catch (e) {
     cisoState = {};
   }
@@ -919,7 +938,94 @@
     `;
   }
 
-  // Render Certification Exam View (#/tr/exam & #/en/exam)
+  // Render In-Unit Knowledge Check HTML below unit content
+  function renderUnitKnowledgeCheckHtml(unitId) {
+    const quizzes = (window.PORTAL_DATA.unit_quizzes || {})[unitId];
+    if (!quizzes || quizzes.length === 0) return "";
+
+    const isTr = currentLang === "tr";
+    const t = I18N[currentLang];
+    const savedMap = unitQuizAnswers[unitId] || {};
+    const modKey = unitId.split(".")[0];
+    const isLastUnitOfModule = unitId.endsWith(".4");
+
+    const questionsHtml = quizzes.map((q, idx) => {
+      const selectedKey = savedMap[q.id];
+      const hasAnswered = Boolean(selectedKey);
+      const qText = isTr ? q.tr_q : q.en_q;
+      const rationaleText = isTr ? q.tr_rationale : q.en_rationale;
+
+      return `
+        <div class="unit-quiz-card" id="uq-card-${q.id}" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px;">
+          <div style="font-size: 12px; font-weight: 700; color: var(--accent-cyan); font-family: var(--font-mono); margin-bottom: 6px;">
+            ${isTr ? 'SORU' : 'QUESTION'} ${idx + 1} / ${quizzes.length}
+          </div>
+          <div style="font-size: 14.5px; font-weight: 600; color: var(--text-primary); margin-bottom: 14px; line-height: 1.5;">
+            ${qText}
+          </div>
+          <div style="display:flex; flex-direction:column; gap: 8px;">
+            ${q.options.map(opt => {
+              const isSelected = selectedKey === opt.key;
+              let optStyle = "background: var(--bg-tertiary); border: 1px solid var(--border-color);";
+              let statusBadge = "";
+              if (hasAnswered) {
+                if (opt.correct) {
+                  optStyle = "background: rgba(16, 185, 129, 0.14); border: 1px solid var(--accent-emerald); font-weight: 600;";
+                  statusBadge = `<span style="margin-left:auto; color: var(--accent-emerald); font-weight:700;">✅</span>`;
+                } else if (isSelected && !opt.correct) {
+                  optStyle = "background: rgba(239, 68, 68, 0.14); border: 1px solid var(--accent-red);";
+                  statusBadge = `<span style="margin-left:auto; color: var(--accent-red); font-weight:700;">❌</span>`;
+                }
+              }
+
+              return `
+                <button type="button" onclick="window.selectUnitQuizOption('${unitId}', '${q.id}', '${opt.key}')" style="display:flex; align-items:center; gap: 10px; width:100%; text-align:left; padding: 11px 14px; border-radius: 8px; cursor: pointer; color: var(--text-primary); font-family: inherit; ${optStyle}">
+                  <span style="font-weight:700; color: var(--accent-cyan); min-width: 22px;">${opt.key})</span>
+                  <span style="font-size: 13.5px; line-height: 1.4;">${isTr ? opt.tr : opt.en}</span>
+                  ${statusBadge}
+                </button>
+              `;
+            }).join('')}
+          </div>
+          ${hasAnswered ? `
+            <div style="margin-top: 12px; padding: 10px 14px; background: rgba(6, 182, 212, 0.08); border-left: 3px solid var(--accent-cyan); border-radius: 0 6px 6px 0; font-size: 13px; color: var(--text-secondary);">
+              💡 <strong>${isTr ? 'Mimari Gerekçe:' : 'Architectural Rationale:'}</strong> ${rationaleText}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+
+    const modExamCta = isLastUnitOfModule ? `
+      <div style="margin-top: 20px; padding: 18px 20px; background: linear-gradient(135deg, rgba(6,182,212,0.1), rgba(16,185,129,0.08)); border: 1px solid var(--accent-cyan); border-radius: 10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 14px;">
+        <div>
+          <div style="font-weight: 700; font-size: 15px; color: var(--text-primary); margin-bottom: 4px;">
+            🎓 ${isTr ? `Modül ${modKey} Ünitelerini Tamamladınız!` : `You've Reached the End of Module ${modKey}!`}
+          </div>
+          <div style="font-size: 13px; color: var(--text-secondary);">
+            ${isTr ? 'Şimdi Sınav Merkezinde Modül Sonu Bitirme Sınavına girerek yetkinliğinizi doğrulayabilirsiniz.' : 'Head to the Assessment Center to complete the Module End Exam and earn your module badge.'}
+          </div>
+        </div>
+        <button class="dash-btn primary" onclick="window.goToModuleExam('${modKey}')">
+          ${isTr ? `Modül ${modKey} Bitirme Sınavına Git →` : `Take Module ${modKey} End Exam →`}
+        </button>
+      </div>
+    ` : '';
+
+    return `
+      <div id="unit-knowledge-check-section" style="margin-top: 42px; padding-top: 28px; border-top: 2px solid var(--border-color);">
+        <div style="margin-bottom: 18px;">
+          <span class="badge badge-threat" style="margin-bottom: 6px;">IN-UNIT ASSESSMENT</span>
+          <h2 style="border:none; margin: 4px 0 4px 0; padding:0; font-size: 20px;">${t.unitQuizTitle}</h2>
+          <p style="margin:0; font-size: 13.5px; color: var(--text-muted);">${t.unitQuizSubtitle}</p>
+        </div>
+        ${questionsHtml}
+        ${modExamCta}
+      </div>
+    `;
+  }
+
+  // Render Assessment & Certification Exam Center (#/tr/exam & #/en/exam)
   function renderExamView() {
     const grid = document.getElementById("portal-workspace-grid");
     grid.className = "portal-container hub-mode";
@@ -938,27 +1044,291 @@
     titleEl.style.display = "none";
 
     const bodyEl = document.getElementById("rendered-content-body");
+    const moduleExams = window.PORTAL_DATA.module_exams || {};
+    const moduleKeys = ["0", "1", "2", "3", "4", "5", "6", "B"];
+    const passedModulesCount = moduleKeys.filter(k => (moduleExamResults[k] || {}).passed).length;
 
-    let resultHtml = "";
-    if (examResult) {
-      const isPassed = examResult.passed;
-      resultHtml = `
-        <div style="background: ${isPassed ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)'}; border: 1px solid ${isPassed ? 'var(--accent-emerald)' : 'var(--accent-red)'}; border-radius: 12px; padding: 24px; margin-bottom: 32px;">
-          <h2 style="border:none; margin:0 0 8px 0; color: ${isPassed ? 'var(--accent-emerald)' : 'var(--accent-red)'}; font-size: 22px;">
-            ${isPassed ? '🎓 ' + t.examPassAlert : '⚠️ ' + t.examFailAlert}
-          </h2>
-          <p style="font-size: 15px; margin-bottom: 16px;">
-            ${isTr ? 'Toplam Puan:' : 'Final Score:'} <strong>%${examResult.score}</strong> (${examResult.correctCount} / 8 ${isTr ? 'Doğru' : 'Correct'})
+    // Count answered unit knowledge checks
+    const allUnitQuizzes = window.PORTAL_DATA.unit_quizzes || {};
+    let totalUnitQuestions = 0;
+    let answeredUnitQuestions = 0;
+    Object.keys(allUnitQuizzes).forEach(uId => {
+      const qs = allUnitQuizzes[uId] || [];
+      totalUnitQuestions += qs.length;
+      const ans = unitQuizAnswers[uId] || {};
+      qs.forEach(q => { if (ans[q.id]) answeredUnitQuestions++; });
+    });
+
+    // Summary KPI strip
+    const kpiStripHtml = `
+      <div class="dash-kpi-grid" style="margin-bottom: 24px;">
+        <div class="dash-kpi-card">
+          <div class="dash-kpi-label">${isTr ? 'Ünite Değerlendirme Soruları' : 'Unit Knowledge Checks'}</div>
+          <div class="dash-kpi-val" style="color: var(--accent-cyan);">${answeredUnitQuestions} / ${totalUnitQuestions}</div>
+        </div>
+        <div class="dash-kpi-card">
+          <div class="dash-kpi-label">${isTr ? 'Geçilen Modül Bitirme Sınavları' : 'Module End Exams Passed'}</div>
+          <div class="dash-kpi-val" style="color: var(--accent-emerald);">${passedModulesCount} / 8</div>
+        </div>
+        <div class="dash-kpi-card">
+          <div class="dash-kpi-label">${isTr ? 'Nihai Sertifikasyon Durumu' : 'Final Certification Status'}</div>
+          <div class="dash-kpi-val" style="font-size: 18px; color: ${examResult && examResult.passed ? 'var(--accent-emerald)' : 'var(--text-secondary)'};">
+            ${examResult && examResult.passed ? (isTr ? '🎓 SERTİFİKALI (%' + examResult.score + ')' : '🎓 CERTIFIED (' + examResult.score + '%)') : (isTr ? 'Beklemede' : 'Pending')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Tab Navigation
+    const tabsHtml = `
+      <div class="lab-tab-bar" style="margin-bottom: 24px;">
+        <button class="lab-tab ${activeExamTab === 'modules' ? 'active' : ''}" onclick="window.switchExamTab('modules')">
+          📚 ${isTr ? 'Modül Sonu Bitirme Sınavları (8 Modül)' : 'Module End Exams (8 Modules)'}
+        </button>
+        <button class="lab-tab ${activeExamTab === 'final' ? 'active' : ''}" onclick="window.switchExamTab('final')">
+          🎓 ${isTr ? 'Nihai Sertifikasyon Sınavı (Final Exam)' : 'Final Security Architect Exam'}
+        </button>
+      </div>
+    `;
+
+    let mainContentHtml = "";
+
+    if (activeExamTab === "modules") {
+      if (activeModuleExamKey && moduleExams[activeModuleExamKey]) {
+        // Render specific Module End Exam
+        const mKey = activeModuleExamKey;
+        const mExam = moduleExams[mKey];
+        const mTitle = isTr ? mExam.tr_title : mExam.en_title;
+        const mQuestions = mExam.questions || [];
+        const mAnswers = moduleExamAnswers[mKey] || {};
+        const mResult = moduleExamResults[mKey] || null;
+
+        let modResultBanner = "";
+        if (mResult) {
+          const isPassed = mResult.passed;
+          modResultBanner = `
+            <div style="background: ${isPassed ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)'}; border: 1px solid ${isPassed ? 'var(--accent-emerald)' : 'var(--accent-red)'}; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
+              <h3 style="margin: 0 0 6px 0; color: ${isPassed ? 'var(--accent-emerald)' : 'var(--accent-red)'};">
+                ${isPassed
+                  ? (isTr ? '✅ Tebrikler! Modül Bitirme Sınavını Başarıyla Geçtiniz.' : '✅ Congratulations! You Passed the Module End Exam.')
+                  : (isTr ? '⚠️ Geçme Notu (%75) Sağlanamadı. Lütfen Modülü Tekrar İnceleyin.' : '⚠️ Below 75% Passing Threshold. Please Review the Module.')}
+              </h3>
+              <p style="margin: 0 0 12px 0; font-size: 14px;">
+                ${isTr ? 'Modül Puanı:' : 'Module Score:'} <strong>%${mResult.score}</strong> (${mResult.correct} / ${mResult.total} ${isTr ? 'Doğru' : 'Correct'})
+              </p>
+              <div style="display:flex; gap: 10px; flex-wrap:wrap;">
+                <button class="dash-btn" onclick="window.resetModuleExam('${mKey}')">
+                  ${isTr ? '🔄 Modül Sınavını Tekrarla' : '🔄 Retake Module Exam'}
+                </button>
+                <button class="dash-btn primary" onclick="window.openModuleExam(null)">
+                  ${isTr ? '← Tüm Modül Sınavlarına Dön' : '← Back to All Module Exams'}
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        mainContentHtml = `
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px; flex-wrap:wrap; gap: 10px;">
+              <div>
+                <button class="dash-btn" onclick="window.openModuleExam(null)" style="margin-bottom: 10px;">
+                  ← ${isTr ? 'Modül Listesine Dön' : 'Back to Modules'}
+                </button>
+                <h2 style="border:none; margin:0; padding:0; font-size: 22px;">${mTitle}</h2>
+                <p style="margin: 4px 0 0 0; font-size: 13.5px; color: var(--text-muted);">
+                  ${isTr ? '4 soru | Geçme eşiği: %75 (en az 3 doğru)' : '4 questions | Passing threshold: 75% (at least 3 correct)'}
+                </p>
+              </div>
+            </div>
+
+            ${modResultBanner}
+
+            <form onsubmit="window.submitModuleExam(event, '${mKey}')">
+              ${mQuestions.map((q, idx) => {
+                const userChoice = mAnswers[q.id];
+                const isGraded = Boolean(mResult);
+                return `
+                  <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-bottom: 18px;">
+                    <div style="font-weight: 700; color: var(--accent-cyan); font-family: var(--font-mono); margin-bottom: 8px; font-size: 12.5px;">
+                      ${isTr ? 'MODÜL SORUSU' : 'MODULE QUESTION'} ${idx + 1} / ${mQuestions.length}
+                    </div>
+                    <div style="font-size: 14.5px; font-weight: 600; color: var(--text-primary); margin-bottom: 14px; line-height: 1.5;">
+                      ${isTr ? q.tr_q : q.en_q}
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap: 8px;">
+                      ${q.options.map(opt => {
+                        const isSelected = userChoice === opt.key;
+                        let optStyle = "background: var(--bg-tertiary); border: 1px solid var(--border-color);";
+                        if (isGraded) {
+                          if (opt.correct) {
+                            optStyle = "background: rgba(16, 185, 129, 0.15); border: 1px solid var(--accent-emerald); font-weight: 700;";
+                          } else if (isSelected && !opt.correct) {
+                            optStyle = "background: rgba(239, 68, 68, 0.15); border: 1px solid var(--accent-red);";
+                          }
+                        }
+                        return `
+                          <label style="display:flex; align-items:flex-start; gap: 10px; padding: 11px 14px; border-radius: 8px; cursor: pointer; ${optStyle}">
+                            <input type="radio" name="mod_q_${q.id}" value="${opt.key}" ${isSelected ? 'checked' : ''} ${isGraded ? 'disabled' : ''} onchange="window.selectModuleExamOption('${mKey}', '${q.id}', '${opt.key}')" style="margin-top: 3px;">
+                            <span style="font-size: 13.5px; color: var(--text-primary);">
+                              <strong>${opt.key})</strong> ${isTr ? opt.tr : opt.en}
+                            </span>
+                          </label>
+                        `;
+                      }).join('')}
+                    </div>
+                    ${isGraded ? `
+                      <div style="margin-top: 12px; padding: 10px 14px; background: rgba(6, 182, 212, 0.08); border-left: 3px solid var(--accent-cyan); border-radius: 0 6px 6px 0; font-size: 13px; color: var(--text-secondary);">
+                        💡 <strong>${isTr ? 'Açıklama:' : 'Rationale:'}</strong> ${isTr ? q.tr_rationale : q.en_rationale}
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+
+              ${!mResult ? `
+                <div style="text-align:center; margin-top: 22px;">
+                  <button type="submit" class="dash-btn primary" style="padding: 12px 24px; font-size: 14.5px;">
+                    ${isTr ? '✅ Modül Sınavını Tamamla ve Değerlendir' : '✅ Submit & Grade Module Exam'}
+                  </button>
+                </div>
+              ` : ''}
+            </form>
+          </div>
+        `;
+      } else {
+        // Render 8 Module End Exam Cards
+        mainContentHtml = `
+          <div class="dash-modules-grid">
+            ${moduleKeys.map(mKey => {
+              const mExam = moduleExams[mKey] || {};
+              const mName = window.PORTAL_DATA.modules[mKey][currentLang];
+              const mRes = moduleExamResults[mKey];
+              const statusBadge = mRes
+                ? (mRes.passed
+                    ? `<span style="background: rgba(16,185,129,0.16); color: var(--accent-emerald); padding: 3px 9px; border-radius: 12px; font-size: 11.5px; font-weight: 700;">✅ %${mRes.score} (${isTr ? 'Geçti' : 'Passed'})</span>`
+                    : `<span style="background: rgba(239,68,68,0.16); color: var(--accent-red); padding: 3px 9px; border-radius: 12px; font-size: 11.5px; font-weight: 700;">⚠️ %${mRes.score} (${isTr ? 'Tekrar Dene' : 'Retry'})</span>`)
+                : `<span style="background: var(--bg-tertiary); color: var(--text-muted); padding: 3px 9px; border-radius: 12px; font-size: 11.5px;">${isTr ? 'Bekliyor' : 'Not Taken'}</span>`;
+
+              const unitsList = mKey === "B" ? ["B.1", "B.2", "B.3", "B.4"] : [`${mKey}.1`, `${mKey}.2`, `${mKey}.3`, `${mKey}.4`];
+
+              return `
+                <div class="dash-mod-card" style="display:flex; flex-direction:column; justify-content:space-between; gap: 12px;">
+                  <div>
+                    <div class="dash-mod-header" style="margin-bottom: 8px;">
+                      <span class="badge badge-threat">${mKey === 'B' ? 'BONUS' : (isTr ? 'MODÜL ' + mKey : 'MODULE ' + mKey)}</span>
+                      ${statusBadge}
+                    </div>
+                    <div style="font-weight: 700; font-size: 15px; color: var(--text-primary); margin-bottom: 6px; line-height: 1.35;">
+                      ${mName}
+                    </div>
+                    <div style="font-size: 12px; color: var(--text-muted);">
+                      ${isTr ? 'Kapsanan Üniteler:' : 'Covered Units:'} ${unitsList.join(", ")}
+                    </div>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; padding-top: 8px; border-top: 1px solid var(--border-color);">
+                    <span style="font-size: 12px; color: var(--text-secondary);">4 ${isTr ? 'Soru' : 'Questions'}</span>
+                    <button class="dash-btn primary" onclick="window.openModuleExam('${mKey}')" style="padding: 6px 14px; font-size: 12.5px;">
+                      ${mRes ? (isTr ? 'İncele / Tekrarla →' : 'Review / Retake →') : (isTr ? 'Sınava Başla →' : 'Start Exam →')}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+    } else {
+      // Final Certification Exam Tab
+      let resultHtml = "";
+      if (examResult) {
+        const isPassed = examResult.passed;
+        resultHtml = `
+          <div style="background: ${isPassed ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)'}; border: 1px solid ${isPassed ? 'var(--accent-emerald)' : 'var(--accent-red)'}; border-radius: 12px; padding: 24px; margin-bottom: 32px;">
+            <h2 style="border:none; margin:0 0 8px 0; color: ${isPassed ? 'var(--accent-emerald)' : 'var(--accent-red)'}; font-size: 22px;">
+              ${isPassed ? '🎓 ' + t.examPassAlert : '⚠️ ' + t.examFailAlert}
+            </h2>
+            <p style="font-size: 15px; margin-bottom: 16px;">
+              ${isTr ? 'Toplam Puan:' : 'Final Score:'} <strong>%${examResult.score}</strong> (${examResult.correctCount} / 8 ${isTr ? 'Doğru' : 'Correct'})
+            </p>
+            ${isPassed ? `
+              <button class="dash-btn primary" onclick="window.printCertificate()">
+                ${t.printCertBtn}
+              </button>
+            ` : `
+              <button class="dash-btn" onclick="window.resetExam()">
+                ${isTr ? '🔄 Sınavı Yeniden Başlat' : '🔄 Retake Exam'}
+              </button>
+            `}
+          </div>
+        `;
+      }
+
+      mainContentHtml = `
+        <div>
+          <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 20px;">
+            ${isTr
+              ? '8 modülün tamamından sentezlenen senaryo tabanlı kurumsal kriz ve mimari karar sınavı. Geçme barajı: %75 (6/8 doğru).'
+              : 'Scenario-based institutional crisis and architectural decision certification exam spanning all 8 modules. Passing threshold: 75% (6/8 correct).'}
           </p>
-          ${isPassed ? `
-            <button class="dash-btn primary" onclick="window.printCertificate()">
-              ${t.printCertBtn}
-            </button>
-          ` : `
-            <button class="dash-btn" onclick="window.resetExam()">
-              ${isTr ? '🔄 Sınavı Yeniden Başlat' : '🔄 Retake Exam'}
-            </button>
-          `}
+          ${resultHtml}
+          <form id="exam-form" onsubmit="window.submitExam(event)">
+            ${EXAM_QUESTIONS.map((q, idx) => {
+              const userChoice = examAnswers[q.id];
+              const isGraded = Boolean(examResult);
+              const scenarioText = isTr ? q.tr_scenario : q.en_scenario;
+              const rationaleText = isTr ? q.tr_rationale : q.en_rationale;
+
+              return `
+                <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 22px; margin-bottom: 20px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+                    <span style="font-weight: 700; color: var(--accent-cyan); font-family: var(--font-mono);">SORU ${idx + 1} / 8 (${isTr ? 'Modül' : 'Module'} ${q.module})</span>
+                    <a href="#/${currentLang}/unit/${q.module === 'B' ? 'B.1' : q.module + '.1'}" target="_blank" style="font-size:12px; color:var(--text-muted);">${isTr ? 'Modülü İncele ↗' : 'Review Module ↗'}</a>
+                  </div>
+                  <div style="font-size: 14.5px; font-weight: 600; color: var(--text-primary); margin-bottom: 16px; line-height: 1.5;">
+                    ${scenarioText}
+                  </div>
+
+                  <div style="display:flex; flex-direction:column; gap: 10px; margin-bottom: 12px;">
+                    ${q.options.map(opt => {
+                      const isSelected = userChoice === opt.key;
+                      let optStyle = "background: var(--bg-tertiary); border: 1px solid var(--border-color);";
+                      if (isGraded) {
+                        if (opt.correct) {
+                          optStyle = "background: rgba(16, 185, 129, 0.15); border: 1px solid var(--accent-emerald); font-weight: 700;";
+                        } else if (isSelected && !opt.correct) {
+                          optStyle = "background: rgba(239, 68, 68, 0.15); border: 1px solid var(--accent-red);";
+                        }
+                      }
+
+                      return `
+                        <label style="display:flex; align-items:flex-start; gap: 12px; padding: 12px 14px; border-radius: 8px; cursor: pointer; ${optStyle}">
+                          <input type="radio" name="question_${q.id}" value="${opt.key}" ${isSelected ? 'checked' : ''} ${isGraded ? 'disabled' : ''} onchange="window.selectExamAnswer('${q.id}', '${opt.key}')" style="margin-top: 3px;">
+                          <span style="font-size: 13.5px; color: var(--text-primary);">
+                            <strong>${opt.key})</strong> ${isTr ? opt.tr : opt.en}
+                          </span>
+                        </label>
+                      `;
+                    }).join('')}
+                  </div>
+
+                  ${isGraded ? `
+                    <div style="margin-top: 14px; padding: 12px 16px; background: rgba(6, 182, 212, 0.08); border-left: 3px solid var(--accent-cyan); border-radius: 0 6px 6px 0; font-size: 13px; color: var(--text-secondary);">
+                      💡 <strong>${isTr ? 'Mimari Gerekçe:' : 'Architectural Rationale:'}</strong> ${rationaleText}
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+
+            ${!examResult ? `
+              <div style="text-align: center; margin-top: 28px;">
+                <button type="submit" class="dash-btn primary" style="padding: 14px 28px; font-size: 15px;">
+                  ${t.submitExamBtn}
+                </button>
+              </div>
+            ` : ''}
+          </form>
         </div>
       `;
     }
@@ -966,70 +1336,14 @@
     bodyEl.innerHTML = `
       <div style="padding: 10px 0 40px;">
         <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 24px;">
-          <span class="badge badge-threat" style="margin-bottom: 8px;">ACCREDITED ASSESSMENT</span>
+          <span class="badge badge-threat" style="margin-bottom: 8px;">ASSESSMENT & CERTIFICATION CENTER</span>
           <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">${t.examTitle}</h1>
           <p style="font-size: 14px; color: var(--text-secondary);">${t.examSubtitle}</p>
         </div>
 
-        ${resultHtml}
-
-        <form id="exam-form" onsubmit="window.submitExam(event)">
-          ${EXAM_QUESTIONS.map((q, idx) => {
-            const userChoice = examAnswers[q.id];
-            const isGraded = Boolean(examResult);
-            const scenarioText = isTr ? q.tr_scenario : q.en_scenario;
-            const rationaleText = isTr ? q.tr_rationale : q.en_rationale;
-
-            return `
-              <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 22px; margin-bottom: 20px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
-                  <span style="font-weight: 700; color: var(--accent-cyan); font-family: var(--font-mono);">SORU ${idx + 1} / 8 (${isTr ? 'Modül' : 'Module'} ${q.module})</span>
-                  <a href="#/${currentLang}/unit/${q.module === 'B' ? 'B.1' : q.module + '.1'}" target="_blank" style="font-size:12px; color:var(--text-muted);">${isTr ? 'Modülü İncele ↗' : 'Review Module ↗'}</a>
-                </div>
-                <div style="font-size: 14.5px; font-weight: 600; color: var(--text-primary); margin-bottom: 16px; line-height: 1.5;">
-                  ${scenarioText}
-                </div>
-
-                <div style="display:flex; flex-direction:column; gap: 10px; margin-bottom: 12px;">
-                  ${q.options.map(opt => {
-                    const isSelected = userChoice === opt.key;
-                    let optStyle = "background: var(--bg-tertiary); border: 1px solid var(--border-color);";
-                    if (isGraded) {
-                      if (opt.correct) {
-                        optStyle = "background: rgba(16, 185, 129, 0.15); border: 1px solid var(--accent-emerald); font-weight: 700;";
-                      } else if (isSelected && !opt.correct) {
-                        optStyle = "background: rgba(239, 68, 68, 0.15); border: 1px solid var(--accent-red);";
-                      }
-                    }
-
-                    return `
-                      <label style="display:flex; align-items:flex-start; gap: 12px; padding: 12px 14px; border-radius: 8px; cursor: pointer; ${optStyle}">
-                        <input type="radio" name="question_${q.id}" value="${opt.key}" ${isSelected ? 'checked' : ''} ${isGraded ? 'disabled' : ''} onchange="window.selectExamAnswer('${q.id}', '${opt.key}')" style="margin-top: 3px;">
-                        <span style="font-size: 13.5px; color: var(--text-primary);">
-                          <strong>${opt.key})</strong> ${isTr ? opt.tr : opt.en}
-                        </span>
-                      </label>
-                    `;
-                  }).join('')}
-                </div>
-
-                ${isGraded ? `
-                  <div style="margin-top: 14px; padding: 12px 16px; background: rgba(6, 182, 212, 0.08); border-left: 3px solid var(--accent-cyan); border-radius: 0 6px 6px 0; font-size: 13px; color: var(--text-secondary);">
-                    💡 <strong>${isTr ? 'Mimari Gerekçe:' : 'Architectural Rationale:'}</strong> ${rationaleText}
-                  </div>
-                ` : ''}
-              </div>
-            `;
-          }).join('')}
-
-          ${!examResult ? `
-            <div style="text-align: center; margin-top: 28px;">
-              <button type="submit" class="dash-btn primary" style="padding: 14px 28px; font-size: 15px;">
-                ${t.submitExamBtn}
-              </button>
-            </div>
-          ` : ''}
-        </form>
+        ${kpiStripHtml}
+        ${tabsHtml}
+        ${mainContentHtml}
       </div>
     `;
   }
@@ -1302,7 +1616,11 @@
       `;
       bodyEl.innerHTML = tabsHtml;
     } else {
-      bodyEl.innerHTML = parseMarkdown(contentObj.content);
+      let html = parseMarkdown(contentObj.content);
+      if (currentRoute.section === "unit") {
+        html += renderUnitKnowledgeCheckHtml(currentRoute.id);
+      }
+      bodyEl.innerHTML = html;
     }
 
     renderTOC(contentObj.toc || []);
@@ -1412,6 +1730,91 @@
       const match = !q || r.getAttribute("data-search").includes(q);
       r.style.display = match ? "" : "none";
     });
+  };
+
+  // Unit Knowledge Check & Module End Exam global methods
+  window.selectUnitQuizOption = function (unitId, questionId, key) {
+    if (!unitQuizAnswers[unitId]) unitQuizAnswers[unitId] = {};
+    unitQuizAnswers[unitId][questionId] = key;
+    try {
+      localStorage.setItem("ebc_unit_quizzes", JSON.stringify(unitQuizAnswers));
+    } catch (e) {}
+    const container = document.getElementById("unit-knowledge-check-section");
+    if (container) {
+      container.outerHTML = renderUnitKnowledgeCheckHtml(unitId);
+    }
+  };
+
+  window.goToModuleExam = function (modKey) {
+    activeExamTab = "modules";
+    activeModuleExamKey = modKey;
+    window.location.hash = `#/${currentLang}/exam`;
+  };
+
+  window.switchExamTab = function (tabName) {
+    activeExamTab = tabName;
+    if (tabName === "final") {
+      activeModuleExamKey = null;
+    }
+    renderExamView();
+  };
+
+  window.openModuleExam = function (modKey) {
+    activeModuleExamKey = modKey;
+    renderExamView();
+    document.getElementById("portal-content-pane").scrollTop = 0;
+  };
+
+  window.selectModuleExamOption = function (modKey, questionId, key) {
+    if (!moduleExamAnswers[modKey]) moduleExamAnswers[modKey] = {};
+    moduleExamAnswers[modKey][questionId] = key;
+    try {
+      localStorage.setItem("ebc_module_exams", JSON.stringify({
+        answers: moduleExamAnswers,
+        results: moduleExamResults
+      }));
+    } catch (e) {}
+  };
+
+  window.submitModuleExam = function (e, modKey) {
+    e.preventDefault();
+    const mExam = (window.PORTAL_DATA.module_exams || {})[modKey];
+    if (!mExam) return;
+    const qs = mExam.questions || [];
+    const ans = moduleExamAnswers[modKey] || {};
+    let correctCount = 0;
+    qs.forEach(q => {
+      const correctOpt = q.options.find(o => o.correct)?.key;
+      if (ans[q.id] === correctOpt) correctCount += 1;
+    });
+    const score = qs.length > 0 ? Math.round((correctCount / qs.length) * 100) : 0;
+    moduleExamResults[modKey] = {
+      score: score,
+      correct: correctCount,
+      total: qs.length,
+      passed: score >= 75,
+      timestamp: new Date().toISOString()
+    };
+    try {
+      localStorage.setItem("ebc_module_exams", JSON.stringify({
+        answers: moduleExamAnswers,
+        results: moduleExamResults
+      }));
+    } catch (e) {}
+    renderExamView();
+    document.getElementById("portal-content-pane").scrollTop = 0;
+  };
+
+  window.resetModuleExam = function (modKey) {
+    delete moduleExamAnswers[modKey];
+    delete moduleExamResults[modKey];
+    try {
+      localStorage.setItem("ebc_module_exams", JSON.stringify({
+        answers: moduleExamAnswers,
+        results: moduleExamResults
+      }));
+    } catch (e) {}
+    renderExamView();
   };
 
   // Exam global methods
