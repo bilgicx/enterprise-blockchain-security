@@ -56,37 +56,69 @@
 
     <!-- Left Navigation Sidebar -->
     <aside class="portal-sidebar" id="portal-sidebar">
-      <div class="sidebar-hub-link-wrapper" style="padding: 4px 6px 10px; display: flex; flex-direction: column; gap: 4px;">
-        <a href="#/tr/home" class="sidebar-link" id="sidebar-hub-link" style="font-weight: 700;">
-          <span id="nav-title-hub">🧭 Portal Özellik Seçimi</span>
-        </a>
-        <a href="#/tr/dashboard" class="sidebar-link" id="sidebar-dashboard-link" style="font-weight: 700; color: var(--accent-emerald);">
-          <span id="nav-title-dashboard">📊 CISO Denetim Panosu</span>
-        </a>
-        <a href="#/tr/glossary" class="sidebar-link" id="sidebar-glossary-link" style="font-weight: 700; color: var(--accent-cyan);">
-          <span id="nav-title-glossary">📖 Kısaltmalar & Sözlük</span>
-        </a>
+      <!-- 1. Main Page -->
+      <a href="#/en/home" class="sidebar-top-link" id="sidebar-hub-link">
+        <span class="sidebar-accordion-title" id="nav-title-hub">🏠 Main Page</span>
+      </a>
+
+      <!-- 2. Modules (Nested Accordion: Modules -> Module -> Units) -->
+      <div class="sidebar-accordion" id="accordion-modules">
+        <div class="sidebar-accordion-header" onclick="window.toggleSidebarSection('modules')">
+          <span class="sidebar-accordion-title" id="nav-title-modules">📚 Modules (32)</span>
+          <span class="sidebar-chevron" id="chevron-modules">▶</span>
+        </div>
+        <div class="sidebar-accordion-body" id="sidebar-module-tree">
+          <!-- Rendered dynamically via app.js -->
+        </div>
       </div>
 
-      <div class="sidebar-section-title" id="nav-title-modules">Müfredat & Modüller (32 Ünite)</div>
-      <div id="sidebar-module-tree">
-        <!-- Rendered dynamically via app.js -->
+      <!-- 3. Labs (Accordion) -->
+      <div class="sidebar-accordion" id="accordion-labs">
+        <div class="sidebar-accordion-header" onclick="window.toggleSidebarSection('labs')">
+          <span class="sidebar-accordion-title" id="nav-title-labs">🧪 Labs (8)</span>
+          <span class="sidebar-chevron" id="chevron-labs">▶</span>
+        </div>
+        <div class="sidebar-accordion-body" id="sidebar-labs-tree">
+          <!-- Rendered dynamically -->
+        </div>
       </div>
 
-      <div class="sidebar-section-title" id="nav-title-labs">Uygulamalı Laboratuvarlar (8 Lab)</div>
-      <div id="sidebar-labs-tree">
-        <!-- Rendered dynamically -->
+      <!-- 4. Assessment & Exam Center -->
+      <a href="#/en/exam" class="sidebar-top-link" id="sidebar-exam-link">
+        <span class="sidebar-accordion-title" id="nav-title-exam">🎓 Assessment & Exam Center</span>
+      </a>
+
+      <!-- 5. CISO Aud. & Reg. Dashboard -->
+      <a href="#/en/dashboard" class="sidebar-top-link" id="sidebar-dashboard-link" style="color: var(--accent-emerald);">
+        <span class="sidebar-accordion-title" id="nav-title-dashboard">📊 CISO Aud. & Reg. Dashboard</span>
+      </a>
+
+      <!-- 6. Governance, Catalog & Compliance (Accordion) -->
+      <div class="sidebar-accordion" id="accordion-tracking">
+        <div class="sidebar-accordion-header" onclick="window.toggleSidebarSection('tracking')">
+          <span class="sidebar-accordion-title" id="nav-title-tracking">⚖️ Governance, Catalog & Compliance</span>
+          <span class="sidebar-chevron" id="chevron-tracking">▶</span>
+        </div>
+        <div class="sidebar-accordion-body" id="sidebar-tracking-tree">
+          <!-- Rendered dynamically -->
+        </div>
       </div>
 
-      <div class="sidebar-section-title" id="nav-title-tracking">Yönetişim, Katalog & Uyum</div>
-      <div id="sidebar-tracking-tree">
-        <!-- Rendered dynamically -->
+      <!-- 7. Executive Suite & Decision Trees (Accordion) -->
+      <div class="sidebar-accordion" id="accordion-executive">
+        <div class="sidebar-accordion-header" onclick="window.toggleSidebarSection('executive')">
+          <span class="sidebar-accordion-title" id="nav-title-executive">👔 Executive Suite & Decision Trees</span>
+          <span class="sidebar-chevron" id="chevron-executive">▶</span>
+        </div>
+        <div class="sidebar-accordion-body" id="sidebar-executive-tree">
+          <!-- Rendered dynamically -->
+        </div>
       </div>
 
-      <div class="sidebar-section-title" id="nav-title-executive">Yönetici Paketi & Karar Ağaçları</div>
-      <div id="sidebar-executive-tree">
-        <!-- Rendered dynamically -->
-      </div>
+      <!-- 8. Acronyms & Glossary -->
+      <a href="#/en/glossary" class="sidebar-top-link" id="sidebar-glossary-link" style="color: var(--accent-cyan);">
+        <span class="sidebar-accordion-title" id="nav-title-glossary">📖 Acronyms & Glossary</span>
+      </a>
     </aside>
 
     <!-- Center Content Reading Pane -->

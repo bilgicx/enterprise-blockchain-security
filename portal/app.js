@@ -26,13 +26,13 @@
       portalTitle: "Enterprise DLT Security",
       badge: "Kurumsal v2.0",
       gatewayBtnLabel: "Ana Sayfa / Dil Seçimi",
-      navHub: "🧭 Portal Özellik Seçimi (Ana Menü)",
+      navHub: "🏠 Ana Sayfa",
       navDashboard: "📊 CISO Uyum & Denetim Panosu",
       searchPlaceholder: "221 tehdit, 206 kontrol veya 8 lab içinde ara... (⌘K)",
       cisoHeaderScore: "{done} / {total} Kontrol (%{pct})",
-      navModules: "Müfredat & Modüller (32 Ünite)",
-      navTracking: "Yönetişim, Katalog & Uyum",
-      navLabs: "Uygulamalı Laboratuvarlar (8 Lab)",
+      navModules: "📚 Modüller (32 Ünite)",
+      navTracking: "⚖️ Yönetişim, Katalog & Uyum",
+      navLabs: "🧪 Laboratuvarlar (8 Lab)",
       cisoCardHeader: "CISO Denetim Durumu",
       completed: "Tamamlandı",
       total: "Toplam",
@@ -85,8 +85,8 @@
       portalTitle: "Enterprise DLT Security",
       badge: "Institutional v2.0",
       gatewayBtnLabel: "Gateway / Language",
-      navHub: "🧭 Feature Hub (Main Menu)",
-      navDashboard: "📊 CISO Audit & Regulatory Dashboard",
+      navHub: "🏠 Main Page",
+      navDashboard: "📊 CISO Aud. & Reg. Dashboard",
       navExam: "🎓 Assessment & Exam Center",
       navGlossary: "📖 Acronyms & Glossary",
       navExecutive: "👔 Executive Suite & Decision Trees",
@@ -94,9 +94,9 @@
       unitQuizSubtitle: "Instantly test your grasp of this unit's core architectural and regulatory controls.",
       searchPlaceholder: "Search 221 threats, 206 controls, or 8 labs... (⌘K)",
       cisoHeaderScore: "{done} / {total} Controls ({pct}%)",
-      navModules: "Curriculum & Modules (32 Units)",
-      navTracking: "Governance, Catalog & Compliance",
-      navLabs: "Companion Labs (8 Labs)",
+      navModules: "📚 Modules (32 Units)",
+      navTracking: "⚖️ Governance, Catalog & Compliance",
+      navLabs: "🧪 Labs (8 Labs)",
       cisoCardHeader: "CISO Readiness Status",
       completed: "Completed",
       total: "Total",
@@ -1517,6 +1517,26 @@
     `;
   }
 
+  const sidebarOpenSections = new Set();
+
+  function syncSidebarAccordions() {
+    const routeMap = { unit: "modules", labs: "labs", tracking: "tracking", executive: "executive" };
+    const activeSection = routeMap[currentRoute.section] || null;
+    if (activeSection) sidebarOpenSections.add(activeSection);
+
+    ["modules", "labs", "tracking", "executive"].forEach(sec => {
+      const acc = document.getElementById(`accordion-${sec}`);
+      if (!acc) return;
+      const header = acc.querySelector(".sidebar-accordion-header");
+      const body = acc.querySelector(".sidebar-accordion-body");
+      const chev = document.getElementById(`chevron-${sec}`);
+      const isOpen = sidebarOpenSections.has(sec);
+      if (header) header.classList.toggle("expanded", isOpen);
+      if (body) body.classList.toggle("show", isOpen);
+      if (chev) chev.innerText = isOpen ? "▼" : "▶";
+    });
+  }
+
   function renderSidebar() {
     const data = window.PORTAL_DATA;
     if (!data) return;
@@ -1525,6 +1545,12 @@
     if (hubLink) {
       hubLink.href = `#/${currentLang}/home`;
       hubLink.classList.toggle("active", currentRoute.section === "home");
+    }
+
+    const examLink = document.getElementById("sidebar-exam-link");
+    if (examLink) {
+      examLink.href = `#/${currentLang}/exam`;
+      examLink.classList.toggle("active", currentRoute.section === "exam");
     }
 
     const dashLink = document.getElementById("sidebar-dashboard-link");
@@ -1609,6 +1635,8 @@
         </a>
       `;
     }).join('');
+
+    syncSidebarAccordions();
   }
 
   function renderPage() {
@@ -1918,16 +1946,16 @@
     document.getElementById("portal-title").innerText = t.portalTitle;
     document.getElementById("portal-badge").innerText = t.badge;
     document.getElementById("label-gateway-btn").innerText = t.gatewayBtnLabel;
-    document.getElementById("nav-title-hub").innerText = t.navHub;
-    document.getElementById("nav-title-dashboard").innerText = t.navDashboard;
-    const navGlos = document.getElementById("nav-title-glossary");
-    if (navGlos) navGlos.innerText = t.navGlossary;
-    document.getElementById("search-placeholder-text").innerText = t.searchPlaceholder;
-    document.getElementById("nav-title-modules").innerText = t.navModules;
-    document.getElementById("nav-title-tracking").innerText = t.navTracking;
-    document.getElementById("nav-title-labs").innerText = t.navLabs;
-    const navExec = document.getElementById("nav-title-executive");
-    if (navExec) navExec.innerText = t.navExecutive;
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+    setTxt("nav-title-hub", t.navHub);
+    setTxt("nav-title-exam", t.navExam);
+    setTxt("nav-title-dashboard", t.navDashboard);
+    setTxt("nav-title-glossary", t.navGlossary);
+    setTxt("search-placeholder-text", t.searchPlaceholder);
+    setTxt("nav-title-modules", t.navModules);
+    setTxt("nav-title-tracking", t.navTracking);
+    setTxt("nav-title-labs", t.navLabs);
+    setTxt("nav-title-executive", t.navExecutive);
     document.getElementById("ciso-card-header").innerText = t.cisoCardHeader;
     document.getElementById("btn-export-dossier").innerText = t.exportBtn;
     document.getElementById("btn-reset-dossier").innerText = t.resetBtn;
@@ -2212,6 +2240,15 @@
     document.getElementById("theme-icon").innerText = isLight ? "☀️" : "🌙";
     localStorage.setItem("portal_theme", isLight ? "light" : "dark");
     renderMermaidDiagrams();
+  };
+
+  window.toggleSidebarSection = function (sec) {
+    if (sidebarOpenSections.has(sec)) {
+      sidebarOpenSections.delete(sec);
+    } else {
+      sidebarOpenSections.add(sec);
+    }
+    syncSidebarAccordions();
   };
 
   window.toggleModuleMenu = function (el) {
